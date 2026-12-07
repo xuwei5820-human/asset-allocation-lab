@@ -76,6 +76,7 @@ nav.steps button:focus-visible, button:focus-visible, input:focus-visible, selec
 .field.full { grid-column: 1 / -1; }
 input[type="number"], input[type="text"], select { font: inherit; font-family: var(--font-num); width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--ink); min-width: 0; }
 input[type="text"] { font-family: var(--font-body); }
+input[aria-invalid="true"] { border-color: var(--warn); background: var(--warn-soft); }
 input[type="range"] { width: 100%; accent-color: var(--accent); }
 .group-title { font-size: .76rem; letter-spacing: .08em; color: var(--muted); margin: 14px 0 8px; font-weight: 700; }
 .group-title:first-child { margin-top: 0; }
@@ -144,6 +145,25 @@ table.alloc th { font-weight: 500; color: var(--muted); font-size: .78rem; }
 .table-scroll { overflow-x: auto; }
 .shock-grid { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
 .shock-grid .field label { font-size: .76rem; }
+.badges { display: inline-flex; gap: 4px; flex-wrap: wrap; align-items: center; }
+.wiki-ref { font-size: .76rem; color: var(--accent); text-decoration: none; border-bottom: 1px dotted var(--accent); }
+.wiki-ref:hover { border-bottom-style: solid; }
+.goal .goal-actions { grid-column: 4; grid-row: 1; display: flex; gap: 4px; }
+.goal .goal-actions .icon-btn { padding: 6px 7px; }
+.fund-list { list-style: none; margin: 10px 0 0; padding: 0; font-size: .84rem; }
+.fund-list li { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+.fund-list li:last-child { border-bottom: 0; }
+.house-out { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.house-out div { min-width: 0; }
+.house-out .value { font-family: var(--font-num); font-weight: 700; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.meter { position: relative; height: 14px; background: var(--bg); border: 1px solid var(--line); border-radius: 999px; overflow: hidden; margin-top: 6px; }
+.meter .fill { height: 100%; width: 0; background: var(--accent); transition: width .6s cubic-bezier(.2,.8,.2,1), background .3s; }
+.meter .tick { position: absolute; top: -2px; bottom: -2px; width: 2px; background: var(--ink); opacity: .55; }
+.meter-scale { position: relative; height: 16px; font-size: .72rem; color: var(--muted); }
+.meter-scale span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.proj-controls { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px 16px; }
+.proj-controls output { font-family: var(--font-num); font-weight: 700; color: var(--ink); }
+.panel.wide { margin-top: 16px; }
 
 footer { margin-top: 28px; font-size: .8rem; color: var(--muted); border-top: 1px solid var(--line); padding-top: 14px; }
 footer ul { margin: 6px 0 0; padding-left: 18px; }
@@ -156,8 +176,16 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   .chart-row, .fields { grid-template-columns: minmax(0, 1fr); }
   .shock-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .goal input { font-size: .85rem; padding: 6px; }
-  .goal .field:nth-child(4) { grid-column: 3 / 5; }
+  .goal { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .goal .field:first-child { grid-column: 1 / 3; }
+  /* 審查 H-3：金額欄位在手機上至少兩欄寬，避免 2,400,000 被截成 240000 */
+  .goal .field:nth-child(2) { grid-column: 1 / 3; }
+  .goal .field:nth-child(3) { grid-column: 3; }
+  .goal .field:nth-child(4) { grid-column: 1 / -1; }
+  .goal .goal-actions { grid-column: 3; justify-content: flex-end; gap: 3px; }
+  .goal .goal-actions .icon-btn { padding: 6px 5px; font-size: .8rem; white-space: nowrap; }
   .ef-stats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+  .proj-controls { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
@@ -214,15 +242,42 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
 
         <div class="panel">
           <div class="panel-head"><h2>人生目標</h2><button class="btn ghost" type="button" id="addGoal">＋ 新增目標</button></div>
+          <div class="fields" style="margin-bottom:10px">
+            <div class="field"><label for="age">目前年齡</label><input type="number" id="age" min="18" max="70" step="1"></div>
+          </div>
           <div class="level-chips" id="goalPresets" style="margin-bottom:10px"></div>
           <div class="goal-list" id="goalList"></div>
-          <p class="note">退休準備請填「勞保年金與勞退個人專戶以外」還需要自己準備的金額，這兩項本試算沒有計入。</p>
+          <p class="note">退休準備請填「勞保年金與勞退個人專戶以外」還需要自己準備的金額，這兩項本試算沒有計入。目標由上而下就是分配每月可存的錢時的優先順序，可用 ↑ ↓ 調整。</p>
           <div class="group-title">試算假設 <span class="badge assume">教學假設，不是預測</span></div>
           <div class="fields">
             <div class="field"><label for="annualReturn">有效年報酬假設（%）</label><input type="number" id="annualReturn" min="0" max="15" step="0.5"></div>
             <div class="field"><label for="goalGrowth">目標成本年成長率（%）</label><input type="number" id="goalGrowth" min="0" max="10" step="0.5"></div>
           </div>
           <p class="note">每月應存＝把今日成本按成長率換成到期金額，扣掉已指派資金的未來值，再以每月報酬反推月存金額（月底投入）。</p>
+        </div>
+
+        <div class="panel" id="housePanel">
+          <div class="panel-head"><h2>買房負擔試算</h2><span class="badges"><span class="badge assume">利率與參考線為教學假設</span><a class="wiki-ref" data-wiki="debt-amortization" target="_blank" rel="noopener">wiki</a></span></div>
+          <div class="fields">
+            <div class="field"><label for="h_price">房屋總價</label><input type="number" id="h_price" data-house="price" min="0" step="100000"></div>
+            <div class="field"><label for="h_downPct">頭期款比例（%）</label><input type="number" id="h_downPct" data-house="downPct" min="0" max="100" step="5"></div>
+            <div class="field"><label for="h_rate">房貸年利率（%）<span class="badge pending" title="教學假設，待提供官方資料">待確認</span></label><input type="number" id="h_rate" data-house="rate" min="0" max="10" step="0.1"></div>
+            <div class="field"><label for="h_years">貸款年期</label><input type="number" id="h_years" data-house="years" min="1" max="40" step="1"></div>
+          </div>
+          <div id="houseLink" class="note"></div>
+          <div class="house-out">
+            <div><div class="small muted">頭期款</div><div class="value" id="hDown">—</div></div>
+            <div><div class="small muted">貸款金額</div><div class="value" id="hLoan">—</div></div>
+            <div><div class="small muted">每月房貸</div><div class="value" id="hPay">—</div></div>
+            <div><div class="small muted">存到頭期款約需</div><div class="value" id="hYears">—</div></div>
+          </div>
+          <div class="group-title" style="margin-top:14px">頭期款進度（已指派 ÷ 頭期款）</div>
+          <div class="meter" role="img" id="hDownMeterBox" aria-label="頭期款進度"><div class="fill" id="hDownFill"></div></div>
+          <div class="small muted" id="hDownTxt"></div>
+          <div class="group-title" style="margin-top:14px">房貸負擔率（月付 ÷ 月收入）</div>
+          <div class="meter" role="img" id="hRatioBox" aria-label="房貸負擔率"><div class="fill" id="hRatioFill"></div><div class="tick" style="left:37.5%"></div><div class="tick" style="left:50%"></div></div>
+          <div class="meter-scale"><span style="left:0;transform:none">0%</span><span style="left:37.5%">30%</span><span style="left:50%">40%</span><span style="right:0;left:auto;transform:none">80%</span></div>
+          <div id="houseMsg"></div>
         </div>
       </div>
 
@@ -237,8 +292,16 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
           <div id="goalMsg"></div>
         </div>
         <div class="panel">
-          <div class="panel-head"><h3>目標時間軸</h3><span class="small muted">泡泡大小＝到期金額</span></div>
-          <div class="chart-box short"><canvas id="timelineChart" aria-label="目標時間軸"></canvas></div>
+          <div class="panel-head"><h3>每月可存的錢怎麼分</h3><span class="badges"><span class="badge assume">依 wiki 口徑</span><span class="badge pending" title="預備金缺口以 12 個月補足為教學假設">12 個月補足預備金：教學假設</span><a class="wiki-ref" data-wiki="goal-funding-gap" target="_blank" rel="noopener">wiki</a></span></div>
+          <div class="chart-box short" id="fundBox"><canvas id="fundChart" aria-label="每月可存金額分配長條圖"></canvas></div>
+          <ul class="fund-list" id="fundList"></ul>
+          <div id="fundMsg"></div>
+        </div>
+        <div class="panel">
+          <div class="panel-head"><h3>人生目標時間軸</h3><span class="badges"><span class="badge assume">依 wiki 口徑</span><a class="wiki-ref" data-wiki="time-value-of-money" target="_blank" rel="noopener">wiki</a></span></div>
+          <div class="chart-box"><canvas id="ageChart" aria-label="以年齡為橫軸的目標到期金額圖"></canvas></div>
+          <p class="note">直條＝到期那年需要的金額（今日成本按成長率換算）；點直條可跳到該目標的輸入列。</p>
+          <div id="ageMsg"></div>
         </div>
       </div>
     </div>
@@ -359,7 +422,7 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
         <div class="panel">
           <div class="panel-head"><h2>市場衝擊情境</h2><span class="badge assume">情境假設，不是預測</span></div>
           <div class="shock-grid" id="shockGrid"></div>
-          <p class="note">組合損益＝各資產權重 × 該資產的情境漲跌，加總後與你在問卷中可接受的最大虧損比較。</p>
+          <p class="note">組合損益＝各資產權重 × 該資產的情境漲跌，加總後與你在問卷中可接受的最大虧損比較。建議等級是用<strong>預設衝擊</strong>（股票 −30%、債券 −5%、黃金 +10%、REITs −35%、現金 0%）判斷，拉動滑桿只用來比較，不會改變建議；所以拉得更悲觀時，建議組合也可能顯示「超出可接受」。</p>
         </div>
       </div>
       <div class="stack">
@@ -377,6 +440,17 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
         </div>
       </div>
     </div>
+    <div class="panel wide">
+      <div class="panel-head"><h2>未來資產累積</h2><span class="badges"><span class="badge assume">報酬、通膨為教學假設</span><a class="wiki-ref" data-wiki="time-value-of-money" target="_blank" rel="noopener">wiki：貨幣時間價值</a><a class="wiki-ref" data-wiki="inflation-real-return" target="_blank" rel="noopener">wiki：通膨與實質報酬</a></span></div>
+      <div class="proj-controls">
+        <div class="field"><label for="projContrib">每月投入 <output id="projContribOut"></output> <button type="button" class="icon-btn" id="projFollow" style="padding:1px 7px;font-size:.74rem">跟隨自由現金流</button></label><input type="range" id="projContrib" min="0" max="100000" step="500"></div>
+        <div class="field"><label for="projReturn">年報酬 <output id="projReturnOut"></output>（與步驟 1 同步）</label><input type="range" id="projReturn" min="0" max="15" step="0.5"></div>
+        <div class="field"><label for="inflation">通膨率 <output id="inflationOut"></output></label><input type="range" id="inflation" min="0" max="6" step="0.5"></div>
+      </div>
+      <div class="chart-box tall" style="margin-top:12px"><canvas id="projChart" aria-label="未來資產累積折線圖"></canvas></div>
+      <p class="note">起始金額＝金融資產扣掉已備妥的緊急預備金；預備金還不足時，前幾個月的自由現金流先補預備金、不計入投資；每月月底投入、逐月複利，目標到期當月扣掉到期金額。帶狀區間＝年報酬 ±2% 的高低情境。實質＝名目 ÷ (1＋通膨)^年。</p>
+      <div id="projMsg"></div>
+    </div>
     <div class="step-actions"><button class="btn ghost" type="button" data-go="3">上一步</button><span></span></div>
   </section>
 
@@ -387,6 +461,7 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
       <li>本工具不推薦個別金融商品。報酬率、成本成長率、範例組合與衝擊幅度都是教學假設，不是預測。</li>
       <li>緊急預備金月數與必要生活費的口徑採劉玉皙老師的說法，標示「待確認」，查證後更新。</li>
       <li>計算口徑依專案 wiki：個人資產負債表、現金流與儲蓄率、緊急預備金、目標資金缺口、每月應存、風險承受度（能力與意願取低者，不以年齡換算股票比例）。</li>
+      <li>未來資產累積的通膨率（預設 2%）、預備金缺口以 12 個月補足、房貸利率（預設 2.0%）與負擔率 30%／40% 參考線都是教學假設，待提供官方資料後更新。</li>
       <li>輸入只存在你的瀏覽器裡，不會上傳。</li>
     </ul>
   </footer>
@@ -419,6 +494,12 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     { name: "積極型", w: { stock: 80, bond: 10, gold: 5, reit: 3, cash: 2 } }
   ];
   const ACCEPT_LOSS = [5, 10, 15, 25, 35]; // 問卷 W3 選項對應可接受最大年虧損 %
+  const EF_FILL_MONTHS = 12;   // 教學假設：預備金缺口以 12 個月補足（6.3）
+  const PROJ_BAND = 2;         // 教學假設：資產累積高低情境＝年報酬 ±2%（6.4）
+  const PROJ_DEFAULTS = { inflation: 2, minYears: 10 };            // 教學假設：通膨 2%；沒有目標時預測 10 年
+  const HOUSING_DEFAULTS = { price: 12000000, downPct: 20, rate: 2.0, years: 30 }; // 利率為教學假設，待官方資料
+  const HOUSE_GOAL_RE = /購屋|買房|頭期/;                          // 用名稱找出購屋目標（6.5 同步回寫）
+  const AFFORD_LINES = [0.3, 0.4];                                 // 教學假設：負擔率參考線，待資料來源
 
   const DEFAULTS = {
     income: 58000, otherIncome: 4000,
@@ -434,12 +515,60 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     efMonths: EF_MONTHS_DEFAULT, efBuffer: 20000, efIncludeDebt: EF_INCLUDE_DEBT_DEFAULT,
     answers: { c1: 2, c2: 2, c5: 3, w1: 2, w2: 1, w3: 2, w4: 2 },
     pick: null,
-    shocks: { stock: -30, bond: -5, gold: 10, reit: -35, cash: 0 }
+    shocks: { stock: -30, bond: -5, gold: 10, reit: -35, cash: 0 },
+    age: 30, inflation: PROJ_DEFAULTS.inflation, projContribution: null,   // null＝每月投入跟隨自由現金流
+    housing: { price: HOUSING_DEFAULTS.price, downPct: HOUSING_DEFAULTS.downPct, rate: HOUSING_DEFAULTS.rate, years: HOUSING_DEFAULTS.years }
   };
   const STORE_KEY = "aal-mvp-v2"; // v2：鎖定 25–40 歲上班族後的新預設
   const clone = (o) => JSON.parse(JSON.stringify(o));
+
+  // 狀態驗證（審查 H-1／H-2）：數值欄位的合理範圍，與輸入欄位的 min／max 一致
+  const MONEY = [0, 1e12];
+  const RANGES = {
+    income: MONEY, otherIncome: MONEY, food: MONEY, fixed: MONEY, medical: MONEY, flexible: MONEY, debtPay: MONEY,
+    annualReturn: [0, 15], goalGrowth: [0, 10],
+    a_cash: MONEY, a_stock: MONEY, a_bond: MONEY, a_gold: MONEY, a_reit: MONEY, a_re: MONEY, a_other: MONEY,
+    l_mortgage: MONEY, l_student: MONEY, l_credit: MONEY, l_card: MONEY, l_other: MONEY,
+    efMonths: [3, 12], efBuffer: MONEY, age: [18, 70], inflation: [0, 6]
+  };
+  const GOAL_RANGES = { cost: MONEY, years: [0, 50], assigned: MONEY };
+  const HOUSE_RANGES = { price: MONEY, downPct: [0, 100], rate: [0, 10], years: [1, 40] };
+  const SHOCK_RANGE = [-60, 40];
+  /** 轉成有限數字並夾在範圍內；無法解析時用 fallback */
+  const clampNum = (v, range, fallback) => {
+    const n = typeof v === "number" ? v : typeof v === "string" ? parseFloat(v) : NaN;   // 物件等型別一律不解析（避免 toString 被竄改而拋錯）
+    if (!isFinite(n)) return fallback;
+    return Math.min(range[1], Math.max(range[0], n));
+  };
+  const isObj = (o) => o != null && typeof o === "object" && !Array.isArray(o);
+  /** 把任意（舊版、不完整、被竄改的）狀態整理成合法狀態；合法狀態原樣保留。純函式，不修改輸入。 */
+  function normalize(raw) {
+    const r = isObj(raw) ? raw : {};
+    const out = clone(DEFAULTS);
+    Object.keys(RANGES).forEach((k) => { out[k] = clampNum(r[k], RANGES[k], DEFAULTS[k]); });
+    out.efIncludeDebt = typeof r.efIncludeDebt === "boolean" ? r.efIncludeDebt : DEFAULTS.efIncludeDebt;
+    if (Array.isArray(r.goals)) {
+      out.goals = r.goals.filter(isObj).map((g) => {
+        const o = { name: typeof g.name === "string" ? g.name : typeof g.name === "number" ? String(g.name) : "" };
+        Object.keys(GOAL_RANGES).forEach((k) => { o[k] = clampNum(g[k], GOAL_RANGES[k], 0); });
+        return o;
+      });
+    }
+    const a = isObj(r.answers) ? r.answers : {};
+    Object.keys(DEFAULTS.answers).forEach((k) => { out.answers[k] = Math.round(clampNum(a[k], [0, 4], DEFAULTS.answers[k])); });
+    const p = r.pick == null ? null : clampNum(r.pick, [0, 4], null);
+    out.pick = p == null ? null : Math.round(p);
+    const sh = isObj(r.shocks) ? r.shocks : {};
+    Object.keys(DEFAULTS.shocks).forEach((k) => { out.shocks[k] = clampNum(sh[k], SHOCK_RANGE, DEFAULTS.shocks[k]); });
+    out.projContribution = r.projContribution == null ? null : clampNum(r.projContribution, MONEY, null);
+    const h = isObj(r.housing) ? r.housing : {};
+    Object.keys(HOUSE_RANGES).forEach((k) => { out.housing[k] = clampNum(h[k], HOUSE_RANGES[k], DEFAULTS.housing[k]); });
+    return out;
+  }
+
   let S = clone(DEFAULTS);
-  try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); if (s) S = Object.assign(clone(DEFAULTS), s); } catch (e) {}
+  try { localStorage.removeItem("aal-mvp-v1"); } catch (e) {}   // 舊版存檔不再使用，避免財務資料殘留（審查 L-3）
+  try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); if (s) S = normalize(s); } catch (e) {}
   const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} };
 
   /* ---------- 問卷 ---------- */
@@ -466,19 +595,37 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
   const badge = (cls, text) => `<span class="badge ${cls}">${text}</span>`;
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-  const levelOf = (s) => s < 20 ? 0 : s < 40 ? 1 : s < 60 ? 2 : s < 80 ? 3 : 4;
+  // 分數無法計算（NaN）時回傳最保守的 0，不可落到 4（審查 H-1）
+  const levelOf = (s) => !isFinite(s) ? 0 : s < 20 ? 0 : s < 40 ? 1 : s < 60 ? 2 : s < 80 ? 3 : 4;
 
-  /* ---------- 計算（依 wiki 口徑） ---------- */
-  function compute() {
-    const Y = S.income + S.otherIncome;
-    const essential3 = S.food + S.fixed + S.medical;
-    const E = essential3 + S.flexible;
-    const FCF = Y - E - S.debtPay;                       // FCF = Y − E − DS
-    const SR = Y > 0 ? FCF / Y : null;                   // 收入為 0 回傳 null
-    const rm = Math.pow(1 + S.annualReturn / 100, 1 / 12) - 1;
-    const goals = S.goals.map((g) => {
+  /* ---------- 計算節點 N1–N10（依 wiki 口徑；純函式：只讀傳入的狀態 s，不碰畫面） ---------- */
+  const monthlyRate = (annualPct) => Math.pow(1 + annualPct / 100, 1 / 12) - 1;   // r_m = (1+r)^(1/12) − 1
+
+  // N1 現金流：FCF = Y − E − DS；SR = FCF / Y（收入為 0 回傳 null）
+  function n1CashFlow(s) {
+    const Y = s.income + s.otherIncome;
+    const essential3 = s.food + s.fixed + s.medical;
+    const E = essential3 + s.flexible;
+    const FCF = Y - E - s.debtPay;
+    const SR = Y > 0 ? FCF / Y : null;
+    return { Y, essential3, E, FCF, SR };
+  }
+
+  // N2 資產負債表：NW = 總資產 − 總負債；金融資產 = 現金＋股＋債＋金＋REITs
+  function n2Balance(s) {
+    const assetsTotal = s.a_cash + s.a_stock + s.a_bond + s.a_gold + s.a_reit + s.a_re + s.a_other;
+    const liabTotal = s.l_mortgage + s.l_student + s.l_credit + s.l_card + s.l_other;
+    const NW = assetsTotal - liabTotal;
+    const financial = s.a_cash + s.a_stock + s.a_bond + s.a_gold + s.a_reit;
+    return { assetsTotal, liabTotal, NW, financial };
+  }
+
+  // N3 目標：G_T = G0(1+πg)^T；c = (G_T − P(1+r_m)^n)·r_m / ((1+r_m)^n − 1)，c ≥ 0
+  function n3Goals(s) {
+    const rm = monthlyRate(s.annualReturn);
+    const goals = s.goals.map((g) => {
       const T = Math.max(0, g.years), n = Math.round(T * 12);
-      const GT = g.cost * Math.pow(1 + S.goalGrowth / 100, T);  // G_T = G0(1+πg)^T
+      const GT = g.cost * Math.pow(1 + s.goalGrowth / 100, T);
       const fvP = g.assigned * Math.pow(1 + rm, n);
       let c;
       if (n === 0) c = Math.max(0, GT - g.assigned);
@@ -487,38 +634,184 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
       return Object.assign({}, g, { GT, fvP, gap: GT - fvP, c, n });
     });
     const totalC = goals.reduce((a, g) => a + g.c, 0);
-    const assigned = S.goals.reduce((a, g) => a + g.assigned, 0);
+    const assigned = s.goals.reduce((a, g) => a + g.assigned, 0);
+    return { rm, goals, totalC, assigned };
+  }
 
-    const assetsTotal = S.a_cash + S.a_stock + S.a_bond + S.a_gold + S.a_reit + S.a_re + S.a_other;
-    const liabTotal = S.l_mortgage + S.l_student + S.l_credit + S.l_card + S.l_other;
-    const NW = assetsTotal - liabTotal;
-    const financial = S.a_cash + S.a_stock + S.a_bond + S.a_gold + S.a_reit;
-
-    const essentialEF = essential3 + (S.efIncludeDebt ? S.debtPay : 0);
-    const Lavail = Math.max(0, S.a_cash - assigned);
-    const EFt = S.efMonths * essentialEF + S.efBuffer;   // EF* = m·E_essential + U
+  // N4 緊急預備金：EF* = m·E_essential + U；可動用 = max(0, 現金 − 已分配)
+  function n4EmergencyFund(s, n1, n3) {
+    const essentialEF = n1.essential3 + (s.efIncludeDebt ? s.debtPay : 0);
+    const Lavail = Math.max(0, s.a_cash - n3.assigned);
+    const EFt = s.efMonths * essentialEF + s.efBuffer;
     const efGap = Math.max(0, EFt - Lavail);
     const coverMonths = essentialEF > 0 ? Lavail / essentialEF : null;
     const efRatio = EFt > 0 ? Lavail / EFt : 1;
+    return { essentialEF, Lavail, EFt, efGap, coverMonths, efRatio };
+  }
 
-    const a = S.answers;
-    const c3 = efRatio >= 1 ? 4 : efRatio >= .75 ? 3 : efRatio >= .5 ? 2 : efRatio >= .25 ? 1 : 0;
-    const dti = Y > 0 ? S.debtPay / Y : 1;
+  // N5 風險承受能力：c1、c2、c5 問卷＋c3（預備金）、c4（債務負擔）自動計算，加總 ÷20×100
+  function n5Capacity(s, n1, n4) {
+    const a = s.answers;
+    const r = n4.efRatio;
+    const c3 = r >= 1 ? 4 : r >= .75 ? 3 : r >= .5 ? 2 : r >= .25 ? 1 : 0;
+    const dti = n1.Y > 0 ? s.debtPay / n1.Y : 1;
     const c4 = dti < .1 ? 4 : dti < .2 ? 3 : dti < .3 ? 2 : dti < .4 ? 1 : 0;
     const capItems = [a.c1, a.c2, c3, c4, a.c5];
-    const willItems = [a.w1, a.w2, a.w3, a.w4];
     const cap = capItems.reduce((x, y) => x + y, 0) / 20 * 100;
+    return { c3, dti, c4, capItems, cap };
+  }
+
+  // N6 風險承受意願：w1–w4 加總 ÷16×100
+  function n6Willingness(s) {
+    const a = s.answers;
+    const willItems = [a.w1, a.w2, a.w3, a.w4];
     const will = willItems.reduce((x, y) => x + y, 0) / 16 * 100;
-    const capL = levelOf(cap), willL = levelOf(will);
-    const rec = Math.min(capL, willL);
-    const level = S.pick == null ? rec : S.pick;
+    return { willItems, will };
+  }
 
-    const investable = Math.max(0, financial - assigned - EFt);
-    const lossOf = (w) => ASSETS.reduce((s, k) => s + w[k.key] / 100 * S.shocks[k.key] / 100, 0);
+  // W3 上限（審查 C-1，決策 D-A）：以「預設衝擊情境」計算，衝擊損益不超過可接受虧損的最高等級；
+  // 沒有任何範例組合符合時回傳 −1。用預設衝擊而非使用者拖動的滑桿，推薦才不會隨滑桿跳動。
+  function w3MaxLevel(w3) {
+    const limit = -ACCEPT_LOSS[w3] / 100;
+    let best = -1;
+    MODELS.forEach((m, i) => {
+      const loss = ASSETS.reduce((t, k) => t + m.w[k.key] / 100 * DEFAULTS.shocks[k.key] / 100, 0);
+      if (loss >= limit - 1e-12) best = i;
+    });
+    return best;
+  }
 
-    return { Y, E, essential3, FCF, SR, rm, goals, totalC, assigned, assetsTotal, liabTotal, NW, financial,
-      essentialEF, Lavail, EFt, efGap, coverMonths, efRatio, c3, c4, dti, capItems, willItems, cap, will,
-      capL, willL, rec, level, investable, lossOf };
+  // N7 風險等級：能力、意願各分 5 級，再加上 W3 可接受虧損上限，三者取最低；使用者手動選級時以選擇為準
+  function n7Level(s, n5, n6) {
+    const capL = levelOf(n5.cap), willL = levelOf(n6.will);
+    const w3L = w3MaxLevel(s.answers.w3);
+    const w3NoFit = w3L < 0;                       // 沒有範例組合能符合 → 退回最保守並提示
+    const rec = Math.min(capL, willL, Math.max(0, w3L));
+    const level = s.pick == null ? rec : s.pick;
+    return { capL, willL, w3L, w3NoFit, rec, level };
+  }
+
+  // N8 可投資金額（審查 H-4，決策 D-B）：max(0, 金融資產 − 已分配 − 實際已備妥的預備金)
+  // 實際已備妥＝min(可動用現金, EF*)；預備金缺口不從現有投資扣，而是由每月自由現金流補（N10c）
+  const efHeld = (n4) => Math.min(n4.Lavail, n4.EFt);
+  function n8Investable(n2, n3, n4) {
+    return { investable: Math.max(0, n2.financial - n3.assigned - efHeld(n4)) };
+  }
+
+  // N9 建議配置：對應五檔教學範例組合，金額 = 可投資 × 權重
+  function n9Allocation(n7, n8) {
+    const model = MODELS[n7.level];
+    const amounts = {};
+    ASSETS.forEach((k) => { amounts[k.key] = n8.investable * model.w[k.key] / 100; });
+    return { model, amounts };
+  }
+
+  // N10a 市場衝擊：損益 = Σ 權重 × 衝擊
+  function n10aShock(s) {
+    const lossOf = (w) => ASSETS.reduce((t, k) => t + w[k.key] / 100 * s.shocks[k.key] / 100, 0);
+    return { lossOf, losses: MODELS.map((m) => lossOf(m.w)) };
+  }
+
+  // 6.2 年齡時間軸：到期年齡＝目前年齡＋T
+  function ageTimeline(s, n3) {
+    return n3.goals.map((g, i) => ({ i, name: g.name, dueAge: s.age + Math.max(0, g.years), GT: g.GT }));
+  }
+
+  // N10c 目標資金分配（6.3）：先補預備金（缺口 ÷ 12 個月），剩下的依目標順序分，每個目標最多拿自己的 c
+  function n10cGoalFunding(n1, n3, n4) {
+    const fcf = Math.max(0, n1.FCF);
+    const efMonthly = Math.min(fcf, n4.efGap / EF_FILL_MONTHS);
+    let rest = fcf - efMonthly;
+    const items = n3.goals.map((g) => {
+      const give = Math.min(rest, g.c);
+      rest -= give;
+      return { name: g.name, need: g.c, give, rate: g.c > 0 ? give / g.c : null };   // c＝0：不需再存，達成率顯示「已足」
+    });
+    return { fcf, noCash: n1.FCF <= 0, efMonthly, items, unallocated: rest };
+  }
+
+  // N10b 資產累積預測（6.4）：B_{t+1} = B_t(1+r_m) + 每月投入；目標到期當月扣 G_T；扣到負數時記為不足並以 0 繼續
+  function n10bProjection(s, n1, n2, n3, n4, annualPct = s.annualReturn, n10c = null) {
+    const rm = monthlyRate(annualPct);
+    const infl = s.inflation / 100;
+    const contribution = s.projContribution == null ? Math.max(0, n1.FCF) : Math.max(0, s.projContribution);
+    // 起始＝金融資產扣掉實際已備妥的預備金（與 N8 同口徑，決策 D-B）
+    const start = Math.max(0, n2.financial - efHeld(n4));
+    // 預備金缺口由每月現金補（N10c）：每月先撥 efMonthly（不超過當月投入、也不超過剩餘缺口），那部分不進投資。
+    // 自訂每月投入時同樣先補預備金，所以「自訂＝自由現金流」與「跟隨自由現金流」結果相同（審查 review2 B1、R1）
+    const efMonthly = n10c ? n10c.efMonthly : 0;
+    let efLeft = efMonthly > 0 ? n4.efGap : 0, efFillMonths = 0, efDeducted = 0;
+    const efTake = (m) => {
+      if (efLeft <= 0.005) return 0;   // 浮點誤差容忍：剩不到半毛視為補足
+      const d = Math.min(efMonthly, efLeft, contribution);
+      efLeft -= d; efDeducted += m <= months ? d : 0; if (d > 0) efFillMonths = m;
+      return d;
+    };
+    const lastYear = n3.goals.reduce((a, g) => Math.max(a, Math.max(0, g.years)), 0);
+    const years = n3.goals.length ? Math.max(1, Math.ceil(lastYear)) : PROJ_DEFAULTS.minYears;
+    const months = years * 12;
+    const due = {};
+    n3.goals.forEach((g, i) => { (due[g.n] = due[g.n] || []).push(i); });
+    const realOf = (v, m) => v / Math.pow(1 + infl, m / 12);
+    const points = [], events = [];
+    let B = start;
+    const pay = (m) => {
+      (due[m] || []).forEach((i) => {
+        const g = n3.goals[i], before = B;
+        B -= g.GT;
+        const shortfall = B < 0 ? -B : 0;
+        if (B < 0) B = 0;
+        events.push({ i, name: g.name, month: m, year: m / 12, before, after: B, GT: g.GT, shortfall });
+        points.push({ x: m / 12, nominal: B, real: realOf(B, m), short: shortfall > 0 });
+      });
+    };
+    points.push({ x: 0, nominal: B, real: B, short: false });
+    pay(0);
+    for (let m = 1; m <= months; m++) {
+      B = B * (1 + rm) + contribution - efTake(m);
+      points.push({ x: m / 12, nominal: B, real: realOf(B, m), short: false });
+      pay(m);
+    }
+    return { start, contribution, efMonthly, efFillMonths, efDeducted, years, months, rm, points, events, final: B, finalReal: realOf(B, months) };
+  }
+
+  // N10d 買房負擔（6.5）：月付 = L·i / (1 − (1+i)^−n)，i = 年利率 / 12；負擔率 = 月付 ÷ Y
+  function houseGoalIndex(goals) { return goals.findIndex((g) => HOUSE_GOAL_RE.test(g.name || "")); }
+  function n10dHousing(s, n1, n3, n10c) {
+    const h = s.housing;
+    const price = Math.max(0, h.price), downPct = Math.min(100, Math.max(0, h.downPct));
+    const down = price * downPct / 100;
+    const loan = price - down;
+    const n = Math.max(1, Math.round(h.years)) * 12;
+    const i = Math.max(0, h.rate) / 100 / 12;
+    // 1 − (1+i)^−n 改用 −expm1(−n·log1p(i)) 計算：利率極接近 0 時 Math.pow 會捨入成 1、分母變 0，這個寫法仍精確
+    const payment = loan <= 0 ? 0 : i === 0 ? loan / n : loan * i / -Math.expm1(-n * Math.log1p(i));
+    const ratio = n1.Y > 0 ? payment / n1.Y : null;
+    const gi = houseGoalIndex(s.goals);
+    const assigned = gi >= 0 ? s.goals[gi].assigned : 0;
+    const monthly = gi >= 0 ? n10c.items[gi].give : 0;
+    const progress = down > 0 ? Math.min(1, assigned / down) : 1;
+    // 以目前已指派金額＋6.3 分到的每月金額、月報酬 r_m 複利，模擬幾個月可存到頭期款（上限 50 年）
+    let monthsToDown = null, B = assigned;
+    if (B >= down) monthsToDown = 0;
+    else if (monthly > 0) for (let m = 1; m <= 600; m++) { B = B * (1 + n3.rm) + monthly; if (B >= down) { monthsToDown = m; break; } }
+    return { price, downPct, down, loan, n, i, payment, ratio, goalIndex: gi, assigned, monthly, progress, monthsToDown };
+  }
+
+  // 彙整：依 DAG 順序呼叫各節點，回傳所有結果（N1–N10a 欄位名稱與拆分前相同）
+  function compute(s = S) {
+    s = normalize(s);   // 防線：任何狀態進來都先整理，計算結果保證有限（合法狀態不受影響）
+    const N1 = n1CashFlow(s), N2 = n2Balance(s), N3 = n3Goals(s);
+    const N4 = n4EmergencyFund(s, N1, N3);
+    const N5 = n5Capacity(s, N1, N4), N6 = n6Willingness(s), N7 = n7Level(s, N5, N6);
+    const N8 = n8Investable(N2, N3, N4), N9 = n9Allocation(N7, N8), N10a = n10aShock(s);
+    const funding = n10cGoalFunding(N1, N3, N4);
+    const proj = n10bProjection(s, N1, N2, N3, N4, s.annualReturn, funding);
+    const projHi = n10bProjection(s, N1, N2, N3, N4, s.annualReturn + PROJ_BAND, funding);
+    const projLo = n10bProjection(s, N1, N2, N3, N4, s.annualReturn - PROJ_BAND, funding);
+    const house = n10dHousing(s, N1, N3, funding);
+    return Object.assign({}, N1, N2, N3, N4, N5, N6, N7, N8, N9, N10a,
+      { timeline: ageTimeline(s, N3), funding, proj, projHi, projLo, house });
   }
 
   /* ---------- 圖表 ---------- */
@@ -554,11 +847,32 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
         scales: { y: { beginAtZero: true, ticks: { callback: moneyTick }, grid }, x: { grid: { display: false } } },
         plugins: { legend: { position: "bottom" } } }
     });
-    charts.timeline = new Chart($("timelineChart"), {
-      type: "bubble", data: { datasets: [] },
-      options: { maintainAspectRatio: false, responsive: true,
-        scales: { x: { min: 0, title: { display: true, text: "距今年數" }, grid }, y: { display: false, min: 0, max: 2 } },
-        plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => " " + c.raw.name + "：" + c.raw.x + " 年後需 " + fmt(c.raw.v) } } } }
+    // 6.3 每月可存的錢怎麼分：單條水平堆疊長條
+    charts.fund = new Chart($("fundChart"), {
+      type: "bar", data: { labels: ["每月可存"], datasets: [] },
+      options: { indexAxis: "y", maintainAspectRatio: false, responsive: true,
+        scales: { x: { stacked: true, min: 0, ticks: { callback: moneyTick }, grid }, y: { stacked: true, display: false } },
+        plugins: { legend: { position: "bottom" }, tooltip: { callbacks: { label: (c) => " " + c.dataset.label + "：" + fmt(c.parsed.x) + (c.dataset.$rate != null ? "（達成率 " + pct(c.dataset.$rate) + "）" : "") } } } }
+    });
+    // 6.2 人生目標時間軸：x 軸為年齡，直條＝到期金額，同一年堆疊；直條上方標目標名稱
+    const flagLabels = { id: "flagLabels", afterDatasetsDraw(chart) {
+      const { ctx } = chart; ctx.save(); ctx.font = "12px " + css("--font-body"); ctx.fillStyle = css("--ink"); ctx.textAlign = "center";
+      const tops = {};
+      chart.data.datasets.forEach((d, di) => { const meta = chart.getDatasetMeta(di); if (meta.hidden) return;
+        meta.data.forEach((el) => { const k = Math.round(el.x); tops[k] = Math.min(tops[k] == null ? Infinity : tops[k], el.y); (tops["n" + k] = tops["n" + k] || []).push(d.label); }); });
+      Object.keys(tops).filter((k) => k[0] !== "n").forEach((k) => ctx.fillText("⚑ " + tops["n" + k].join("、"), +k, tops[k] - 6));
+      ctx.restore(); } };
+    charts.age = new Chart($("ageChart"), {
+      type: "bar", data: { datasets: [] }, plugins: [flagLabels],
+      options: { maintainAspectRatio: false, responsive: true, layout: { padding: { top: 22 } },
+        scales: { x: { type: "linear", stacked: true, title: { display: true, text: "年齡" }, ticks: { stepSize: 5, precision: 0 }, grid },
+          y: { stacked: true, beginAtZero: true, ticks: { callback: moneyTick }, grid } },
+        datasets: { bar: { barThickness: 18 } },
+        onClick: (e, els) => { if (!els.length) return; const ds = charts.age.data.datasets[els[0].datasetIndex];
+          const row = document.querySelector(`.goal[data-i="${ds.$i}"]`); if (row) { row.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); const inp = $("g_cost_" + ds.$i); if (inp) inp.focus({ preventScroll: true }); } },
+        plugins: { legend: { display: false }, tooltip: { callbacks: {
+          title: () => "", label: (c) => { const r = c.raw; return " " + S.age + " 歲 → " + r.x + " 歲：" + c.dataset.label + " " + fmtW(r.y); },
+          afterLabel: (c) => { const g = S.goals[c.dataset.$i]; return g ? " G_T＝" + fmtW(g.cost) + "×(1＋" + S.goalGrowth + "%)^" + g.years : ""; } } } } }
     });
     charts.asset = new Chart($("assetChart"), {
       type: "doughnut", data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderColor: css("--surface"), borderWidth: 2 }] },
@@ -602,17 +916,49 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
         plugins: { legend: { position: "bottom" } } }
     });
     charts.stress.$pct = true;
+    // 6.4 未來資產累積：名目、實質兩條線＋報酬 ±2% 帶狀區間；扣到不足的那一段改警告色
+    charts.proj = new Chart($("projChart"), {
+      type: "line", data: { datasets: [] },
+      options: { maintainAspectRatio: false, responsive: true, parsing: false, normalized: true,
+        interaction: { mode: "nearest", axis: "x", intersect: false },
+        scales: { x: { type: "linear", min: 0, title: { display: true, text: "距今年數" }, ticks: { precision: 0 }, grid },
+          y: { beginAtZero: true, ticks: { callback: moneyTick }, grid } },
+        elements: { point: { radius: 0, hoverRadius: 3 } },
+        plugins: { legend: { position: "bottom", labels: { filter: (it) => !it.text.startsWith("_") } }, tooltip: {
+          filter: (c) => !c.dataset.label.startsWith("_"),
+          callbacks: { title: (items) => items.length ? "第 " + items[0].parsed.x.toFixed(1) + " 年" : "", label: (c) => " " + c.dataset.label + "：" + fmt(c.parsed.y) } } } }
+    });
   }
 
   /* ---------- 介面產生 ---------- */
   const FIELD_IDS = ["income", "otherIncome", "food", "fixed", "medical", "flexible", "debtPay", "annualReturn", "goalGrowth",
-    "a_cash", "a_stock", "a_bond", "a_gold", "a_reit", "a_re", "a_other", "l_mortgage", "l_student", "l_credit", "l_card", "l_other", "efBuffer"];
+    "a_cash", "a_stock", "a_bond", "a_gold", "a_reit", "a_re", "a_other", "l_mortgage", "l_student", "l_credit", "l_card", "l_other", "efBuffer",
+    "age", "inflation"];
+  const HOUSE_IDS = { price: "h_price", downPct: "h_downPct", rate: "h_rate", years: "h_years" };
+  const WIKI_BASE = "https://github.com/xuwei5820-human/Asset-allocation-wiki/blob/main/wiki/concepts/";
 
   function fillInputs() {
     FIELD_IDS.forEach((id) => { $(id).value = S[id]; });
+    Object.keys(HOUSE_IDS).forEach((k) => { $(HOUSE_IDS[k]).value = S.housing[k]; });
     $("efMonths").value = S.efMonths;
     $("efIncludeDebt").checked = !!S.efIncludeDebt;
+    document.querySelectorAll("a.wiki-ref[data-wiki]").forEach((a) => { a.href = WIKI_BASE + a.dataset.wiki + ".md"; });
     renderGoals(); renderPresets(); renderQuestions(); renderShocks();
+  }
+
+  // 把單一欄位改回狀態中實際採用的值（離開不合法欄位時用）
+  function fillValue(t) {
+    if (FIELD_IDS.includes(t.id)) t.value = S[t.id];
+    else if (t.dataset.house) t.value = S.housing[t.dataset.house];
+    else if (t.dataset.k && t.dataset.k !== "name") { const row = t.closest(".goal"); const g = row && S.goals[+row.dataset.i]; if (g) t.value = g[t.dataset.k]; }
+  }
+
+  // 6.5：改總價或頭期比例時，把頭期款寫回購屋目標的今日成本
+  function syncHouseGoal() {
+    const gi = houseGoalIndex(S.goals);
+    if (gi < 0) return false;
+    S.goals[gi].cost = Math.round(Math.max(0, S.housing.price) * Math.min(100, Math.max(0, S.housing.downPct)) / 100);
+    return true;
   }
 
   function renderGoals() {
@@ -622,7 +968,11 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
         <div class="field"><label for="g_cost_${i}">今日成本</label><input type="number" id="g_cost_${i}" data-k="cost" min="0" step="10000" value="${g.cost}"></div>
         <div class="field"><label for="g_years_${i}">幾年後</label><input type="number" id="g_years_${i}" data-k="years" min="0" max="50" step="1" value="${g.years}"></div>
         <div class="field"><label for="g_assigned_${i}">已指派資金</label><input type="number" id="g_assigned_${i}" data-k="assigned" min="0" step="10000" value="${g.assigned}"></div>
-        <button class="icon-btn" type="button" data-del="${i}" aria-label="刪除目標">刪除</button>
+        <div class="goal-actions">
+          <button class="icon-btn" type="button" data-up="${i}" aria-label="提高優先順序" ${i === 0 ? "disabled" : ""}>↑</button>
+          <button class="icon-btn" type="button" data-down="${i}" aria-label="降低優先順序" ${i === S.goals.length - 1 ? "disabled" : ""}>↓</button>
+          <button class="icon-btn" type="button" data-del="${i}" aria-label="刪除目標">刪除</button>
+        </div>
         <div class="result" id="g_res_${i}"></div>
       </div>`).join("") || '<p class="muted small">還沒有目標，按「新增目標」開始。</p>';
   }
@@ -682,8 +1032,12 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     // 步驟 1：目標
     R.goals.forEach((g, i) => {
       const el = $("g_res_" + i); if (!el) return;
-      el.innerHTML = `${g.years} 年後約需 <strong class="num">${fmt(g.GT)}</strong>，扣掉已指派資金未來值後缺口 <strong class="num">${fmt(Math.max(0, g.gap))}</strong>，每月應存 <strong class="num">${fmt(g.c)}</strong>`;
+      el.innerHTML = g.n === 0
+        ? `已到期（不到 1 個月）：還需要一次準備 <strong class="num">${fmt(g.c)}</strong>，這不是每月金額。`
+        : `${esc(g.years)} 年後約需 <strong class="num">${fmt(g.GT)}</strong>，扣掉已指派資金未來值後缺口 <strong class="num">${fmt(Math.max(0, g.gap))}</strong>，每月應存 <strong class="num">${fmt(g.c)}</strong>`;
     });
+    // 已指派資金超過金融資產：試算假設的錢並不存在（審查 H-2／FIN-5）
+    const overAssigned = R.assigned > R.financial;
     charts.goal.data.labels = R.goals.map((g) => g.name || "未命名");
     charts.goal.data.datasets = [
       { type: "bar", label: "每月應存", data: R.goals.map((g) => g.c), backgroundColor: R.goals.map(() => C("--c-stock")), borderRadius: 6, order: 2 },
@@ -695,12 +1049,63 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     $("goalMsg").innerHTML = !R.goals.length ? "" : feasible
       ? `<div class="callout ok">所有目標每月合計應存 <strong class="num">${fmt(R.totalC)}</strong>，在每月自由現金流 <strong class="num">${fmt(fcfPos)}</strong> 之內，剩餘 <strong class="num">${fmt(fcfPos - R.totalC)}</strong>。</div>`
       : `<div class="callout warn">所有目標每月合計應存 <strong class="num">${fmt(R.totalC)}</strong>，超過每月自由現金流 <strong class="num">${fmt(fcfPos)}</strong>，差 <strong class="num">${fmt(R.totalC - fcfPos)}</strong>。可以延後目標、降低金額或增加收入；不要用調高報酬假設來掩蓋缺口。</div>`;
-    const maxGT = Math.max(1, ...R.goals.map((g) => g.GT));
-    const maxYear = Math.max(5, ...R.goals.map((g) => g.years));
-    charts.timeline.options.scales.x.max = Math.ceil(maxYear * 1.15);
-    charts.timeline.data.datasets = [{ data: R.goals.map((g) => ({ x: g.years, y: 1, r: 8 + 22 * Math.sqrt(g.GT / maxGT), name: g.name, v: g.GT })),
-      backgroundColor: R.goals.map((g, i) => [C("--c-stock"), C("--c-gold"), C("--c-bond"), C("--c-reit"), C("--c-re")][i % 5] + "B3"), borderColor: C("--surface"), borderWidth: 1 }];
-    charts.timeline.update();
+    if (R.goals.some((g) => g.n === 0)) $("goalMsg").innerHTML += `<div class="callout pending">有目標已經到期，它的金額是一次要準備的錢，上面的每月合計把它當成一個月的金額，請把年數改成實際的期限。</div>`;
+    if (overAssigned) $("goalMsg").innerHTML += `<div class="callout warn">已指派給目標的資金合計 <strong class="num">${fmt(R.assigned)}</strong>，超過你的金融資產 <strong class="num">${fmt(R.financial)}</strong>（步驟 2）。試算會把不存在的錢當成已經存好，請調低已指派金額或補填資產。</div>`;
+    const PAL = [C("--c-stock"), C("--c-gold"), C("--c-bond"), C("--c-reit"), C("--c-re")];
+
+    // 6.2 人生目標時間軸（年齡）
+    const maxAge = Math.max(S.age + 5, ...R.timeline.map((t) => t.dueAge));
+    charts.age.options.scales.x.min = S.age;
+    charts.age.options.scales.x.max = Math.ceil((maxAge + 2) / 5) * 5;
+    charts.age.data.datasets = R.timeline.map((t, k) => ({ label: t.name || "未命名", $i: t.i, data: [{ x: t.dueAge, y: t.GT }],
+      backgroundColor: PAL[k % 5], borderRadius: 4 }));
+    charts.age.update();
+    const old = R.timeline.filter((t) => t.dueAge > 100);
+    $("ageMsg").innerHTML = old.length ? `<div class="callout warn">「${old.map((t) => esc(t.name)).join("、")}」到期時超過 100 歲，請檢查目前年齡或年數。</div>` : "";
+
+    // 6.3 每月可存的錢怎麼分
+    const F = R.funding;
+    $("fundBox").hidden = F.noCash;
+    if (F.noCash) {
+      $("fundList").innerHTML = "";
+      $("fundMsg").innerHTML = `<div class="callout warn">本月沒有可存的錢：自由現金流為 ${fmt(R.FCF)}。請先調整收支。</div>`;
+    } else {
+      charts.fund.options.scales.x.max = F.fcf;
+      charts.fund.data.datasets = []
+        .concat(F.efMonthly > 0 ? [{ label: "補預備金", data: [F.efMonthly], backgroundColor: C("--c-cash") }] : [])
+        .concat(F.items.map((it, k) => ({ label: it.name || "未命名", data: [it.give], backgroundColor: PAL[k % 5], $rate: it.rate })))
+        .concat(F.unallocated > 0.5 ? [{ label: "未分配", data: [F.unallocated], backgroundColor: C("--c-other") }] : []);
+      charts.fund.update();
+      $("fundList").innerHTML = (F.efMonthly > 0 ? `<li><span>補預備金（缺口 ${fmt(R.efGap)} ÷ ${EF_FILL_MONTHS} 個月）</span><span class="num">${fmt(F.efMonthly)}</span></li>` : "") +
+        F.items.map((it) => `<li><span>${esc(it.name || "未命名")}：應存 <span class="num">${fmt(it.need)}</span>，分到 <span class="num">${fmt(it.give)}</span></span>` +
+          `<span>${it.rate == null ? badge("ok", "已足") : badge(it.rate >= 0.999 ? "ok" : it.rate > 0 ? "pending" : "warn", "達成率 " + pct(it.rate))}</span></li>`).join("") +
+        `<li><span>未分配</span><span class="num">${fmt(F.unallocated)}</span></li>`;
+      const lack = F.items.filter((it) => it.rate != null && it.rate < 0.999);
+      $("fundMsg").innerHTML = lack.length
+        ? `<div class="callout warn">每月可存 ${fmt(F.fcf)} 不夠，依優先順序「${lack.map((it) => esc(it.name)).join("、")}」會存不足。可以調整順序、延後年數或降低金額。</div>`
+        : `<div class="callout ok">每月可存的錢足夠支應預備金與所有目標。</div>`;
+    }
+
+    // 6.5 買房負擔試算
+    const H = R.house;
+    $("hDown").textContent = fmt(H.down);
+    $("hLoan").textContent = H.loan > 0 ? fmt(H.loan) : "不需房貸";
+    $("hPay").textContent = H.loan > 0 ? fmt(H.payment) : "—";
+    $("hPay").title = H.loan > 0 ? (H.i === 0 ? "月付＝貸款 ÷ 期數" : "月付＝L·i ÷ (1−(1+i)^−n)，i＝" + (H.i * 100).toFixed(3) + "%，n＝" + H.n) : "";
+    $("hYears").textContent = H.monthsToDown == null ? "目前存不到" : H.monthsToDown === 0 ? "已存足" : (H.monthsToDown / 12).toFixed(1) + " 年";
+    $("hDownFill").style.width = (H.progress * 100).toFixed(1) + "%";
+    $("hDownFill").style.background = H.progress >= 1 ? ok : accent;
+    $("hDownTxt").textContent = "已指派 " + fmt(H.assigned) + "／頭期款 " + fmt(H.down) + "（" + pct(H.progress) + "）" + (H.monthly > 0 ? "，每月分到 " + fmt(H.monthly) : "");
+    const ratioW = H.ratio == null ? 0 : Math.min(1, H.ratio / 0.8);
+    $("hRatioFill").style.width = (ratioW * 100).toFixed(1) + "%";
+    $("hRatioFill").style.background = H.ratio == null || H.ratio < AFFORD_LINES[0] ? ok : H.ratio < AFFORD_LINES[1] ? C("--pending") : warn;
+    $("hRatioBox").setAttribute("aria-label", "房貸負擔率 " + (H.ratio == null ? "—" : pct(H.ratio, 1)));
+    $("houseLink").innerHTML = H.goalIndex >= 0
+      ? `頭期款會同步寫回「${esc(S.goals[H.goalIndex].name)}」目標的今日成本。`
+      : `找不到名稱含「購屋／買房／頭期」的目標，頭期款不會同步；可按上方「＋ 購屋頭期款」新增。`;
+    $("houseMsg").innerHTML = H.loan <= 0 ? `<div class="callout ok">頭期款比例 100%，全額付清，不需房貸。</div>`
+      : H.ratio == null ? `<div class="callout pending">月收入為 0，無法計算負擔率。</div>`
+      : `<div class="callout ${H.ratio < AFFORD_LINES[0] ? "ok" : "warn"}">每月房貸 ${fmt(H.payment)}，約占月收入 <strong class="num">${pct(H.ratio, 1)}</strong>${H.ratio >= AFFORD_LINES[1] ? "，超過 40% 參考線，壓力很大" : H.ratio >= AFFORD_LINES[0] ? "，介於 30%–40% 參考線之間" : "，低於 30% 參考線"}。參考線為教學假設。</div>`;
 
     // 步驟 2
     const aList = [["現金與存款", S.a_cash, "--c-cash"], ["股票", S.a_stock, "--c-stock"], ["債券", S.a_bond, "--c-bond"], ["黃金", S.a_gold, "--c-gold"],
@@ -725,7 +1130,7 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     const essTxt = "必要支出每月 " + fmt(R.essentialEF) + (S.efIncludeDebt ? "（含債務還款）" : "（伙食＋固定成本＋醫藥雜支）");
     if (R.efGap > 0) {
       const months = R.FCF > 0 ? Math.ceil(R.efGap / R.FCF) : null;
-      $("efMsg").innerHTML = `<div class="callout warn">${essTxt}，${S.efMonths} 個月加備用金共需 ${fmt(R.EFt)}，還差 <strong class="num">${fmt(R.efGap)}</strong>。${months ? "用每月自由現金流全額補足約需 " + months + " 個月。" : "目前沒有自由現金流可補足，請先調整收支。"}建議先補足預備金，再增加投資。</div>`;
+      $("efMsg").innerHTML = `<div class="callout warn">${essTxt}，${S.efMonths} 個月加備用金共需 ${fmt(R.EFt)}，還差 <strong class="num">${fmt(R.efGap)}</strong>。${R.funding.efMonthly > 0 ? "試算以每月自由現金流撥 " + fmt(R.funding.efMonthly) + "，約 " + Math.ceil(R.efGap / R.funding.efMonthly - 1e-9) + " 個月補足（不從現有投資扣）" + (months && months < Math.ceil(R.efGap / R.funding.efMonthly - 1e-9) ? "；若自由現金流全部拿來補，約 " + months + " 個月。" : "。") : "目前沒有自由現金流可補足，請先調整收支。"}</div>`;
     } else {
       $("efMsg").innerHTML = `<div class="callout ok">${essTxt}，可動用資金已能撐 ${R.coverMonths == null ? "—" : R.coverMonths.toFixed(1)} 個月，超過設定的 ${S.efMonths} 個月。</div>`;
     }
@@ -744,11 +1149,18 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
       pointBackgroundColor: pc, pointBorderColor: pc, pointRadius: 5, borderWidth: 2 }];
     charts.radar.options.scales.r.pointLabels.color = C("--ink");
     charts.radar.update();
-    let rmsg = `承受能力屬「${MODELS[R.capL].name}」、承受意願屬「${MODELS[R.willL].name}」，取較低者為「${MODELS[R.rec].name}」。`;
-    if (Math.abs(R.capL - R.willL) >= 2) rmsg += R.capL > R.willL
+    let rmsg = `承受能力屬「${MODELS[R.capL].name}」、承受意願屬「${MODELS[R.willL].name}」`;
+    rmsg += R.w3NoFit
+      ? `；你可接受的最大虧損 ${ACCEPT_LOSS[S.answers.w3]}% 比所有範例組合在預設衝擊下的跌幅都小，所以先列為「${MODELS[R.rec].name}」。這種情況可以多放現金或定存，或重新想想能接受多少波動。`
+      : R.w3L < Math.min(R.capL, R.willL)
+        ? `，但你可接受的最大虧損是 ${ACCEPT_LOSS[S.answers.w3]}%，在預設衝擊下只有「${MODELS[R.w3L].name}」以下的組合跌幅在這之內，所以建議「${MODELS[R.rec].name}」。`
+        : `，取較低者為「${MODELS[R.rec].name}」。`;
+    // 只有在推薦確實由能力或意願決定時，才補充兩者落差的說明（W3 上限生效時不適用）
+    if (Math.abs(R.capL - R.willL) >= 2 && R.rec === Math.min(R.capL, R.willL) && !R.w3NoFit) rmsg += R.capL > R.willL
       ? "你的財務條件能承擔更多波動，但心理上不一定忍得住，大跌時可能被迫退出，所以依意願配置。"
       : "你願意承擔風險，但財務條件撐不住大幅虧損。需要高報酬不是提高風險等級的理由。";
-    $("riskMsg").innerHTML = `<div class="callout ${Math.abs(R.capL - R.willL) >= 2 ? "warn" : "ok"}">${rmsg}</div>`;
+    const w3Binds = R.w3NoFit || R.w3L < Math.min(R.capL, R.willL);
+    $("riskMsg").innerHTML = `<div class="callout ${Math.abs(R.capL - R.willL) >= 2 || w3Binds ? "warn" : "ok"}">${rmsg}</div>`;
 
     // 步驟 4
     const M = MODELS[R.level];
@@ -766,15 +1178,15 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
       ASSETS.map((a) => `<tr><td><span class="swatch" style="background:var(${a.color})"></span>${a.name}</td><td class="num">${M.w[a.key]}%</td><td class="num">${fmt(R.investable * M.w[a.key] / 100)}</td><td class="num">${(cur[a.key] / curT * 100).toFixed(0)}%</td></tr>`).join("") +
       `</tbody>`;
     let amsg = "";
-    if (R.efGap > 0) amsg += `<div class="callout warn">緊急預備金還差 ${fmt(R.efGap)}。請先補足預備金，這部分不列入可配置金額。</div>`;
+    if (R.efGap > 0) amsg += `<div class="callout warn">緊急預備金還差 ${fmt(R.efGap)}。這筆缺口用每月自由現金流補（每月約 ${fmt(R.funding.efMonthly)}），不從現有投資扣；補足之前，每月可投入的金額會先扣掉這筆。</div>`;
     const near = R.goals.filter((g) => g.years <= 3);
     if (near.length) amsg += `<div class="callout pending">「${near.map((g) => esc(g.name)).join("、")}」在 3 年內到期，這筆錢較適合放現金或短期債券，不要放進這個長期組合。</div>`;
-    if (R.investable <= 0) amsg += `<div class="callout warn">扣掉已指派給目標的資金與緊急預備金後，目前沒有可配置金額，表格金額為 0。比例仍可作為之後每月投入的參考。</div>`;
-    const monthlyInvest = Math.max(0, R.FCF - R.totalC);
+    if (R.investable <= 0) amsg += `<div class="callout warn">扣掉已指派給目標的資金與已備妥的緊急預備金後，目前沒有可配置金額，表格金額為 0。比例仍可作為之後每月投入的參考。</div>`;
+    const monthlyInvest = Math.max(0, R.FCF - R.funding.efMonthly - R.totalC);   // 先扣預備金補足額（決策 D-B）
     amsg += monthlyInvest > 0
-      ? `<div class="callout ok">每月自由現金流扣掉目標應存後，還有 <strong class="num">${fmt(monthlyInvest)}</strong> 可定期定額，依此比例約為：${ASSETS.map((a) => a.name + " " + fmt(monthlyInvest * M.w[a.key] / 100)).join("、")}。</div>`
-      : `<div class="callout pending">每月自由現金流都已用在人生目標上，沒有額外可定期定額的金額。目標本身的月存款也可以照這個比例投入。</div>`;
-    amsg += `<p class="note">可配置金額＝金融資產 ${fmt(R.financial)} − 已指派給目標 ${fmt(R.assigned)} − 緊急預備金目標 ${fmt(R.EFt)}。組合比例為教學範例，不是投資建議。</p>`;
+      ? `<div class="callout ok">每月自由現金流扣掉預備金補足額與目標應存後，還有 <strong class="num">${fmt(monthlyInvest)}</strong> 可定期定額，依此比例約為：${ASSETS.map((a) => a.name + " " + fmt(monthlyInvest * M.w[a.key] / 100)).join("、")}。</div>`
+      : `<div class="callout pending">每月自由現金流都已用在${R.funding.efMonthly > 0 ? "補預備金與" : ""}人生目標上，沒有額外可定期定額的金額。目標本身的月存款也可以照這個比例投入。</div>`;
+    amsg += `<p class="note">可配置金額＝金融資產 ${fmt(R.financial)} − 已指派給目標 ${fmt(R.assigned)} − 已備妥的緊急預備金 ${fmt(Math.min(R.Lavail, R.EFt))}。組合比例為教學範例，不是投資建議。</p>`;
     $("allocMsg").innerHTML = amsg;
 
     charts.compare.data.datasets = [
@@ -794,20 +1206,71 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     $("stressBadge").innerHTML = myLoss < accept ? badge("warn", M.name + " " + myLoss + "%，超出可接受") : badge("ok", M.name + " " + myLoss + "%");
     ASSETS.forEach((a) => { const o = $("sh_out_" + a.key); if (o) o.textContent = (S.shocks[a.key] > 0 ? "+" : "") + S.shocks[a.key] + "%"; });
 
+    // 6.4 未來資產累積
+    const P = R.proj;
+    const cmax = Math.max(100000, Math.ceil(Math.max(0, R.FCF) * 2 / 10000) * 10000);
+    $("projContrib").max = cmax; $("projContrib").value = P.contribution;
+    $("projContribOut").textContent = fmt(P.contribution) + (S.projContribution == null ? "（＝自由現金流）" : "");
+    $("projFollow").hidden = S.projContribution == null;
+    $("projReturn").value = S.annualReturn; $("projReturnOut").textContent = S.annualReturn + "%";
+    if (document.activeElement !== $("annualReturn")) $("annualReturn").value = S.annualReturn;
+    $("inflation").value = S.inflation; $("inflationOut").textContent = S.inflation + "%";
+    const xy = (pts, k) => pts.map((p) => ({ x: p.x, y: p[k], short: p.short }));
+    charts.proj.options.scales.x.max = P.years;
+    charts.proj.data.datasets = [
+      { label: "_高", data: xy(R.projHi.points, "nominal"), borderWidth: 0, pointRadius: 0, fill: false, order: 4 },
+      { label: "報酬 ±" + PROJ_BAND + "% 區間", data: xy(R.projLo.points, "nominal"), borderWidth: 0, pointRadius: 0, backgroundColor: accent + "22", fill: "-1", order: 3 },
+      { label: "名目餘額", data: xy(P.points, "nominal"), borderColor: accent, backgroundColor: accent, borderWidth: 2, order: 1,
+        segment: { borderColor: (c) => c.p1.raw && c.p1.raw.short ? warn : undefined } },
+      { label: "實質餘額（扣通膨）", data: xy(P.points, "real"), borderColor: C("--c-gold"), backgroundColor: C("--c-gold"), borderWidth: 2, borderDash: [6, 4], order: 2 }
+    ];
+    charts.proj.update();
+    const shorts = P.events.filter((e) => e.shortfall > 0);
+    $("projMsg").innerHTML =
+      `<div class="callout ${shorts.length ? "warn" : "ok"}">起始 ${fmt(P.start)}、每月投入 ${fmt(P.contribution)}，第 ${P.years} 年名目餘額 <strong class="num">${fmt(P.final)}</strong>（實質約 ${fmt(P.finalReal)}）。` +
+      (P.events.length ? P.events.map((e) => `第 ${+e.year.toFixed(1)} 年付「${esc(e.name)}」${fmt(e.GT)}：付前 ${fmt(e.before)}，付後 ${fmt(e.after)}` + (e.shortfall > 0 ? `，<strong>此目標資金不足 ${fmt(e.shortfall)}</strong>` : "")).join("；") + "。" : "") +
+      `</div>`;
+
     save();
   }
 
   /* ---------- 事件 ---------- */
+  // 讀數字輸入（審查 H-2）：空白或還沒打完（如「-」）時不更新，保留上一個有效值；超出範圍時夾回範圍並標示欄位
+  const readNum = (t, range) => {
+    const raw = parseFloat(t.value);
+    if (t.value.trim() === "" || !isFinite(raw)) { t.setAttribute("aria-invalid", "true"); return null; }
+    // 低於下限多半是還沒打完（如年齡打到「3」準備打「35」）：先不更新；超過上限才夾回上限
+    if (raw < range[0]) { t.setAttribute("aria-invalid", "true"); return null; }
+    const v = Math.min(range[1], raw);
+    if (v !== raw) t.setAttribute("aria-invalid", "true"); else t.removeAttribute("aria-invalid");
+    return v;
+  };
+  document.addEventListener("focusout", (e) => {
+    // 離開欄位時，把空白或超出範圍的輸入改回目前實際採用的值
+    const t = e.target;
+    if (t.getAttribute && t.getAttribute("aria-invalid") === "true") { t.removeAttribute("aria-invalid"); fillValue(t); }
+  });
   document.addEventListener("input", (e) => {
     const t = e.target;
-    if (FIELD_IDS.includes(t.id)) { S[t.id] = num(t.value); return update(); }
+    if (FIELD_IDS.includes(t.id)) { const v = readNum(t, RANGES[t.id]); if (v == null) return; S[t.id] = v; return update(); }
     if (t.id === "efMonths") { S.efMonths = num(t.value); return update(); }
     if (t.id === "efIncludeDebt") { S.efIncludeDebt = t.checked; return update(); }
     if (t.dataset.shock) { S.shocks[t.dataset.shock] = num(t.value); return update(); }
+    if (t.dataset.house) {
+      const v = readNum(t, HOUSE_RANGES[t.dataset.house]); if (v == null) return;
+      S.housing[t.dataset.house] = v;
+      if ((t.dataset.house === "price" || t.dataset.house === "downPct") && syncHouseGoal()) {
+        const gi = houseGoalIndex(S.goals), inp = $("g_cost_" + gi); if (inp) inp.value = S.goals[gi].cost;
+      }
+      return update();
+    }
+    if (t.id === "projContrib") { S.projContribution = num(t.value); return update(); }
+    if (t.id === "projReturn") { S.annualReturn = num(t.value); return update(); }
     const row = t.closest(".goal");
     if (row && t.dataset.k) {
       const g = S.goals[+row.dataset.i];
-      g[t.dataset.k] = t.dataset.k === "name" ? t.value : num(t.value);
+      if (t.dataset.k === "name") g.name = t.value;
+      else { const v = readNum(t, GOAL_RANGES[t.dataset.k]); if (v == null) return; g[t.dataset.k] = v; }
       return update();
     }
     if (t.type === "radio") { S.answers[t.name] = +t.value; S.pick = null; return update(); }
@@ -816,6 +1279,11 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   document.addEventListener("click", (e) => {
     const t = e.target.closest("button"); if (!t) return;
     if (t.dataset.del != null) { S.goals.splice(+t.dataset.del, 1); renderGoals(); update(); }
+    else if (t.dataset.up != null || t.dataset.down != null) {
+      const i = +(t.dataset.up != null ? t.dataset.up : t.dataset.down), j = t.dataset.up != null ? i - 1 : i + 1;
+      if (j >= 0 && j < S.goals.length) { [S.goals[i], S.goals[j]] = [S.goals[j], S.goals[i]]; renderGoals(); update(); }
+    }
+    else if (t.id === "projFollow") { S.projContribution = null; update(); }
     else if (t.dataset.preset != null) { const p = GOAL_PRESETS[+t.dataset.preset]; S.goals.push({ name: p.name, cost: p.cost, years: p.years, assigned: 0 }); renderGoals(); update(); }
     else if (t.id === "addGoal") { S.goals.push({ name: "新目標", cost: 500000, years: 5, assigned: 0 }); renderGoals(); update(); }
     else if (t.dataset.level != null) { const lv = +t.dataset.level; S.pick = lv === compute().rec ? null : lv; update(); }
@@ -829,7 +1297,7 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     if (!fromHash) { try { history.replaceState(null, "", "#step" + n); } catch (e) {} }
     // 切換步驟時重播圖表進場動畫
     requestAnimationFrame(() => {
-      const map = { 1: ["cf", "goal", "timeline"], 2: ["asset", "bs"], 3: ["riskBar", "radar"], 4: ["alloc", "compare", "stress"] };
+      const map = { 1: ["cf", "goal", "fund", "age"], 2: ["asset", "bs"], 3: ["riskBar", "radar"], 4: ["alloc", "compare", "stress", "proj"] };
       map[n].forEach((k) => { const c = charts[k]; c.resize(); if (!reduce) { c.reset(); c.update(); } });
     });
     if (!fromHash) { const top = document.querySelector("nav.steps"); if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); }
@@ -848,7 +1316,19 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
       document.querySelector(".summary").insertAdjacentHTML("afterend", '<div class="callout warn">圖表函式庫載入失敗，請確認網路連線後重新整理。</div>');
       return;
     }
-    initCharts(); fillInputs(); update();
+    initCharts();
+    try { fillInputs(); update(); }
+    catch (e) {
+      // 存檔造成畫面錯誤時：清掉存檔、改用範例數字，並告訴使用者（審查 H-1）
+      // 不直接刪除使用者資料：先備份到另一個 key，再改用範例數字
+      try { const bad = localStorage.getItem(STORE_KEY); if (bad != null) localStorage.setItem(STORE_KEY + "-bad", bad); } catch (e2) {}
+      try {
+        S = clone(DEFAULTS); fillInputs(); update();
+        document.querySelector(".summary").insertAdjacentHTML("afterend", '<div class="callout warn">先前儲存的資料無法顯示，已改用範例數字（原資料已備份在瀏覽器中）。</div>');
+      } catch (e3) {
+        document.querySelector(".summary").insertAdjacentHTML("afterend", '<div class="callout warn">頁面發生錯誤，請重新整理。</div>');
+      }
+    }
     const m = /^#step([1-4])$/.exec(location.hash); go(m ? +m[1] : 1, true);
     window.addEventListener("hashchange", () => { const h = /^#step([1-4])$/.exec(location.hash); if (h) go(+h[1], true); });
   }
