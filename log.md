@@ -36,3 +36,5 @@
 - [修改] 審查 Phase A 第一批（A2 存檔驗證、A3 輸入驗證、A6 手機目標列）：修改 `web/index.html`（normalize、levelOf、readNum、到期與超額提示、start 備份存檔）、新增 `tests/hardening.test.js`、`tests/load-app.js` 匯出 normalize；54/54 通過，獨立 reviewer 意見已採納。建立 `測試報告_v0.2.md`。C-1、H-4 待決策 D-A、D-B。
 - [決定] D-A：推薦等級加 W3 可接受虧損上限，以預設衝擊判斷；D-B：可投資金額只扣已備妥預備金，缺口由每月自由現金流補（使用者同意審查建議）。
 - [修改] 審查 Phase A 第二批（A4、A5）：`web/index.html` 新增 w3MaxLevel、改 N7／N8／N10b 與相關說明文字；更新 4 個測試檔的舊口徑斷言並新增回歸測試；58/58 通過，獨立 reviewer 意見已採納。建立 `測試報告_v0.3.md`。計畫書 v0.2 第 6.4 節驗算數字已過時，待出 v0.3。
+- [新增] 建立 `.claude/context/`（HANDOFF、INDEX、DECISIONS、LESSONS，跨 session 交接用）；`claude.md` 開頭加一行指向。程式與文件內容未改動。
+- [新增] 建立 `專案流程計畫書_v0.3.md`（v0.2 保留）：依決策 D-A、D-B 更新 N7、N8、6.4 起始與驗算數字，更正 DAG 依賴，新增 5.3 狀態驗證，進度更新至 12-07；文件內 16 個驗算數字已與網頁計算逐一比對無誤。
