@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>3D 展示原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* 原型頁：比較四種 3D 粒子視覺語言（同一套故事順序），選定後再整合進 web/index.html */
+:root { --bg: #05080A; --ink: #E8F0EE; --muted: #8FA3A6; --line: #22313A; --accent: #5BE3B0;
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-num: "Space Grotesk", "Noto Sans TC", ui-monospace, sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100svh; display: block; z-index: 0; }
+.bar { position: fixed; top: 0; left: 0; right: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(to bottom, rgba(5,8,10,.85), rgba(5,8,10,0)); }
+.bar .tag { font-family: var(--font-num); font-size: .72rem; letter-spacing: .18em; color: var(--accent); text-transform: uppercase; }
+.bar nav { display: flex; gap: 6px; flex-wrap: wrap; }
+.bar button { font: inherit; font-size: .85rem; color: var(--ink); background: rgba(10,16,19,.7); border: 1px solid #34454C; border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.bar button[aria-pressed="true"] { background: var(--accent); color: #04140E; border-color: var(--accent); font-weight: 700; }
+.bar button:focus-visible, .bar a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.bar a { margin-left: auto; color: var(--muted); font-size: .8rem; }
+.bar .desc { flex-basis: 100%; font-size: .78rem; color: var(--muted); }
+main { position: relative; z-index: 1; }
+.st { min-height: 100vh; min-height: 100svh; display: flex; align-items: center; padding: 80px max(16px, 6vw) 40px; }
+.card { max-width: 400px; background: rgba(5,8,10,.55); border: 1px solid rgba(52,69,76,.6); border-radius: 14px; padding: 22px 24px; backdrop-filter: blur(6px); }
+.kicker { font-family: var(--font-num); font-size: .74rem; letter-spacing: .22em; color: var(--accent); text-transform: uppercase; }
+h1 { font-size: clamp(2.2rem, 6vw, 3.6rem); margin: 8px 0 0; letter-spacing: .04em; }
+h2 { font-size: clamp(1.5rem, 4vw, 2.3rem); margin: 8px 0 0; }
+.lead { color: var(--muted); line-height: 1.7; margin: 10px 0 0; }
+.big { font-family: var(--font-num); font-size: clamp(1.8rem, 5vw, 2.8rem); font-weight: 700; color: var(--accent); margin-top: 10px; font-variant-numeric: tabular-nums; }
+.big small { font-family: var(--font-body); font-size: .85rem; color: var(--muted); font-weight: 500; margin-right: 6px; }
+.legend { list-style: none; padding: 0; margin: 12px 0 0; font-size: .9rem; }
+.legend li { display: flex; gap: 8px; align-items: center; padding: 4px 0; border-bottom: 1px solid var(--line); }
+.legend i { width: 9px; height: 9px; border-radius: 50%; display: inline-block; }
+.legend b { margin-left: auto; font-family: var(--font-num); }
+.note { font-size: .75rem; color: var(--muted); margin-top: 10px; }
+.btn { display: inline-block; margin-top: 16px; background: var(--accent); color: #04140E; font-weight: 700; border-radius: 8px; padding: 10px 18px; text-decoration: none; }
+.fallback { position: fixed; inset: auto 16px 16px 16px; z-index: 20; background: #3A2419; border: 1px solid #E68B63; border-radius: 10px; padding: 12px 14px; font-size: .88rem; }
+.fps { position: fixed; right: 12px; bottom: 10px; z-index: 10; font: 12px var(--font-num); color: var(--muted); }
+@media (max-width: 760px) {
+  .st { align-items: flex-end; padding-bottom: 28px; }
+  .card { max-width: none; width: 100%; padding: 16px 18px; }
+  .bar .desc { display: none; }
+}
+</style>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+<header class="bar">
+  <span class="tag">3D 原型</span>
+  <nav aria-label="選擇版本">
+    <button type="button" data-v="sphere">A 星球</button>
+    <button type="button" data-v="funnel">B 漏斗</button>
+    <button type="button" data-v="helix">C 螺旋</button>
+    <button type="button" data-v="terrain">D 地形</button>
+  </nav>
+  <a href="../index.html">回到正式頁（2D 版）</a>
+  <div class="desc" id="vDesc"></div>
+</header>
+
+<main>
+  <section class="st"><div class="card">
+    <div class="kicker">Asset Allocation Lab</div>
+    <h1>資產配置實驗室</h1>
+    <p class="lead">先看清楚生活，再決定錢放哪裡。給 25–40 歲、想同時準備買房、育兒與退休的上班族。往下捲動看看。</p>
+  </div></section>
+  <section class="st"><div class="card">
+    <div class="kicker">01　人生目標</div>
+    <h2>你想在幾歲完成什麼？</h2>
+    <p class="lead">範例：8 年後買房（約 281 萬）、20 年後子女教育金（約 149 萬）、30 年後退休準備（約 906 萬）。</p>
+  </div></section>
+  <section class="st"><div class="card">
+    <div class="kicker">02　每月現金流</div>
+    <h2>每個月，錢都去哪了？</h2>
+    <p class="lead">收入 NT$62,000，扣掉生活費 NT$36,500 和貸款 NT$5,000。</p>
+    <div class="big"><small>每月可存</small>NT$20,500</div>
+  </div></section>
+  <section class="st"><div class="card">
+    <div class="kicker">03　資產負債</div>
+    <h2>你真正擁有多少？</h2>
+    <p class="lead">資產 75 萬（現金 45 萬、股票 30 萬），負債 15 萬。</p>
+    <div class="big"><small>淨資產</small>NT$600,000</div>
+  </div></section>
+  <section class="st"><div class="card">
+    <div class="kicker">04　資產配置</div>
+    <h2>錢該怎麼分？</h2>
+    <p class="lead">範例：穩健偏保守。</p>
+    <ul class="legend">
+      <li><i style="background:#6E9CD0"></i>股票<b>35%</b></li>
+      <li><i style="background:#7DBA88"></i>債券<b>40%</b></li>
+      <li><i style="background:#E0BC4E"></i>黃金<b>10%</b></li>
+      <li><i style="background:#D98B68"></i>REITs<b>5%</b></li>
+      <li><i style="background:#A0B3B6"></i>現金<b>10%</b></li>
+    </ul>
+    <p class="note">教學用範例組合，不是投資建議；本工具不推薦個別金融商品。</p>
+  </div></section>
+  <section class="st"><div class="card">
+    <div class="kicker">開始</div>
+    <h2>換成你自己的數字</h2>
+    <p class="lead">以上都是範例。原型頁只用來比較視覺，選定版本後會整合進正式頁。</p>
+    <a class="btn" href="../index.html#tool">到正式頁試算</a>
+  </div></section>
+</main>
+<div class="fps" id="fps"></div>
+
+<script type="module">
+import * as THREE from "three";
+import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+/* ---------- 範例數字（與 index.html 的 DEFAULTS 範例一致；整合時改由 compute() 計算） ---------- */
+const EX = {
+  goals: [{ years: 8, amt: 281.2 }, { years: 20, amt: 148.6 }, { years: 30, amt: 905.7 }],   // 萬元
+  income: 62000, living: 36500, debt: 5000, fcf: 20500,
+  assets: [{ v: 45, c: "cash" }, { v: 30, c: "stock" }], liab: 15, nw: 60,                   // 萬元
+  alloc: [["stock", 35], ["bond", 40], ["gold", 10], ["reit", 5], ["cash", 10]]
+};
+const HEX = { stock: 0x6E9CD0, bond: 0x7DBA88, gold: 0xE0BC4E, reit: 0xD98B68, cash: 0xA0B3B6, accent: 0x5BE3B0, warn: 0xE68B63, ink: 0xE8F0EE };
+const COL = Object.fromEntries(Object.entries(HEX).map(([k, v]) => [k, new THREE.Color(v)]));
+const ASSET5 = ["stock", "bond", "gold", "reit", "cash"];
+
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const narrow = () => innerWidth < 760;
+const N = narrow() ? 7000 : 16000;
+
+/* ---------- 形狀產生器：每個回傳 { p, c, f }（位置、顏色、流動旗標），點數固定 N ---------- */
+function rng(seed) { return () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function makeShape(fill) {
+  const p = new Float32Array(N * 3), c = new Float32Array(N * 3), f = new Float32Array(N), r = rng(fill.length * 97 + 13);
+  const put = (i, x, y, z, col, flag = 0) => { p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; f[i] = flag; };
+  fill(put, r);
+  return { p, c, f };
+}
+// 依比例把 N 個點分給各組
+const split = (weights) => { const s = weights.reduce((a, b) => a + b, 0); let acc = 0; return weights.map((w) => { const a = Math.round(acc / s * N); acc += w; return [a, Math.round(acc / s * N)]; }); };
+const gauss = (r) => (r() + r() + r() - 1.5) / 1.5;
+
+const SHAPES = {
+  // 星球：表面依緯度分五色，外圍一圈軌道
+  sphere: () => makeShape((put, r) => {
+    const ring = Math.floor(N * .16), golden = Math.PI * (3 - Math.sqrt(5));
+    for (let i = 0; i < N - ring; i++) {
+      const y = 1 - (i + .5) / (N - ring) * 2, rr = Math.sqrt(1 - y * y), th = i * golden, R = 2.3 * (.97 + .06 * r());
+      put(i, Math.cos(th) * rr * R, y * R, Math.sin(th) * rr * R, COL[ASSET5[Math.min(4, Math.floor((y + 1) / 2 * 5))]]);
+    }
+    for (let i = N - ring; i < N; i++) {
+      const a = r() * Math.PI * 2, R = 3.3 + gauss(r) * .12, x = Math.cos(a) * R, z = Math.sin(a) * R;
+      put(i, x, z * Math.sin(.35) + gauss(r) * .04, z * Math.cos(.35), COL.accent);
+    }
+  }),
+  // 漏斗：上寬下窄的漩渦，底部滴出一道細流
+  funnel: () => makeShape((put, r) => {
+    const drip = Math.floor(N * .1);
+    for (let i = 0; i < N - drip; i++) {
+      const h = Math.pow(r(), .8), y = -2.2 + h * 4.6, R = .22 + 2.9 * Math.pow(h, 1.9), a = r() * Math.PI * 2, t = R * (1 + gauss(r) * .04);
+      const band = ASSET5[Math.min(4, Math.floor((1 - h) * 5))];
+      put(i, Math.cos(a) * t, y, Math.sin(a) * t, h > .85 ? COL.accent : COL[band]);
+    }
+    for (let i = N - drip; i < N; i++) { const y = -2.2 - r() * 1.3, a = r() * Math.PI * 2, t = .12 * r(); put(i, Math.cos(a) * t, y, Math.sin(a) * t, COL.accent); }
+  }),
+  // 雙螺旋：直立的兩股＋橫檔
+  helix: () => makeShape((put, r) => {
+    const rung = Math.floor(N * .16);
+    for (let i = 0; i < N - rung; i++) {
+      const s = i % 2, y = -2.7 + r() * 5.4, a = y * 2.1 + s * Math.PI, R = 1.25 + gauss(r) * .07;
+      const col = new THREE.Color().lerpColors(s ? COL.stock : COL.gold, COL.accent, (y + 2.7) / 5.4 * .5);
+      put(i, Math.cos(a) * R, y, Math.sin(a) * R, col);
+    }
+    for (let i = N - rung; i < N; i++) {
+      const k = Math.floor(r() * 22), y = -2.7 + (k + .5) / 22 * 5.4, a = y * 2.1, u = r() * 2 - 1;
+      put(i, Math.cos(a) * 1.25 * u, y + gauss(r) * .02, Math.sin(a) * 1.25 * u, COL.ink);
+    }
+  }),
+  // 地形：傾斜的點陣平面（波浪由 shader 動）
+  terrain: () => makeShape((put, r) => {
+    const side = Math.ceil(Math.sqrt(N)), tilt = .95;
+    for (let i = 0; i < N; i++) {
+      const gx = (i % side) / (side - 1), gz = Math.floor(i / side) / (side - 1), x = -5 + gx * 10, z = -3.4 + gz * 6.8;
+      const col = new THREE.Color().lerpColors(COL.stock, COL.accent, gz);
+      put(i, x, -.4 - z * Math.sin(tilt), z * Math.cos(tilt), col);
+    }
+  }),
+  // 人生目標時間軸：一條會流動的光帶＋三個目標光球（大小依金額）
+  timeline: () => makeShape((put, r) => {
+    const cols = [COL.gold, COL.bond, COL.stock], gx = (y) => -3.8 + y / 30 * 7.6;
+    const radii = EX.goals.map((g) => .28 + .5 * Math.cbrt(g.amt / 906));
+    const parts = split([45, ...radii.map((x) => x * x * x * 60), 3]);
+    parts.forEach(([a, b], gi) => {
+      for (let i = a; i < b; i++) {
+        if (gi === 0) { put(i, -3.8 + r() * 7.6, gauss(r) * .05, gauss(r) * .05, COL.accent, 1); continue; }
+        if (gi === parts.length - 1) { const u = r() * Math.PI * 2, v = Math.acos(2 * r() - 1), R = .14; put(i, -3.8 + R * Math.sin(v) * Math.cos(u), R * Math.cos(v), R * Math.sin(v) * Math.sin(u), COL.ink); continue; }
+        const g = gi - 1, u = r() * Math.PI * 2, v = Math.acos(2 * r() - 1), R = radii[g] * Math.cbrt(r()) * .4 + radii[g] * .6 * (r() < .7 ? 1 : r());
+        put(i, gx(EX.goals[g].years) + R * Math.sin(v) * Math.cos(u), R * Math.cos(v), R * Math.sin(v) * Math.sin(u), cols[g]);
+      }
+    });
+  }),
+  // 螺旋時間軸：水平的雙螺旋＋目標光球
+  helixTimeline: () => makeShape((put, r) => {
+    const cols = [COL.gold, COL.bond, COL.stock], gx = (y) => -3.8 + y / 30 * 7.6, ballN = Math.floor(N * .3);
+    for (let i = 0; i < N - ballN; i++) { const s = i % 2, x = -4 + r() * 8, a = x * 2.2 + s * Math.PI, R = .55 + gauss(r) * .03; put(i, x, Math.cos(a) * R, Math.sin(a) * R, s ? COL.accent : COL.stock); }
+    for (let i = N - ballN; i < N; i++) {
+      const g = Math.floor(r() * 3), u = r() * Math.PI * 2, v = Math.acos(2 * r() - 1), R = (.3 + .35 * Math.cbrt(EX.goals[g].amt / 906)) * (.85 + .15 * r());
+      put(i, gx(EX.goals[g].years) + R * Math.sin(v) * Math.cos(u), R * Math.cos(v), R * Math.sin(v) * Math.sin(u), cols[g]);
+    }
+  }),
+  // 現金流：上方收入光帶分成三股，流到下方三段（生活費、貸款、可存）
+  cashflow: () => makeShape((put, r) => {
+    const shares = [EX.living, EX.debt, EX.fcf].map((v) => v / EX.income), cols = [COL.cash, COL.warn, COL.accent];
+    const W = 7.2, gap = .7, avail = W - gap * 2, parts = split([24, 46, 30]);
+    let tx = -W / 2, bx = -W / 2; const seg = shares.map((s) => { const o = { t0: tx, t1: tx + s * W, b0: bx, b1: bx + s * avail }; tx += s * W; bx += s * avail + gap; return o; });
+    const pick = (u) => { let acc = 0; for (let k = 0; k < 3; k++) { acc += shares[k]; if (u <= acc) return k; } return 2; };
+    for (let i = parts[0][0]; i < parts[0][1]; i++) put(i, -W / 2 + r() * W, 2 + gauss(r) * .12, gauss(r) * .25, COL.ink);
+    for (let i = parts[1][0]; i < parts[1][1]; i++) {
+      // 每股流是一條中間收窄的緞帶：中心線從上段中點彎到下段中點
+      const k = pick(r()), s = seg[k], t = r(), e = t * t * (3 - 2 * t), u = r() - .5;
+      const cx = ((s.t0 + s.t1) / 2) * (1 - e) + ((s.b0 + s.b1) / 2) * e;
+      const wd = ((s.t1 - s.t0) * (1 - e) + (s.b1 - s.b0) * e) * (1 - .7 * Math.sin(Math.PI * t));
+      put(i, cx + u * wd, 1.85 - t * 3.6, gauss(r) * .12 * (1 - .5 * Math.sin(Math.PI * t)), cols[k], 0);
+    }
+    for (let i = parts[2][0]; i < parts[2][1]; i++) { const k = pick(r()), s = seg[k]; put(i, s.b0 + r() * (s.b1 - s.b0), -1.95 + gauss(r) * .15, gauss(r) * .3, cols[k]); }
+  }),
+  // 漏斗版現金流：收入從漏斗口進來，生活費與貸款從側面噴出，可存的錢從底部流進水池
+  cashFunnel: () => makeShape((put, r) => {
+    const parts = split([30, EX.living / EX.income * 70, EX.debt / EX.income * 70, EX.fcf / EX.income * 70]);
+    for (let i = parts[0][0]; i < parts[0][1]; i++) { const h = Math.pow(r(), .7), y = -1.2 + h * 3.6, R = .2 + 2.4 * Math.pow(h, 1.8), a = r() * Math.PI * 2; put(i, Math.cos(a) * R, y, Math.sin(a) * R, COL.ink); }
+    const spray = (a, b, col, side) => { for (let i = a; i < b; i++) {
+      const h = .35 + r() * .5, y0 = -1.2 + h * 3.6, R0 = .2 + 2.4 * Math.pow(h, 1.8), d = r() * 1.8, ang = (side ? 0 : Math.PI) + gauss(r) * .9;
+      const R = R0 + d; put(i, Math.cos(ang) * R, y0 - d * d * .55, Math.sin(ang) * R * .6, col); } };
+    spray(parts[1][0], parts[1][1], COL.cash, 0); spray(parts[2][0], parts[2][1], COL.warn, 1);
+    for (let i = parts[3][0]; i < parts[3][1]; i++) {
+      if (r() < .3) { const y = -1.2 - r() * 1.1, a = r() * Math.PI * 2, t = .1 * r(); put(i, Math.cos(a) * t, y, Math.sin(a) * t, COL.accent); continue; }
+      const a = r() * Math.PI * 2, t = Math.sqrt(r()) * 1.7; put(i, Math.cos(a) * t, -2.4 + gauss(r) * .05, Math.sin(a) * t, COL.accent);
+    }
+  }),
+  // 資產負債：資產方塊往上疊、負債往下、淨資產柱（表面取樣）
+  balance: (city) => makeShape((put, r) => {
+    const k = 3 / 75, boxes = []; let y = 0;
+    EX.assets.forEach((a) => { boxes.push({ x: -2.5, y0: y, y1: y + a.v * k, col: COL[a.c] }); y += a.v * k; });
+    boxes.push({ x: 0, y0: -EX.liab * k, y1: 0, col: COL.warn }); boxes.push({ x: 2.5, y0: 0, y1: EX.nw * k, col: COL.accent });
+    const vol = boxes.map((b) => (b.y1 - b.y0) * 4 + 2), groundW = city ? 40 : 6, parts = split([...vol, groundW]), w = .7, off = -1.1;
+    boxes.forEach((b, bi) => { for (let i = parts[bi][0]; i < parts[bi][1]; i++) {
+      const face = Math.floor(r() * 6), u = r() * 2 - 1, v = r(), yy = b.y0 + v * (b.y1 - b.y0);
+      let x = b.x, z = 0, py = yy;
+      if (face < 4) { const side = face % 2 ? 1 : -1; if (face < 2) { x += side * w; z = u * w; } else { z = side * w; x += u * w; } }
+      else { py = face === 4 ? b.y1 : b.y0; x += u * w; z = (r() * 2 - 1) * w; }
+      put(i, x, py + off, z, b.col);
+    } });
+    const g = parts[parts.length - 1];
+    for (let i = g[0]; i < g[1]; i++) {
+      if (city && r() < .55) { const cx = Math.round((r() * 2 - 1) * 6) , cz = -1.5 - Math.round(r() * 4), h = .2 + r() * r() * 1.6; put(i, cx * .9 + gauss(r) * .12, off + r() * h, cz * .9 + gauss(r) * .12, new THREE.Color().lerpColors(COL.stock, COL.accent, r() * .5)); continue; }
+      put(i, (r() * 2 - 1) * (city ? 6 : 4), off, (r() * 2 - 1) * (city ? 4 : 1.2), COL.cash);
+    }
+  }),
+  // 配置圓環：依比例分五段
+  donut: () => makeShape((put, r) => {
+    const parts = split(EX.alloc.map((a) => a[1])); let a0 = -Math.PI / 2;
+    EX.alloc.forEach(([key, w], k) => {
+      const span = w / 100 * Math.PI * 2, gap = .03;
+      for (let i = parts[k][0]; i < parts[k][1]; i++) { const a = a0 + gap + r() * (span - 2 * gap), R = 2.35 + gauss(r) * .28; put(i, Math.cos(a) * R, -Math.sin(a) * R, gauss(r) * .22, COL[key]); }
+      a0 += span;
+    });
+  }),
+  // 星空：散開的遠景
+  stars: () => makeShape((put, r) => { for (let i = 0; i < N; i++) { const u = r() * Math.PI * 2, v = Math.acos(2 * r() - 1), R = 5 + r() * 9; put(i, R * Math.sin(v) * Math.cos(u), R * Math.cos(v) * .7, R * Math.sin(v) * Math.sin(u) - 4, r() < .2 ? COL[ASSET5[Math.floor(r() * 5)]] : COL.ink); } })
+};
+
+// 每個版本：六幕各用哪個形狀與動態（mode：0 靜止、1 自轉、2 漩渦、3 波浪、4 沿時間軸流動、5 繞水平軸轉、6 緩慢漂移）
+const VERSIONS = {
+  sphere:  { name: "A 星球", desc: "星球自轉，捲動後散開，依序變成時間軸、現金流、資產堆疊與配置圓環。", stages: [["sphere", 1], ["timeline", 4], ["cashflow", 0], ["balance", 0], ["donut", 0], ["stars", 6]] },
+  funnel:  { name: "B 漏斗", desc: "收入像水流進漏斗：開場是旋轉的漩渦，現金流那一幕由漏斗把生活費、貸款甩出去，剩下的流進「可存」水池。", stages: [["funnel", 2], ["timeline", 4], ["cashFunnel", 2], ["balance", 0], ["donut", 0], ["stars", 6]] },
+  helix:   { name: "C 螺旋", desc: "時間與金錢交織的雙螺旋；人生目標那一幕螺旋躺平成時間軸，光球標出各目標。", stages: [["helix", 1], ["helixTimeline", 5], ["cashflow", 0], ["balance", 0], ["donut", 0], ["stars", 6]] },
+  terrain: { name: "D 地形", desc: "起伏的點陣地形像市場波動；資產負債那一幕在地面上長出一座小城市。", stages: [["terrain", 3], ["timeline", 4], ["cashflow", 0], ["balanceCity", 0], ["donut", 0], ["stars", 6]] }
+};
+SHAPES.balanceCity = () => SHAPES.balance(true);
+
+/* ---------- Three.js 場景 ---------- */
+const canvas = document.getElementById("gl");
+let renderer;
+try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: "high-performance" }); }
+catch (e) {
+  document.body.insertAdjacentHTML("beforeend", '<div class="fallback">這台裝置不支援 WebGL，無法顯示 3D 原型。正式頁會改用 2D 版本。</div>');
+  throw e;
+}
+const PR = Math.min(window.devicePixelRatio || 1, narrow() ? 1.5 : 2);
+renderer.setPixelRatio(PR);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 1, .1, 100);
+const group = new THREE.Group(); scene.add(group);
+
+const geo = new THREE.BufferGeometry();
+const attr = (n) => new THREE.BufferAttribute(new Float32Array(N * n), n);
+["aPosA", "aPosB", "aColA", "aColB"].forEach((k) => geo.setAttribute(k, attr(3)));
+["aFlagA", "aFlagB"].forEach((k) => geo.setAttribute(k, attr(1)));
+const rnd = new Float32Array(N); { const r = rng(42); for (let i = 0; i < N; i++) rnd[i] = r(); }
+geo.setAttribute("aRand", new THREE.BufferAttribute(rnd, 1));
+geo.setAttribute("position", attr(3));   // three 需要 position 才算得出點數；實際位置在 shader 裡算
+geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 50);
+
+const mat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uMix: { value: 0 }, uTime: { value: 0 }, uSize: { value: narrow() ? 34 : 30 }, uPR: { value: PR }, uModeA: { value: 0 }, uModeB: { value: 0 },
+    uWaveN: { value: new THREE.Vector3(0, Math.cos(.95), Math.sin(.95)) } },
+  vertexShader: /* glsl */`
+    attribute vec3 aPosA; attribute vec3 aPosB; attribute vec3 aColA; attribute vec3 aColB;
+    attribute float aFlagA; attribute float aFlagB; attribute float aRand;
+    uniform float uMix; uniform float uTime; uniform float uSize; uniform float uPR;
+    uniform int uModeA; uniform int uModeB; uniform vec3 uWaveN;
+    varying vec3 vCol;
+    vec3 rotY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
+    vec3 rotX(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(p.x, c * p.y - s * p.z, s * p.y + c * p.z); }
+    vec3 applyMode(vec3 p, int m, float flag) {
+      if (m == 1) return rotY(p, uTime * .22);
+      if (m == 2) return rotY(p, uTime * (.45 + .32 * (2.6 - p.y)));
+      if (m == 3) return p + uWaveN * (sin(p.x * 1.1 + uTime * 1.2) * .34 + cos(p.z * 1.5 + uTime * .9) * .24);
+      if (m == 4) { if (flag > .5) p.x = mod(p.x + 3.8 + uTime * .5, 7.6) - 3.8; return p; }
+      if (m == 5) return rotX(p, uTime * .5);
+      if (m == 6) return rotY(p, uTime * .035);
+      return p;
+    }
+    void main() {
+      float e = uMix * uMix * (3. - 2. * uMix);
+      vec3 a = applyMode(aPosA, uModeA, aFlagA), b = applyMode(aPosB, uModeB, aFlagB);
+      vec3 p = mix(a, b, e);
+      float burst = sin(e * 3.14159);   // 過場時往外鼓一點，像炸開再聚合
+      p += normalize(p + vec3(.001)) * burst * (.5 + aRand * 1.1);
+      p += vec3(sin(uTime * .7 + aRand * 40.), cos(uTime * .6 + aRand * 30.), sin(uTime * .5 + aRand * 20.)) * .022;
+      vCol = mix(aColA, aColB, e);
+      vec4 mv = modelViewMatrix * vec4(p, 1.);
+      gl_Position = projectionMatrix * mv;
+      float tw = .78 + .22 * sin(uTime * 2. + aRand * 60.);
+      gl_PointSize = uSize * uPR * tw * (.55 + aRand * .9) / -mv.z;
+    }`,
+  fragmentShader: /* glsl */`
+    varying vec3 vCol;
+    void main() {
+      float d = length(gl_PointCoord - .5);
+      if (d > .5) discard;
+      float a = smoothstep(.5, 0., d); a *= a;
+      gl_FragColor = vec4(vCol * a * 1.25, a);
+    }`
+});
+const points = new THREE.Points(geo, mat); points.frustumCulled = false; group.add(points);
+
+const composer = new EffectComposer(renderer);
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .75, .5, 0);
+composer.addPass(bloom);
+composer.addPass(new OutputPass());
+
+/* ---------- 版本切換與形狀快取 ---------- */
+let cur = null, shapes = [], pairK = -1;
+function setPair(k) {
+  const A = shapes[k], B = shapes[k + 1], st = VERSIONS[cur].stages;
+  geo.attributes.aPosA.array.set(A.p); geo.attributes.aPosB.array.set(B.p);
+  geo.attributes.aColA.array.set(A.c); geo.attributes.aColB.array.set(B.c);
+  geo.attributes.aFlagA.array.set(A.f); geo.attributes.aFlagB.array.set(B.f);
+  ["aPosA", "aPosB", "aColA", "aColB", "aFlagA", "aFlagB"].forEach((n) => { geo.attributes[n].needsUpdate = true; });
+  mat.uniforms.uModeA.value = st[k][1]; mat.uniforms.uModeB.value = st[k + 1][1];
+  pairK = k;
+}
+function useVersion(v) {
+  if (!VERSIONS[v]) v = "sphere";
+  cur = v; shapes = VERSIONS[v].stages.map(([name]) => SHAPES[name]()); pairK = -1;
+  document.querySelectorAll(".bar button").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.v === v)));
+  document.getElementById("vDesc").textContent = VERSIONS[v].desc;
+  try { history.replaceState(null, "", "?v=" + v); } catch (e) {}
+}
+document.querySelector(".bar nav").addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) useVersion(b.dataset.v); });
+useVersion(new URLSearchParams(location.search).get("v") || "sphere");
+
+/* ---------- 捲動 → 幕進度（平滑追上，不攔截頁面捲動） ---------- */
+const sections = [...document.querySelectorAll(".st")];
+function targetStage() {
+  const y = scrollY, vh = innerHeight, cs = sections.map((s) => s.offsetTop + s.offsetHeight / 2 - vh / 2);
+  if (y <= cs[0]) return 0;
+  for (let i = 0; i < cs.length - 1; i++) if (y < cs[i + 1]) {
+    const u = (y - cs[i]) / (cs[i + 1] - cs[i]), m = Math.min(1, Math.max(0, (u - .15) / .7));   // 每幕前後留一段停留
+    return i + m;
+  }
+  return cs.length - 1;
+}
+let stage = targetStage(), mouseX = 0, mouseY = 0, camX = 0, camY = 0;
+addEventListener("pointermove", (e) => { mouseX = e.clientX / innerWidth * 2 - 1; mouseY = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+
+function layout() {
+  const w = innerWidth, h = innerHeight, aspect = w / h;
+  renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h);
+  camera.aspect = aspect;
+  if (aspect < .9) { camera.position.z = 15.5; group.position.set(0, 1.6, 0); group.scale.setScalar(1); }   // 直式手機：圖在上、文字卡在下
+  else if (narrow()) { camera.position.z = 11; group.position.set(0, 1.2, 0); group.scale.setScalar(.85); }   // 窄橫式：文字卡在下方
+  else { const s = Math.min(1, .55 + aspect * .25); camera.position.z = 10; group.position.set(2.6 * s, 0, 0); group.scale.setScalar(s); }   // 桌機：圖在右、文字卡在左
+  camera.updateProjectionMatrix();
+}
+addEventListener("resize", layout); layout();
+
+/* ---------- 繪製迴圈 ---------- */
+let last = performance.now(), t = 0, frames = 0, fpsT = 0;
+const fpsEl = document.getElementById("fps");
+function frame(now) {
+  const dt = Math.min(.1, (now - last) / 1000); last = now;
+  if (!reduce) t += dt;
+  const target = targetStage();
+  stage = reduce ? target : stage + (target - stage) * (1 - Math.exp(-dt * 4.5));
+  const k = Math.min(shapes.length - 2, Math.floor(stage));
+  if (k !== pairK) setPair(k);
+  mat.uniforms.uMix.value = Math.min(1, Math.max(0, stage - k));
+  mat.uniforms.uTime.value = t;
+  camX += (mouseX * .7 - camX) * (1 - Math.exp(-dt * 3)); camY += (-mouseY * .45 - camY) * (1 - Math.exp(-dt * 3));
+  camera.position.x = camX; camera.position.y = camY; camera.lookAt(group.position.x * .4, group.position.y * .4, 0);
+  composer.render();
+  frames++; fpsT += dt; if (fpsT > 1) { fpsEl.textContent = Math.round(frames / fpsT) + " fps"; frames = 0; fpsT = 0; }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+window.__heroDebug = () => ({ stage, target: targetStage(), pairK, mix: mat.uniforms.uMix.value, version: cur });   // 原型除錯用
+</script>
+</body>
+</html>

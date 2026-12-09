@@ -246,6 +246,30 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   .intro-viz { margin-top: 14px; }
 }
 
+/* 填表回饋：只在結果「意義翻轉」時出現（綠＝變好、橘＝變差），不遮住輸入欄 */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.summary .kpi { position: relative; }
+@keyframes flipOkIn { from { box-shadow: inset 0 0 0 2px var(--ok), inset 0 0 18px var(--ok-soft); } to { box-shadow: inset 0 0 0 0 transparent, inset 0 0 0 transparent; } }
+@keyframes flipWarnIn { from { box-shadow: inset 0 0 0 2px var(--warn), inset 0 0 18px var(--warn-soft); } to { box-shadow: inset 0 0 0 0 transparent, inset 0 0 0 transparent; } }
+@keyframes flipOkOut { from { box-shadow: 0 0 0 3px var(--ok-soft), 0 0 0 4px var(--ok); } to { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; } }
+@keyframes flipWarnOut { from { box-shadow: 0 0 0 3px var(--warn-soft), 0 0 0 4px var(--warn); } to { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; } }
+.flip-good { animation: flipOkIn .4s ease-out; }
+.flip-bad { animation: flipWarnIn .4s ease-out; }
+#goalBadge, #stressBadge { display: inline-block; border-radius: 999px; }
+#houseMsg { border-radius: 8px; }
+#goalBadge.flip-good, #stressBadge.flip-good, #houseMsg.flip-good { animation-name: flipOkOut; }
+#goalBadge.flip-bad, #stressBadge.flip-bad, #houseMsg.flip-bad { animation-name: flipWarnOut; }
+.flip-check { position: absolute; top: 10px; right: 12px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 700; color: var(--ok); background: var(--ok-soft); box-shadow: 0 0 0 1px var(--ok); pointer-events: none; }
+.ef-meter .fill.shine { position: relative; overflow: hidden; }
+.ef-meter .fill.shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.55) 50%, transparent 80%); animation: efShine .4s .25s ease-out both; }
+@keyframes efShine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+/* 步驟完成進度：已完成的步驟圓圈改成 ✓，導覽列下方細線依目前步驟填滿 */
+nav.steps { position: relative; }
+nav.steps::before, nav.steps::after { content: ""; position: absolute; left: 0; bottom: -8px; height: 3px; border-radius: 999px; pointer-events: none; }
+nav.steps::before { width: 100%; background: var(--line); }
+nav.steps::after { width: calc(var(--prog, .25) * 100%); background: var(--accent); transition: width .4s cubic-bezier(.2,.8,.2,1); }
+nav.steps button.done:not([aria-selected="true"]) { color: var(--ink); }
+nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft); color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
@@ -1210,6 +1234,71 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
       try { anime.animate([...ws].slice(prev), { scale: [0.98, 1], opacity: [0.6, 1], duration: 450, ease: "outQuad" }); } catch (e) {}
     });
   }
+  // 5. 結果「意義翻轉」回饋：綠光＝變好（可加 ✓），橘光＝變差；第一次畫面（沒有前值）不觸發
+  function flash(el, cls, ms) {
+    el.classList.remove("flip-good", "flip-bad", "shine"); void el.offsetWidth; el.classList.add(cls);
+    clearTimeout(el._flashT); el._flashT = setTimeout(() => el.classList.remove(cls), ms || 600);
+  }
+  function flipFeedback(el, good, opt) {
+    if (!el || !animOK()) return;
+    opt = opt || {};
+    try {
+      flash(el, good ? "flip-good" : "flip-bad", 500);
+      if (opt.pop) anime.animate(el, { scale: [0.88, 1], duration: 300, ease: "outBack(1.7)", onComplete: () => { el.style.transform = ""; } });
+      if (good && opt.check) {
+        el.querySelectorAll(":scope > .flip-check").forEach((o) => o.remove());
+        const c = document.createElement("span");
+        c.className = "flip-check"; c.setAttribute("aria-hidden", "true"); c.textContent = "✓"; el.appendChild(c);
+        anime.animate(c, { opacity: [0, 1], scale: [0.4, 1], duration: 250, ease: "outBack(1.7)" });
+        setTimeout(() => { try { anime.animate(c, { opacity: 0, duration: 300, ease: "outQuad", onComplete: () => c.remove() }); } catch (e) { c.remove(); } }, 900);
+        setTimeout(() => c.remove(), 1600);
+      }
+    } catch (e) { el.style.transform = ""; }
+  }
+  // 記錄上一次的狀態，只有「有前值且值改變」才算翻轉；值為 undefined 代表此狀態目前不適用
+  const flipPrev = {};
+  function flipped(key, val) { const p = flipPrev[key]; flipPrev[key] = val; return p !== undefined && val !== undefined && p !== val; }
+  function stateFlips(st) {
+    try {
+      if (flipped("fcf", st.fcf)) flipFeedback($("kFcf").closest(".kpi"), st.fcf, { check: true });
+      if (flipped("ef", st.ef)) {
+        flipFeedback($("kEf").closest(".kpi"), st.ef, { check: true });
+        if (st.ef && animOK()) flash($("efFill"), "shine", 800);
+      }
+      if (flipped("goal", st.goal)) flipFeedback($("goalBadge"), st.goal, { pop: true });
+      if (flipped("house", st.house)) flipFeedback($("houseMsg"), st.house);
+      if (flipped("stress", st.stress)) flipFeedback($("stressBadge"), st.stress, { pop: true });
+    } catch (e) {}
+  }
+  // 6. 輸入欄「剛變成」不合理時水平搖一下；持續不合理時不重複
+  function markInvalid(t) {
+    const was = t.getAttribute("aria-invalid") === "true";
+    t.setAttribute("aria-invalid", "true");
+    if (was || !animOK()) return;
+    try {
+      anime.remove(t);
+      anime.animate(t, { translateX: [{ to: -5, duration: 60 }, { to: 5, duration: 60 }, { to: -3, duration: 60 }, { to: 3, duration: 60 }, { to: 0, duration: 60 }],
+        ease: "inOutSine", onComplete: () => { t.style.transform = ""; } });
+    } catch (e) { t.style.transform = ""; }
+  }
+  // 7. 步驟完成進度：往後走時，前面的步驟標成已完成（第一次變完成時 ✓ 彈出），下方細線填到目前步驟
+  const doneSteps = new Set();
+  let stepsReady = false;
+  function markSteps(n) {
+    const nav = document.querySelector("nav.steps"); if (!nav) return;
+    const first = !stepsReady; stepsReady = true;
+    nav.style.setProperty("--prog", String(n / 4));
+    if (first) return; // 載入頁面（含網址直接帶 #step3）不算完成
+    nav.querySelectorAll("button[data-step]").forEach((b) => {
+      const s = +b.dataset.step, nEl = b.querySelector(".n");
+      if (s >= n || doneSteps.has(s) || !nEl) return;
+      doneSteps.add(s); b.classList.add("done");
+      nEl.textContent = "✓"; nEl.setAttribute("aria-hidden", "true");
+      const t = b.querySelector(".t"); if (t) t.insertAdjacentHTML("beforeend", '<span class="sr-only">（已完成）</span>');
+      if (!animOK()) return;
+      try { anime.animate(nEl, { scale: [0.3, 1], duration: 350, ease: "outBack(1.7)", onComplete: () => { nEl.style.transform = ""; } }); } catch (e) { nEl.style.transform = ""; }
+    });
+  }
 
   /* ---------- 術語白話說明（浮動說明框） ---------- */
   // 說明須與本頁計算口徑一致；w＝wiki 頁 slug（沿用 WIKI_BASE），沒有對應頁就留 null
@@ -1566,6 +1655,8 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
       `</div>`;
 
     pulseWarns();
+    stateFlips({ fcf: R.FCF >= 0, ef: R.efGap <= 0, goal: R.goals.length ? feasible : undefined,
+      house: H.loan > 0 && H.ratio != null ? H.ratio < AFFORD_LINES[1] : undefined, stress: !(myLoss < accept) });
     save();
   }
 
@@ -1573,11 +1664,11 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   // 讀數字輸入（審查 H-2）：空白或還沒打完（如「-」）時不更新，保留上一個有效值；超出範圍時夾回範圍並標示欄位
   const readNum = (t, range) => {
     const raw = parseFloat(t.value);
-    if (t.value.trim() === "" || !isFinite(raw)) { t.setAttribute("aria-invalid", "true"); return null; }
+    if (t.value.trim() === "" || !isFinite(raw)) { markInvalid(t); return null; }
     // 低於下限多半是還沒打完（如年齡打到「3」準備打「35」）：先不更新；超過上限才夾回上限
-    if (raw < range[0]) { t.setAttribute("aria-invalid", "true"); return null; }
+    if (raw < range[0]) { markInvalid(t); return null; }
     const v = Math.min(range[1], raw);
-    if (v !== raw) t.setAttribute("aria-invalid", "true"); else t.removeAttribute("aria-invalid");
+    if (v !== raw) markInvalid(t); else t.removeAttribute("aria-invalid");
     return v;
   };
   document.addEventListener("focusout", (e) => {
@@ -1630,6 +1721,7 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     document.querySelectorAll("nav.steps button").forEach((b) => b.setAttribute("aria-selected", String(+b.dataset.step === n)));
     for (let i = 1; i <= 4; i++) $("step" + i).hidden = i !== n;
     enterPanels(n);
+    markSteps(n);
     if (!fromHash) { try { history.replaceState(null, "", "#step" + n); } catch (e) {} }
     // 切換步驟時重播圖表進場動畫
     requestAnimationFrame(() => {
