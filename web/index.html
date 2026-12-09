@@ -197,12 +197,143 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
 .term-tip a { color: inherit; font-size: .78rem; display: inline-block; margin-top: 4px; }
 #mailMsg .callout { margin-top: 10px; }
 
+/* 動態展示首頁：固定深色，不跟系統深淺色切換 */
+.intro { --i-bg: #070B0D; --i-ink: #E8F0EE; --i-muted: #8FA3A6; --i-line: #22313A; --i-accent: #5BE3B0;
+  --i-stock: #6E9CD0; --i-bond: #7DBA88; --i-gold: #E0BC4E; --i-reit: #D98B68; --i-cash: #A0B3B6; --i-warn: #E68B63;
+  background: var(--i-bg); color: var(--i-ink); position: relative; color-scheme: dark; }
+.intro-scene { position: relative; height: 170vh; }
+.intro-scene.hero { height: 200vh; }
+.intro-scene.end { height: 100vh; }
+.intro-stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; place-items: center; overflow: hidden;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.intro-copy { position: relative; z-index: 1; text-align: center; max-width: 640px; width: 100%; }
+.intro-copy.wide { max-width: 760px; }
+.hero .intro-copy { text-shadow: 0 2px 24px #070B0D, 0 0 2px #070B0D; }
+.intro-kicker { font-family: var(--font-num); font-size: .78rem; letter-spacing: .22em; text-transform: uppercase; color: var(--i-accent); margin-bottom: 10px; }
+.intro h1 { font-size: clamp(2.2rem, 7vw, 4rem); letter-spacing: .04em; }
+.intro h2 { font-size: clamp(1.6rem, 4.6vw, 2.7rem); }
+.intro-lead { color: var(--i-muted); font-size: clamp(.95rem, 2.2vw, 1.12rem); margin: 12px auto 0; max-width: 34em; }
+.intro-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+.intro .btn { background: var(--i-accent); border-color: var(--i-accent); color: #04140E; padding: 10px 20px; }
+.intro .btn.ghost { background: rgba(7,11,13,.5); color: var(--i-ink); border-color: #3C4C52; }
+.intro .btn:focus-visible { outline-color: var(--i-accent); }
+#orb { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.scroll-hint { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); font-size: .78rem; color: var(--i-muted); letter-spacing: .1em; }
+.intro-viz { margin-top: 22px; }
+.intro-viz svg, .alloc-viz svg { width: 100%; height: auto; display: block; overflow: visible; }
+.intro svg text { font-family: var(--font-body); fill: var(--i-ink); }
+.intro svg .muted { fill: var(--i-muted); }
+.intro svg .num { font-family: var(--font-num); }
+.intro svg .grow { transform-box: fill-box; transform-origin: 50% 100%; }
+.intro svg .grow-down { transform-box: fill-box; transform-origin: 50% 0%; }
+.intro svg .grow-x { transform-box: fill-box; transform-origin: 0% 50%; }
+.intro svg .pop { transform-box: fill-box; transform-origin: 50% 50%; }
+.big-num { font-family: var(--font-num); font-size: clamp(2rem, 7vw, 3.6rem); font-weight: 700; color: var(--i-accent); margin-top: 14px; font-variant-numeric: tabular-nums; }
+.big-num .small-label { font-family: var(--font-body); font-size: .9rem; font-weight: 500; color: var(--i-muted); vertical-align: middle; }
+.alloc-viz { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 220px); gap: 24px; justify-content: center; align-items: center; margin-top: 18px; }
+.alloc-legend { list-style: none; margin: 0; padding: 0; text-align: left; font-size: .95rem; }
+.alloc-legend li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--i-line); }
+.alloc-legend .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.alloc-legend .pct { margin-left: auto; font-family: var(--font-num); font-weight: 700; }
+.intro-note { font-size: .78rem; color: var(--i-muted); margin-top: 14px; }
+.intro-skip { position: fixed; top: 12px; right: max(12px, env(safe-area-inset-right, 0px)); z-index: 40; font-size: .8rem; color: var(--i-ink); background: rgba(7,11,13,.72); border: 1px solid #3C4C52; border-radius: 999px; padding: 6px 12px; text-decoration: none; backdrop-filter: blur(6px); }
+.intro-skip[hidden] { display: none; }
+@media (max-width: 640px) {
+  .intro-scene { height: 150vh; } .intro-scene.hero { height: 170vh; }
+  .alloc-viz { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .alloc-viz svg { max-width: 220px; margin: 0 auto; }
+  .alloc-legend { font-size: .85rem; } .alloc-legend li { padding: 3px 0; }
+  .intro-viz { margin-top: 14px; }
+}
+
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 
-<div class="wrap">
+<!-- ===== 動態展示首頁（固定深色；數字為預設範例，由下方計算程式即時算出） ===== -->
+<section class="intro" id="intro" aria-label="資產配置實驗室介紹">
+  <a class="intro-skip" id="introSkip" href="#tool">略過介紹，直接試算 ↓</a>
+
+  <div class="intro-scene hero" id="sc0">
+    <div class="intro-stage">
+      <canvas id="orb" aria-hidden="true"></canvas>
+      <div class="intro-copy" id="heroCopy">
+        <div class="intro-kicker">Asset Allocation Lab</div>
+        <h1>資產配置實驗室</h1>
+        <p class="intro-lead">先看清楚生活，再決定錢放哪裡。<br>給 25–40 歲、想同時準備買房、育兒與退休的上班族。</p>
+        <div class="intro-actions">
+          <button class="btn" type="button" data-intro-go="sc1">往下看看</button>
+          <button class="btn ghost" type="button" data-intro-go="tool">直接開始試算</button>
+        </div>
+      </div>
+      <div class="scroll-hint" aria-hidden="true">往下捲動 ↓</div>
+    </div>
+  </div>
+
+  <div class="intro-scene" id="sc1">
+    <div class="intro-stage">
+      <div class="intro-copy wide">
+        <div class="intro-kicker">01　人生目標</div>
+        <h2>你想在幾歲完成什麼？</h2>
+        <p class="intro-lead">先把目標放上時間軸，才知道每個月要準備多少。</p>
+        <div class="intro-viz"><svg id="vizGoals" viewBox="0 0 720 220" role="img" aria-label="人生目標時間軸範例"></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="intro-scene" id="sc2">
+    <div class="intro-stage">
+      <div class="intro-copy wide">
+        <div class="intro-kicker">02　每月現金流</div>
+        <h2>每個月，錢都去哪了？</h2>
+        <p class="intro-lead">收入扣掉生活費和貸款，剩下的才是真正存得下來的錢。</p>
+        <div class="big-num"><span class="small-label">每月可存</span> <span id="numFcf">—</span></div>
+        <div class="intro-viz"><svg id="vizCash" viewBox="0 0 720 200" role="img" aria-label="每月收入去向範例"></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="intro-scene" id="sc3">
+    <div class="intro-stage">
+      <div class="intro-copy wide">
+        <div class="intro-kicker">03　資產負債</div>
+        <h2>你真正擁有多少？</h2>
+        <p class="intro-lead">把擁有的疊起來、欠的扣下去，剩下的才是淨資產。</p>
+        <div class="big-num"><span class="small-label">淨資產</span> <span id="numNw">—</span></div>
+        <div class="intro-viz"><svg id="vizBalance" viewBox="0 0 720 230" role="img" aria-label="資產與負債範例"></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="intro-scene" id="sc4">
+    <div class="intro-stage">
+      <div class="intro-copy wide">
+        <div class="intro-kicker">04　資產配置</div>
+        <h2>錢該怎麼分？</h2>
+        <p class="intro-lead">依你能承受的風險，把可投資的錢分到五種資產。</p>
+        <div class="alloc-viz">
+          <svg id="vizAlloc" viewBox="0 0 320 320" role="img" aria-label="範例配置圓環"></svg>
+          <ul class="alloc-legend" id="allocLegend"></ul>
+        </div>
+        <p class="intro-note">教學用範例組合，不是投資建議；本工具不推薦個別金融商品。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="intro-scene end" id="sc5">
+    <div class="intro-stage">
+      <div class="intro-copy">
+        <div class="intro-kicker">開始</div>
+        <h2>換成你自己的數字</h2>
+        <p class="intro-lead">以上都是範例。接下來四步：人生目標 → 現金流 → 資產負債 → 風險與配置，大約 5 分鐘。</p>
+        <div class="intro-actions"><button class="btn" type="button" data-intro-go="tool">開始試算</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap" id="tool">
   <header class="top">
     <div class="brand">
       <h1>資產配置實驗室</h1>
@@ -1516,7 +1647,226 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refreshTheme);
   new MutationObserver(refreshTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
+  /* ---------- 動態展示首頁 ---------- */
+  // 數字一律用預設範例（DEFAULTS）即時計算，與工具的範例一致；捲動進度驅動 anime.js 時間軸（tl.seek），往回捲會倒播。
+  // 不能動畫時（CDN 失敗或偏好減少動態）不建時間軸，畫面直接是每一幕的最後狀態。
+  const IC = { stock: "#6E9CD0", bond: "#7DBA88", gold: "#E0BC4E", reit: "#D98B68", cash: "#A0B3B6", accent: "#5BE3B0", warn: "#E68B63", line: "#22313A", muted: "#8FA3A6" };
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const easeIO = (x) => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  const sceneP = (el) => { const r = el.getBoundingClientRect(), span = r.height - window.innerHeight; return span <= 0 ? (r.top <= 0 ? 1 : 0) : clamp01(-r.top / span); };
+  const introScenes = [];
+  const introNums = { fcf: 0, nw: 0 };
+  let introR = null, orbM = 0, introNarrow = null;
+  const introW = () => window.innerWidth < 640 ? 400 : 720;   // 窄螢幕用較窄的 viewBox，SVG 文字才不會縮得太小
+
+  // 開場線框球：Canvas 2D 自己做投影（不另載 3D 函式庫）；之後若改用 Three.js，只要換掉 drawOrb
+  function drawOrb(t) {
+    const cv = $("orb"); if (!cv || !cv.getContext) return;
+    const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const m = easeIO(orbM), R = Math.min(W, H) * (W < 640 ? .4 : .32), cx = W / 2, cy = H / 2;
+    const ay = t * .00022, tilt = .42 * (1 - m), ca = Math.cos(ay), sa = Math.sin(ay), ct = Math.cos(tilt), st = Math.sin(tilt);
+    const rot = (x, y, z) => { const x1 = x * ca + z * sa, z1 = -x * sa + z * ca; return [x1, y * ct - z1 * st, y * st + z1 * ct]; };
+    const proj = (p) => { const k = 1 / (1 - p[2] / (R * 4.5)); return [cx + p[0] * k, cy + p[1] * k, p[2]]; };
+    ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+    const seg = (pts, color, base, width) => {
+      ctx.strokeStyle = color; ctx.lineWidth = width;
+      for (let j = 0; j < pts.length - 1; j++) {
+        const a = pts[j], b = pts[j + 1], z = (a[2] + b[2]) / 2;
+        ctx.globalAlpha = base * (.18 + .82 * clamp01((z / R + 1) / 2));
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      }
+    };
+    // 經線：展開成圓環時淡出
+    if (m < .98) for (let k = 0; k < 10; k++) {
+      const th = k / 10 * Math.PI, pts = [];
+      for (let j = 0; j <= 48; j++) { const ph = -Math.PI / 2 + j / 48 * Math.PI; pts.push(proj(rot(R * Math.cos(ph) * Math.cos(th), R * Math.sin(ph), R * Math.cos(ph) * Math.sin(th)))); }
+      seg(pts, IC.accent, .38 * (1 - m), 1);
+    }
+    // 五條彩色緯線 → 捲動時攤平成五圈配置圓環
+    const cols = [IC.stock, IC.bond, IC.gold, IC.reit, IC.cash], lats = [-.95, -.48, 0, .48, .95];
+    cols.forEach((col, i) => {
+      const lat = lats[i], ri = R * (.4 + .14 * i), spin = ay * (i % 2 ? .8 : -.8), pts = [];
+      for (let j = 0; j <= 96; j++) {
+        const a = j / 96 * Math.PI * 2, s = rot(R * Math.cos(lat) * Math.cos(a), R * Math.sin(lat), R * Math.cos(lat) * Math.sin(a));
+        const b = a + spin, g = [ri * Math.cos(b), ri * Math.sin(b), 0];
+        pts.push(proj([s[0] + (g[0] - s[0]) * m, s[1] + (g[1] - s[1]) * m, s[2] + (g[2] - s[2]) * m]));
+      }
+      seg(pts, col, .95, 1.6 + m * 1.6);
+      ctx.fillStyle = col;
+      for (let j = 0; j < 96; j += 8) { ctx.globalAlpha = .9; ctx.fillRect(pts[j][0] - 1.2, pts[j][1] - 1.2, 2.4, 2.4); }
+    });
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  }
+  let orbRun = false;
+  const orbVisible = () => { const r = $("sc0").getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; };
+  function orbTick(t) { if (!orbVisible()) { orbRun = false; return; } drawOrb(t); requestAnimationFrame(orbTick); }
+  function orbWake() { if (reduce) return; if (!orbRun && orbVisible()) { orbRun = true; requestAnimationFrame(orbTick); } }
+
+  // 各幕 SVG：以預設範例的計算結果產生（不能動畫時，這就是最後畫面）
+  function buildGoalsSvg(R) {
+    const W = introW(), goals = R.goals.slice(0, 4), maxY = Math.max(10, ...goals.map((g) => g.years)), x0 = 30, x1 = W - 30;
+    const gx = (y) => x0 + y / maxY * (x1 - x0), cols = [IC.gold, IC.bond, IC.stock, IC.reit];
+    let s = `<line class="g-axis" x1="${x0}" y1="128" x2="${x1}" y2="128" stroke="${IC.muted}" stroke-width="2" stroke-linecap="round"/>` +
+      `<text class="muted" x="${x0}" y="160" font-size="13">${DEFAULTS.age} 歲・今天</text>`;
+    goals.forEach((g, i) => {
+      const x = gx(g.years), anchor = x > W - 100 ? "end" : x < 90 ? "start" : "middle", up = i % 2 === 0;
+      const ty = up ? 58 : 190, sy1 = up ? 92 : 140, sy2 = up ? 118 : 170;
+      s += `<g class="g-node"><line class="g-stem" x1="${x}" y1="${sy1}" x2="${x}" y2="${sy2}" stroke="${cols[i]}" stroke-width="1.5" stroke-dasharray="3 3"/>` +
+        `<circle class="pop" cx="${x}" cy="128" r="9" fill="${cols[i]}"/>` +
+        `<text class="g-label" x="${x}" y="${ty}" font-size="15" font-weight="700" text-anchor="${anchor}">${esc(g.name)}</text>` +
+        `<text class="g-label muted num" x="${x}" y="${ty + 20}" font-size="13" text-anchor="${anchor}">${g.years} 年後・約 ${fmtW(g.GT)}</text></g>`;
+    });
+    $("vizGoals").setAttribute("viewBox", `0 0 ${W} 220`);
+    $("vizGoals").innerHTML = s;
+  }
+  function buildCashSvg(R) {
+    const Y = Math.max(1, R.Y), parts = [["生活費", R.E, IC.cash], ["貸款還款", DEFAULTS.debtPay, IC.warn], ["每月可存", Math.max(0, R.FCF), IC.accent]];
+    const W = introW(), X0 = 30, Wt = W - 60, gap = 8, avail = Wt - gap * (parts.length - 1);
+    let s = `<rect class="c-top grow-x" x="${X0}" y="16" width="${Wt}" height="34" rx="6" fill="#2A3B44"/>` +
+      `<text class="c-lab" x="${X0 + 12}" y="38" font-size="14" font-weight="700">收入 <tspan class="num">${fmt(R.Y)}</tspan></text>`;
+    let tx = X0, bx = X0, flows = "", bars = "", labs = "";
+    parts.forEach(([name, v, col]) => {
+      const tw = v / Y * Wt, bw = v / Y * avail;
+      flows += `<polygon class="c-flow" points="${tx},50 ${tx + tw},50 ${bx + bw},116 ${bx},116" fill="${col}" opacity=".22"/>`;
+      bars += `<rect class="c-bar grow-x" x="${bx}" y="116" width="${Math.max(2, bw)}" height="34" rx="6" fill="${col}"/>`;
+      const lx = bx + bw / 2, anchor = bw < 90 ? (bx + bw > W - 40 ? "end" : "middle") : "middle";
+      labs += `<text class="c-lab" x="${lx}" y="172" font-size="13" font-weight="700" text-anchor="${anchor}">${name}</text>` +
+        `<text class="c-lab muted num" x="${lx}" y="191" font-size="12.5" text-anchor="${anchor}">${fmtW(v)}</text>`;
+      tx += tw; bx += bw + gap;
+    });
+    $("vizCash").setAttribute("viewBox", `0 0 ${W} 200`);
+    $("vizCash").innerHTML = s + flows + bars + labs;
+  }
+  function buildBalanceSvg(R) {
+    const assets = [["現金與存款", DEFAULTS.a_cash, IC.cash], ["股票", DEFAULTS.a_stock, IC.stock], ["債券", DEFAULTS.a_bond, IC.bond], ["黃金", DEFAULTS.a_gold, IC.gold], ["REITs", DEFAULTS.a_reit, IC.reit], ["不動產", DEFAULTS.a_re, "#A593CA"], ["其他", DEFAULTS.a_other, "#8C9189"]].filter((a) => a[1] > 0);
+    const W = introW(), nar = W < 700, cw = nar ? 112 : 150, xs = nar ? [18, 144, 270] : [120, 300, 480], base = 150, k = 118 / Math.max(1, R.assetsTotal, R.liabTotal);
+    let s = `<line x1="${xs[0] - 10}" y1="${base}" x2="${xs[2] + cw + 10}" y2="${base}" stroke="${IC.muted}" stroke-width="1.5"/>`, y = base;
+    assets.forEach(([name, v, col]) => {
+      const h = v * k; y -= h;
+      s += `<g class="b-asset"><rect class="grow" x="${xs[0]}" y="${y}" width="${cw}" height="${h}" fill="${col}" stroke="#070B0D" stroke-width="2"/>` +
+        (h > 30 ? `<text x="${xs[0] + cw / 2}" y="${y + h / 2 + 5}" font-size="13" font-weight="700" text-anchor="middle" fill="#070B0D" style="fill:#070B0D">${name} ${fmtW(v)}</text>` : "") + `</g>`;
+    });
+    const lh = R.liabTotal * k, nh = Math.max(0, R.NW) * k;
+    s += `<text class="b-title" x="${xs[0] + cw / 2}" y="${y - 10}" font-size="14" font-weight="700" text-anchor="middle">資產 ${fmtW(R.assetsTotal)}</text>`;
+    s += `<rect class="b-liab grow-down" x="${xs[1]}" y="${base}" width="${cw}" height="${Math.max(2, lh)}" fill="${IC.warn}"/>` +
+      `<text class="b-title" x="${xs[1] + cw / 2}" y="${base + lh + 20}" font-size="14" font-weight="700" text-anchor="middle">負債 −${fmtW(R.liabTotal)}</text>`;
+    s += `<rect class="b-nw grow" x="${xs[2]}" y="${base - nh}" width="${cw}" height="${nh}" fill="${IC.accent}"/>` +
+      `<text class="b-title" x="${xs[2] + cw / 2}" y="${base - nh - 10}" font-size="14" font-weight="700" text-anchor="middle">淨資產 ${fmtW(R.NW)}</text>`;
+    $("vizBalance").setAttribute("viewBox", `0 0 ${W} 230`);
+    $("vizBalance").innerHTML = s;
+  }
+  function buildAllocSvg(R) {
+    const M = MODELS[R.rec], c = 160, r = 112, items = ASSETS.filter((a) => M.w[a.key] > 0);
+    const pt = (deg, rr) => [c + rr * Math.cos(deg * Math.PI / 180), c + rr * Math.sin(deg * Math.PI / 180)];
+    let s = `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${IC.line}" stroke-width="22"/>`, a0 = -90, dots = "";
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    items.forEach((a) => {
+      const span = M.w[a.key] / 100 * 360, a1 = a0 + span, g = Math.min(2, span / 4);
+      const p1 = pt(a0 + g, r), p2 = pt(a1 - g, r);
+      s += `<path class="a-arc" d="M ${p1[0].toFixed(2)} ${p1[1].toFixed(2)} A ${r} ${r} 0 ${span - 2 * g > 180 ? 1 : 0} 1 ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}" fill="none" stroke="${IC[a.key]}" stroke-width="22"/>`;
+      const n = Math.max(2, Math.round(M.w[a.key] / 100 * 48));
+      for (let i = 0; i < n; i++) {
+        const p = pt(a0 + (i + .5) / n * span, r);
+        dots += `<circle class="a-dot" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${IC[a.key]}" data-dx="${((rnd() - .5) * 360).toFixed(0)}" data-dy="${((rnd() - .5) * 360).toFixed(0)}" opacity="0"/>`;
+      }
+      a0 = a1;
+    });
+    s += dots + `<text class="a-center" x="${c}" y="${c - 2}" font-size="22" font-weight="700" text-anchor="middle">${M.name}</text>` +
+      `<text class="a-center muted" x="${c}" y="${c + 22}" font-size="13" text-anchor="middle">範例組合</text>`;
+    $("vizAlloc").innerHTML = s;
+    $("allocLegend").innerHTML = items.map((a) => `<li class="a-leg"><span class="dot" style="background:${IC[a.key]}"></span>${a.name}<span class="pct">${M.w[a.key]}%</span></li>`).join("");
+  }
+
+  // 每一幕一條時間軸；scroll 時依進度 seek
+  function buildIntroTimelines() {
+    const TL = () => anime.createTimeline({ autoplay: false, defaults: { ease: "outQuad", duration: 600 } });
+    const draw = (sel) => anime.svg.createDrawable(sel);
+    // 01 人生目標
+    let tl = TL();
+    tl.add(draw("#vizGoals .g-axis"), { draw: ["0 0", "0 1"], duration: 900, ease: "inOutQuad" });
+    document.querySelectorAll("#vizGoals .g-node").forEach((g) => {
+      tl.add(g.querySelector("circle"), { scale: [0, 1], ease: "outBack(2)", duration: 450 }, "-=150")
+        .add(draw(g.querySelector(".g-stem")), { draw: ["0 0", "0 1"], duration: 300 }, "-=200")
+        .add(g.querySelectorAll(".g-label"), { opacity: [0, 1], translateY: [8, 0], duration: 400, delay: anime.stagger(80) }, "-=150");
+    });
+    introScenes.push({ el: $("sc1"), tl });
+    // 02 現金流
+    tl = TL();
+    tl.add("#vizCash .c-top", { scaleX: [0, 1], duration: 700, ease: "inOutQuad" })
+      .add("#vizCash .c-flow", { opacity: [0, .22], duration: 500, delay: anime.stagger(120) }, "-=100")
+      .add("#vizCash .c-bar", { scaleX: [0, 1], duration: 600, delay: anime.stagger(140) }, "-=400")
+      .add("#vizCash .c-lab", { opacity: [0, 1], duration: 400, delay: anime.stagger(40) }, "-=300")
+      .add(introNums, { fcf: [0, introR.FCF], duration: 1100, ease: "outQuart" }, 700);
+    introScenes.push({ el: $("sc2"), tl, after: () => { $("numFcf").textContent = fmt(introNums.fcf); } });
+    // 03 資產負債
+    tl = TL();
+    tl.add("#vizBalance .b-asset rect", { scaleY: [0, 1], duration: 500, delay: anime.stagger(150) })
+      .add("#vizBalance .b-liab", { scaleY: [0, 1], duration: 450 }, "-=100")
+      .add("#vizBalance .b-nw", { scaleY: [0, 1], duration: 650, ease: "outBack(1.4)" }, "+=100")
+      .add("#vizBalance text", { opacity: [0, 1], duration: 400, delay: anime.stagger(60) }, "-=500")
+      .add(introNums, { nw: [0, introR.NW], duration: 1300, ease: "outQuart" }, 200);
+    introScenes.push({ el: $("sc3"), tl, after: () => { $("numNw").textContent = fmt(introNums.nw); } });
+    // 04 配置：散開的粒子聚成圓環，圓弧畫出後粒子淡出
+    tl = TL();
+    const dots = [...document.querySelectorAll("#vizAlloc .a-dot")];
+    tl.add(dots, { translateX: (el) => [+el.dataset.dx, 0], translateY: (el) => [+el.dataset.dy, 0], opacity: [0, 1], duration: 900, delay: anime.stagger(12), ease: "outCubic" })
+      .add(draw("#vizAlloc .a-arc"), { draw: ["0 0", "0 1"], duration: 500, delay: anime.stagger(160), ease: "inOutQuad" }, "-=200")
+      .add(dots, { opacity: [1, 0], duration: 400 }, "-=500")
+      .add("#vizAlloc .a-center", { opacity: [0, 1], translateY: [6, 0], duration: 400 }, "-=300")
+      .add(".a-leg", { opacity: [0, 1], translateX: [-10, 0], duration: 350, delay: anime.stagger(90) }, "-=500");
+    introScenes.push({ el: $("sc4"), tl });
+  }
+
+  let introTick = false;
+  function renderIntro() {
+    introTick = false;
+    const tool = $("tool").getBoundingClientRect();
+    $("introSkip").hidden = tool.top < window.innerHeight * .6;
+    if (reduce || !animOK()) return;
+    const p0 = sceneP($("sc0"));
+    orbM = clamp01((p0 - .08) / .6);
+    const fade = clamp01((p0 - .3) / .4), copy = $("heroCopy");
+    copy.style.opacity = String(1 - fade); copy.style.transform = `translateY(${-40 * fade}px)`;
+    document.querySelector("#sc0 .scroll-hint").style.opacity = String(1 - clamp01(p0 / .12));
+    introScenes.forEach((s) => { s.tl.seek(clamp01((sceneP(s.el) - .02) / .62) * s.tl.duration); if (s.after) s.after(); });
+    orbWake();
+  }
+  const onIntroScroll = () => { if (!introTick) { introTick = true; requestAnimationFrame(renderIntro); } };
+
+  // 產生各幕 SVG 與時間軸；螢幕寬度跨過 640px 時重建
+  function buildIntroScenes() {
+    introNarrow = window.innerWidth < 640;
+    introScenes.length = 0;
+    buildGoalsSvg(introR); buildCashSvg(introR); buildBalanceSvg(introR); buildAllocSvg(introR);
+    document.querySelectorAll("#vizAlloc .a-dot").forEach((d) => d.setAttribute("opacity", "0"));
+    if (reduce || !animOK()) return;
+    try { buildIntroTimelines(); }
+    catch (e) {   // 時間軸建立失敗：清掉已套用的起始樣式，退回靜態畫面
+      introScenes.length = 0;
+      document.querySelectorAll("#intro svg *, .a-leg").forEach((el) => { el.style.opacity = ""; el.style.transform = ""; });
+    }
+  }
+  function initIntro() {
+    introR = compute(clone(DEFAULTS));
+    $("numFcf").textContent = fmt(introR.FCF); $("numNw").textContent = fmt(introR.NW);
+    buildIntroScenes();
+    drawOrb(0);
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest("[data-intro-go]"); if (!b) return;
+      const t = $(b.dataset.introGo); if (t) t.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+    });
+    window.addEventListener("scroll", onIntroScroll, { passive: true });
+    window.addEventListener("resize", () => { if (reduce) drawOrb(0); if ((window.innerWidth < 640) !== introNarrow) buildIntroScenes(); onIntroScroll(); });
+    if (/^#step[1-4]$/.test(location.hash)) $("tool").scrollIntoView();   // 從工具步驟的連結進來時直接到工具
+    renderIntro(); orbWake();
+  }
+
   function start() {
+    try { initIntro(); } catch (e) {}   // 展示首頁出錯不影響工具本身
     if (typeof Chart === "undefined") {
       document.querySelector(".summary").insertAdjacentHTML("afterend", '<div class="callout warn">圖表函式庫載入失敗，請確認網路連線後重新整理。</div>');
       return;
