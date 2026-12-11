@@ -66,3 +66,5 @@
 - [修改] `tests/`：預設利率改 2.31% 後 6.5 驗算改為月付 36,990、負擔率 60%（原 35,483、57%）；產生器補新欄位；新增 `data-2026-12.test.js`。65/65 通過。計畫書 v0.3 §6.5 驗算數字因此過時。
 - [新增] wiki 來源頁草稿 3 頁（縣市房價、房貸利率與新青安、學齡前育兒論壇整理），因工作階段限制暫放 worktree 的 `Claude_work/LLM_Wiki/wiki/sources/`，待搬到主資料夾 wiki 並更新 index、wiki/log.md。
 - [合併] 以動畫版（`claude/frontend-display-js-animation-c9deea`，含 12-09 動畫、3D 展示首頁與計畫書 v0.4）為主，併入本分支的縣市房價、利率方案與學齡前育兒估算；`web/index.html` 只有目標按鈕事件衝突（保留 enterLastGoal 動畫並加入育兒目標按鈕），本紀錄依日期排在動畫版之後。
+- [決定] 12-25 交件版本以人生旅程遊戲模式為必要項目（不只是加分）；時程需重排。遊戲前先補「資料與計算層」，本次只做目標 kind，其餘（S.journey＋gender 驗證、通膨 2.25%、計畫書對齊今天的改動）暫緩。
+- [修改] `web/index.html`：目標加 `kind`（custom／house／child／edu／wedding／retire／car／study），購屋與育兒目標改用 kind 辨認，改名稱不再斷連動（審查 L-4）；舊存檔載入時依名稱推斷一次 kind。新增 `tests/goal-kind.test.js`，`new-nodes.test.js` 購屋辨識測試改驗 kind；71/71 通過，瀏覽器測舊存檔升級與改名後連動正常。

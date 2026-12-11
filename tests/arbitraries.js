@@ -9,7 +9,8 @@ export const goalArb = fc.record({
   name: fc.string({ maxLength: 20 }),
   cost: money(50_000_000),
   years: fc.integer({ min: 0, max: 50 }),   // 欄位 min=0 max=50
-  assigned: money(10_000_000)
+  assigned: money(10_000_000),
+  kind: fc.constantFrom("custom", "house", "child", "edu", "wedding", "retire", "car", "study")
 });
 
 export const stateArb = fc.record({

@@ -719,7 +719,12 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
   const PROJ_DEFAULTS = { inflation: 2, minYears: 10 };            // 教學假設：通膨 2%；沒有目標時預測 10 年
   // 利率 2.31%：央行五大銀行新承做購屋貸款利率 115 年 10 月 2.312%（查核日 2026-12-11）
   const HOUSING_DEFAULTS = { price: 12000000, downPct: 20, rate: 2.31, years: 30, county: "", ping: 30 };
-  const HOUSE_GOAL_RE = /購屋|買房|頭期/;                          // 用名稱找出購屋目標（6.5 同步回寫）
+  // 目標類型（kind）：程式一律用 kind 辨認目標，使用者改名稱不影響連動（審查 L-4；人生旅程模式會依關卡新增／移除目標）
+  const GOAL_KINDS = ["custom", "house", "child", "edu", "wedding", "retire", "car", "study"];
+  // 舊存檔沒有 kind：只在載入時依名稱推斷一次，之後以 kind 為準
+  const KIND_FROM_NAME = [[/購屋|買房|頭期/, "house"], [/育兒/, "child"], [/教育金/, "edu"], [/結婚/, "wedding"], [/退休/, "retire"], [/購車|買車/, "car"], [/進修|留學/, "study"]];
+  const kindFromName = (name) => { const m = KIND_FROM_NAME.find(([re]) => re.test(name || "")); return m ? m[1] : "custom"; };
+  const goalIndexOf = (goals, kind) => goals.findIndex((g) => g.kind === kind);
   const AFFORD_LINES = [0.3, 0.4];                                 // 教學假設：負擔率參考線，待資料來源
   // 利率方案：一般＝央行五大銀行 115/10；新青安 3.0＝補貼 2 碼後前 3 年利率（財政部 2026-07-16 新聞稿，第 4 年起逐年回升）
   const RATE_PLANS = [
@@ -752,9 +757,9 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
     food: 10000, fixed: 16000, medical: 2500, flexible: 8000, debtPay: 5000,
     annualReturn: 4, goalGrowth: 2,
     goals: [
-      { name: "購屋頭期款", cost: 2400000, years: 8, assigned: 300000 },
-      { name: "子女教育金", cost: 1000000, years: 20, assigned: 0 },
-      { name: "退休準備（勞保勞退以外）", cost: 5000000, years: 30, assigned: 0 }
+      { name: "購屋頭期款", cost: 2400000, years: 8, assigned: 300000, kind: "house" },
+      { name: "子女教育金", cost: 1000000, years: 20, assigned: 0, kind: "edu" },
+      { name: "退休準備（勞保勞退以外）", cost: 5000000, years: 30, assigned: 0, kind: "retire" }
     ],
     a_cash: 450000, a_stock: 300000, a_bond: 0, a_gold: 0, a_reit: 0, a_re: 0, a_other: 0,
     l_mortgage: 0, l_student: 0, l_credit: 150000, l_card: 0, l_other: 0,
@@ -800,6 +805,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
       out.goals = r.goals.filter(isObj).map((g) => {
         const o = { name: typeof g.name === "string" ? g.name : typeof g.name === "number" ? String(g.name) : "" };
         Object.keys(GOAL_RANGES).forEach((k) => { o[k] = clampNum(g[k], GOAL_RANGES[k], 0); });
+        o.kind = GOAL_KINDS.includes(g.kind) ? g.kind : kindFromName(o.name);   // 舊存檔或不合法的 kind：依名稱推斷一次
         return o;
       });
     }
@@ -1028,7 +1034,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
   }
 
   // N10d 買房負擔（6.5）：月付 = L·i / (1 − (1+i)^−n)，i = 年利率 / 12；負擔率 = 月付 ÷ Y
-  function houseGoalIndex(goals) { return goals.findIndex((g) => HOUSE_GOAL_RE.test(g.name || "")); }
+  function houseGoalIndex(goals) { return goalIndexOf(goals, "house"); }
   function n10dHousing(s, n1, n3, n10c) {
     const h = s.housing;
     const price = Math.max(0, h.price), downPct = Math.min(100, Math.max(0, h.downPct));
@@ -1246,9 +1252,9 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
   }
 
   const GOAL_PRESETS = [
-    { name: "購屋頭期款", cost: 2400000, years: 8 }, { name: "子女教育金", cost: 1000000, years: 18 },
-    { name: "退休準備（勞保勞退以外）", cost: 5000000, years: 30 }, { name: "購車", cost: 800000, years: 3 },
-    { name: "出國進修", cost: 1000000, years: 4 }, { name: "結婚基金", cost: 500000, years: 2 }
+    { name: "購屋頭期款", cost: 2400000, years: 8, kind: "house" }, { name: "子女教育金", cost: 1000000, years: 18, kind: "edu" },
+    { name: "退休準備（勞保勞退以外）", cost: 5000000, years: 30, kind: "retire" }, { name: "購車", cost: 800000, years: 3, kind: "car" },
+    { name: "出國進修", cost: 1000000, years: 4, kind: "study" }, { name: "結婚基金", cost: 500000, years: 2, kind: "wedding" }
   ];
   function renderPresets() {
     $("goalPresets").innerHTML = GOAL_PRESETS.map((g, i) => `<button type="button" data-preset="${i}">＋ ${g.name}</button>`).join("");
@@ -1617,7 +1623,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
     $("hRatioBox").setAttribute("aria-label", "房貸負擔率 " + (H.ratio == null ? "—" : pct(H.ratio, 1)));
     $("houseLink").innerHTML = H.goalIndex >= 0
       ? `頭期款會同步寫回「${esc(S.goals[H.goalIndex].name)}」目標的今日成本。`
-      : `找不到名稱含「購屋／買房／頭期」的目標，頭期款不會同步；可按上方「＋ 購屋頭期款」新增。`;
+      : `目前沒有購屋目標，頭期款不會同步；可按上方「＋ 購屋頭期款」新增。`;
     const plan = ratePlanOf(S.housing.rate);
     if ($("h_ratePlan").value !== plan) $("h_ratePlan").value = plan;
     if ($("h_county").value !== S.housing.county) $("h_county").value = S.housing.county;
@@ -1640,12 +1646,12 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
 
     // 學齡前育兒費用估算
     const cc = childCost(S.child.tier);
-    const cgi = S.goals.findIndex((g) => g.name === CHILD_GOAL_NAME);
+    const cgi = goalIndexOf(S.goals, "child");
     $("childOut").innerHTML = `<table class="alloc" style="margin-top:12px"><tr><th>階段</th><th>每月</th><th>月數</th><th>小計</th></tr>` +
       `<tr><td>0–2 歲（托育、奶粉尿布）</td><td class="num">${fmt(cc.m02)}</td><td class="num">36</td><td class="num">${fmt(cc.m02 * 36)}</td></tr>` +
       `<tr><td>3–5 歲（幼兒園）</td><td class="num">${fmt(cc.m35)}</td><td class="num">36</td><td class="num">${fmt(cc.m35 * 36)}</td></tr>` +
       `<tr><td><strong>學齡前合計</strong></td><td></td><td></td><td class="num"><strong>${fmt(cc.total)}</strong></td></tr></table>`;
-    $("addChildGoal").textContent = cgi >= 0 ? "更新「" + CHILD_GOAL_NAME + "」目標" : "＋ 加入目標：" + CHILD_GOAL_NAME;
+    $("addChildGoal").textContent = cgi >= 0 ? "更新「" + (S.goals[cgi].name || "未命名") + "」目標的金額與年數" : "＋ 加入目標：" + CHILD_GOAL_NAME;
 
     // 步驟 2
     const aList = [["現金與存款", S.a_cash, "--c-cash"], ["股票", S.a_stock, "--c-stock"], ["債券", S.a_bond, "--c-bond"], ["黃金", S.a_gold, "--c-gold"],
@@ -1843,14 +1849,14 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
       if (j >= 0 && j < S.goals.length) { [S.goals[i], S.goals[j]] = [S.goals[j], S.goals[i]]; renderGoals(); update(); }
     }
     else if (t.id === "projFollow") { S.projContribution = null; update(); }
-    else if (t.dataset.preset != null) { const p = GOAL_PRESETS[+t.dataset.preset]; S.goals.push({ name: p.name, cost: p.cost, years: p.years, assigned: 0 }); renderGoals(); enterLastGoal(); update(); }
+    else if (t.dataset.preset != null) { const p = GOAL_PRESETS[+t.dataset.preset]; S.goals.push({ name: p.name, cost: p.cost, years: p.years, assigned: 0, kind: p.kind }); renderGoals(); enterLastGoal(); update(); }
     else if (t.id === "addChildGoal") {
-      const cost = childCost(S.child.tier).total, gi = S.goals.findIndex((g) => g.name === CHILD_GOAL_NAME);
+      const cost = childCost(S.child.tier).total, gi = goalIndexOf(S.goals, "child");
       if (gi >= 0) { S.goals[gi].cost = cost; S.goals[gi].years = S.child.years; renderGoals(); }
-      else { S.goals.push({ name: CHILD_GOAL_NAME, cost, years: S.child.years, assigned: 0 }); renderGoals(); enterLastGoal(); }
+      else { S.goals.push({ name: CHILD_GOAL_NAME, cost, years: S.child.years, assigned: 0, kind: "child" }); renderGoals(); enterLastGoal(); }
       update();
     }
-    else if (t.id === "addGoal") { S.goals.push({ name: "新目標", cost: 500000, years: 5, assigned: 0 }); renderGoals(); enterLastGoal(); update(); }
+    else if (t.id === "addGoal") { S.goals.push({ name: "新目標", cost: 500000, years: 5, assigned: 0, kind: "custom" }); renderGoals(); enterLastGoal(); update(); }
     else if (t.dataset.level != null) { const lv = +t.dataset.level; S.pick = lv === compute().rec ? null : lv; update(); }
     else if (t.dataset.step || t.dataset.go) { go(+(t.dataset.step || t.dataset.go)); }
     else if (t.id === "resetBtn") { S = clone(DEFAULTS); fillInputs(); update(); }

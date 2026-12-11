@@ -173,9 +173,9 @@ describe("6.5 買房負擔試算", () => {
     }));
   });
 
-  test("購屋目標用名稱辨識：沒有符合的目標時 goalIndex = −1、每月分到 0", () => {
+  test("購屋目標用 kind 辨識（2026-12-11 起，取代名稱比對）：沒有 kind＝house 的目標時 goalIndex = −1、每月分到 0", () => {
     fc.assert(fc.property(cloneArb, (s) => {
-      s.goals = s.goals.map((g) => ({ ...g, name: "x" + g.name.replace(/購屋|買房|頭期/g, "") }));
+      s.goals = s.goals.map((g) => ({ ...g, kind: g.kind === "house" ? "custom" : g.kind }));
       const H = computeWith(s).house;
       assert.equal(H.goalIndex, -1);
       assert.equal(H.monthly, 0);
