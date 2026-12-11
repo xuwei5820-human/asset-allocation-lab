@@ -40,8 +40,11 @@ export const stateArb = fc.record({
     price: money(50_000_000),
     downPct: fc.integer({ min: 0, max: 100 }),
     rate: fc.double({ min: 0, max: 10, noNaN: true }),
-    years: fc.integer({ min: 1, max: 40 })
-  })
+    years: fc.integer({ min: 1, max: 40 }),
+    county: fc.constantFrom("", "臺北市", "新北市", "臺中市", "高雄市", "澎湖縣"),   // 空字串＝不指定縣市
+    ping: fc.double({ min: 1, max: 300, noNaN: true })
+  }),
+  child: fc.record({ tier: fc.integer({ min: 0, max: 2 }), years: fc.integer({ min: 0, max: 20 }) })
 }).map((s) => Object.assign(app.clone(app.DEFAULTS), s));
 
 /** 相對誤差比較（金額量級大，用相對＋絕對容差） */

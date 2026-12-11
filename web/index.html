@@ -257,13 +257,17 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
         </div>
 
         <div class="panel" id="housePanel">
-          <div class="panel-head"><h2>買房負擔試算</h2><span class="badges"><span class="badge assume">利率與參考線為教學假設</span><a class="wiki-ref" data-wiki="debt-amortization" target="_blank" rel="noopener">wiki</a></span></div>
+          <div class="panel-head"><h2>買房負擔試算</h2><span class="badges"><span class="badge assume">參考線為教學假設</span><a class="wiki-ref" data-wiki="debt-amortization" target="_blank" rel="noopener">wiki</a></span></div>
           <div class="fields">
+            <div class="field"><label for="h_county">縣市（帶入每坪均價）</label><select id="h_county"></select></div>
+            <div class="field"><label for="h_ping">坪數（含公設）</label><input type="number" id="h_ping" data-house="ping" min="1" max="300" step="1"></div>
             <div class="field"><label for="h_price">房屋總價</label><input type="number" id="h_price" data-house="price" min="0" step="100000"></div>
             <div class="field"><label for="h_downPct">頭期款比例（%）</label><input type="number" id="h_downPct" data-house="downPct" min="0" max="100" step="5"></div>
-            <div class="field"><label for="h_rate">房貸年利率（%）<span class="badge pending" title="教學假設，待提供官方資料">待確認</span></label><input type="number" id="h_rate" data-house="rate" min="0" max="10" step="0.1"></div>
+            <div class="field"><label for="h_ratePlan">利率方案</label><select id="h_ratePlan"></select></div>
+            <div class="field"><label for="h_rate">房貸年利率（%）</label><input type="number" id="h_rate" data-house="rate" min="0" max="10" step="any"></div>
             <div class="field"><label for="h_years">貸款年期</label><input type="number" id="h_years" data-house="years" min="1" max="40" step="1"></div>
           </div>
+          <div id="houseCounty" class="note"></div>
           <div id="houseLink" class="note"></div>
           <div class="house-out">
             <div><div class="small muted">頭期款</div><div class="value" id="hDown">—</div></div>
@@ -278,6 +282,18 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
           <div class="meter" role="img" id="hRatioBox" aria-label="房貸負擔率"><div class="fill" id="hRatioFill"></div><div class="tick" style="left:37.5%"></div><div class="tick" style="left:50%"></div></div>
           <div class="meter-scale"><span style="left:0;transform:none">0%</span><span style="left:37.5%">30%</span><span style="left:50%">40%</span><span style="right:0;left:auto;transform:none">80%</span></div>
           <div id="houseMsg"></div>
+          <p class="note">資料來源（查核日 2026-12-11）：利率為<a href="https://www.cbc.gov.tw/tw/cp-528-1079-B4682-1.html" target="_blank" rel="noopener">央行五大銀行新承做購屋貸款利率</a>，115 年 10 月 2.312%；新青安規則見<a href="https://www.mof.gov.tw/singlehtml/384fb3077bb349ea973e7fc6f13b6974?cntId=482aa9c142b34abc83750cb64c15cb11" target="_blank" rel="noopener">財政部</a>；縣市每坪均價取自<a href="https://housetw.com/report/2026Q2" target="_blank" rel="noopener">實價雷達 2026 Q2</a>（依實價登錄整理的均價，非官方）；縣市房貸負擔率取自<a href="https://pip.moi.gov.tw/Publicize/Info/E1050" target="_blank" rel="noopener">內政部 115 年第 2 季</a>。軍公教、醫師等職業可能拿到較低利率，但沒有官方數據，請直接洽銀行。</p>
+        </div>
+
+        <div class="panel" id="childPanel">
+          <div class="panel-head"><h2>學齡前育兒費用估算</h2><span class="badges"><span class="badge assume">網友經驗整理，教學假設</span></span></div>
+          <div class="fields">
+            <div class="field"><label for="c_tier">花費程度</label><select id="c_tier"></select></div>
+            <div class="field"><label for="c_years">預計幾年後有小孩</label><input type="number" id="c_years" min="0" max="20" step="1"></div>
+          </div>
+          <div id="childOut"></div>
+          <div style="margin-top:12px"><button class="btn ghost" type="button" id="addChildGoal">＋ 加入目標</button></div>
+          <p class="note">每個孩子每月、未扣育兒津貼與托育補助，依 <a href="https://www.ptt.cc/bbs/BabyMother/M.1733296145.A.37D.html" target="_blank" rel="noopener">PTT</a>、<a href="https://www.dcard.tw/f/parentchild/p/257851585" target="_blank" rel="noopener">Dcard</a> 家長分享歸納，不是統計。加入目標時，把 0–5 歲的花費當成孩子出生前要備妥的金額，比實際逐月支出保守；國小以後的花費差異太大，這裡不估算。</p>
         </div>
       </div>
 
@@ -497,9 +513,35 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   const EF_FILL_MONTHS = 12;   // 教學假設：預備金缺口以 12 個月補足（6.3）
   const PROJ_BAND = 2;         // 教學假設：資產累積高低情境＝年報酬 ±2%（6.4）
   const PROJ_DEFAULTS = { inflation: 2, minYears: 10 };            // 教學假設：通膨 2%；沒有目標時預測 10 年
-  const HOUSING_DEFAULTS = { price: 12000000, downPct: 20, rate: 2.0, years: 30 }; // 利率為教學假設，待官方資料
+  // 利率 2.31%：央行五大銀行新承做購屋貸款利率 115 年 10 月 2.312%（查核日 2026-12-11）
+  const HOUSING_DEFAULTS = { price: 12000000, downPct: 20, rate: 2.31, years: 30, county: "", ping: 30 };
   const HOUSE_GOAL_RE = /購屋|買房|頭期/;                          // 用名稱找出購屋目標（6.5 同步回寫）
   const AFFORD_LINES = [0.3, 0.4];                                 // 教學假設：負擔率參考線，待資料來源
+  // 利率方案：一般＝央行五大銀行 115/10；新青安 3.0＝補貼 2 碼後前 3 年利率（財政部 2026-07-16 新聞稿，第 4 年起逐年回升）
+  const RATE_PLANS = [
+    { id: "bank", rate: 2.31, label: "一般房貸 2.31%（央行五大銀行，115 年 10 月）" },
+    { id: "youth", rate: 1.775, label: "新青安 3.0：前 3 年 1.775%" }
+  ];
+  const YOUTH_LOAN_CAP = 10000000;                                  // 新青安一般額度（新婚 1,200 萬、育兒 1,500 萬）
+  const YOUTH_PRICE_CAP = { "臺北市": 35000000, "新北市": 25000000, "新竹縣": 25000000, "新竹市": 25000000 }; // 其他縣市 2,000 萬
+  // 縣市每坪均價（萬元／坪，實價雷達依內政部實價登錄整理，2026 Q2，非中位數）＋官方房貸負擔率（內政部 115Q2，中位數家庭）
+  const COUNTY_DATA = [
+    ["臺北市", 86.4, 66.50], ["新北市", 48.5, 55.81], ["新竹市", 39.7, 39.32], ["新竹縣", 38.6, 42.63], ["臺中市", 32.3, 51.14],
+    ["桃園市", 30.3, 37.96], ["高雄市", 28.6, 41.66], ["臺南市", 26.0, 38.38], ["宜蘭縣", 23.8, 32.94], ["金門縣", 23.6, 36.99],
+    ["彰化縣", 22.6, 38.13], ["苗栗縣", 22.5, 35.15], ["嘉義市", 22.4, 33.36], ["基隆市", 22.0, 25.90], ["嘉義縣", 21.8, 30.24],
+    ["花蓮縣", 21.5, 37.19], ["南投縣", 20.6, 36.73], ["臺東縣", 20.6, 36.65], ["屏東縣", 19.4, 31.75], ["雲林縣", 19.1, 32.27],
+    ["澎湖縣", 15.6, 35.07]
+  ].map(([name, unit, burden]) => ({ name, unit, burden }));
+  const countyOf = (name) => COUNTY_DATA.find((c) => c.name === name) || null;
+  // 學齡前育兒每月花費（每個孩子、未扣政府補助）：依 PTT、Dcard 家長分享歸納的三檔，教學假設，不是統計
+  const CHILD_TIERS = [
+    { label: "省：自己或長輩免費帶、公幼／非營利", m02: 10000, m35: 8000 },
+    { label: "一般：付費托育、準公共或一般私幼", m02: 25000, m35: 18000 },
+    { label: "寬鬆：私托或保母、私立幼兒園加才藝", m02: 40000, m35: 30000 }
+  ];
+  const CHILD_GOAL_NAME = "學齡前育兒準備金（0–5 歲）";
+  /** 學齡前（0–2 歲 36 個月＋3–5 歲 36 個月）總花費，今日物價 */
+  const childCost = (tier) => { const t = CHILD_TIERS[tier] || CHILD_TIERS[1]; return { m02: t.m02, m35: t.m35, total: t.m02 * 36 + t.m35 * 36 }; };
 
   const DEFAULTS = {
     income: 58000, otherIncome: 4000,
@@ -517,7 +559,9 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     pick: null,
     shocks: { stock: -30, bond: -5, gold: 10, reit: -35, cash: 0 },
     age: 30, inflation: PROJ_DEFAULTS.inflation, projContribution: null,   // null＝每月投入跟隨自由現金流
-    housing: { price: HOUSING_DEFAULTS.price, downPct: HOUSING_DEFAULTS.downPct, rate: HOUSING_DEFAULTS.rate, years: HOUSING_DEFAULTS.years }
+    housing: { price: HOUSING_DEFAULTS.price, downPct: HOUSING_DEFAULTS.downPct, rate: HOUSING_DEFAULTS.rate, years: HOUSING_DEFAULTS.years,
+      county: HOUSING_DEFAULTS.county, ping: HOUSING_DEFAULTS.ping },
+    child: { tier: 1, years: 3 }   // 學齡前育兒估算：花費程度（CHILD_TIERS 索引）、預計幾年後有小孩
   };
   const STORE_KEY = "aal-mvp-v2"; // v2：鎖定 25–40 歲上班族後的新預設
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -532,7 +576,8 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     efMonths: [3, 12], efBuffer: MONEY, age: [18, 70], inflation: [0, 6]
   };
   const GOAL_RANGES = { cost: MONEY, years: [0, 50], assigned: MONEY };
-  const HOUSE_RANGES = { price: MONEY, downPct: [0, 100], rate: [0, 10], years: [1, 40] };
+  const HOUSE_RANGES = { price: MONEY, downPct: [0, 100], rate: [0, 10], years: [1, 40], ping: [1, 300] };
+  const CHILD_YEARS_RANGE = [0, 20];
   const SHOCK_RANGE = [-60, 40];
   /** 轉成有限數字並夾在範圍內；無法解析時用 fallback */
   const clampNum = (v, range, fallback) => {
@@ -563,6 +608,9 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     out.projContribution = r.projContribution == null ? null : clampNum(r.projContribution, MONEY, null);
     const h = isObj(r.housing) ? r.housing : {};
     Object.keys(HOUSE_RANGES).forEach((k) => { out.housing[k] = clampNum(h[k], HOUSE_RANGES[k], DEFAULTS.housing[k]); });
+    out.housing.county = typeof h.county === "string" && countyOf(h.county) ? h.county : "";   // 不在清單中的縣市一律視為自訂
+    const c = isObj(r.child) ? r.child : {};
+    out.child = { tier: Math.round(clampNum(c.tier, [0, CHILD_TIERS.length - 1], DEFAULTS.child.tier)), years: Math.round(clampNum(c.years, CHILD_YEARS_RANGE, DEFAULTS.child.years)) };
     return out;
   }
 
@@ -934,12 +982,19 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   const FIELD_IDS = ["income", "otherIncome", "food", "fixed", "medical", "flexible", "debtPay", "annualReturn", "goalGrowth",
     "a_cash", "a_stock", "a_bond", "a_gold", "a_reit", "a_re", "a_other", "l_mortgage", "l_student", "l_credit", "l_card", "l_other", "efBuffer",
     "age", "inflation"];
-  const HOUSE_IDS = { price: "h_price", downPct: "h_downPct", rate: "h_rate", years: "h_years" };
+  const HOUSE_IDS = { price: "h_price", downPct: "h_downPct", rate: "h_rate", years: "h_years", ping: "h_ping" };
   const WIKI_BASE = "https://github.com/xuwei5820-human/Asset-allocation-wiki/blob/main/wiki/concepts/";
 
   function fillInputs() {
     FIELD_IDS.forEach((id) => { $(id).value = S[id]; });
     Object.keys(HOUSE_IDS).forEach((k) => { $(HOUSE_IDS[k]).value = S.housing[k]; });
+    $("h_county").innerHTML = '<option value="">不指定（自己填總價）</option>' +
+      COUNTY_DATA.map((c) => `<option value="${c.name}">${c.name}（每坪約 ${c.unit} 萬）</option>`).join("");
+    $("h_county").value = S.housing.county;
+    $("h_ratePlan").innerHTML = RATE_PLANS.map((p) => `<option value="${p.id}">${p.label}</option>`).join("") + '<option value="custom">自訂利率</option>';
+    $("c_tier").innerHTML = CHILD_TIERS.map((t, i) => `<option value="${i}">${t.label}</option>`).join("");
+    $("c_tier").value = String(S.child.tier);
+    $("c_years").value = S.child.years;
     $("efMonths").value = S.efMonths;
     $("efIncludeDebt").checked = !!S.efIncludeDebt;
     document.querySelectorAll("a.wiki-ref[data-wiki]").forEach((a) => { a.href = WIKI_BASE + a.dataset.wiki + ".md"; });
@@ -950,10 +1005,17 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   function fillValue(t) {
     if (FIELD_IDS.includes(t.id)) t.value = S[t.id];
     else if (t.dataset.house) t.value = S.housing[t.dataset.house];
+    else if (t.id === "c_years") t.value = S.child.years;
     else if (t.dataset.k && t.dataset.k !== "name") { const row = t.closest(".goal"); const g = row && S.goals[+row.dataset.i]; if (g) t.value = g[t.dataset.k]; }
   }
 
   // 6.5：改總價或頭期比例時，把頭期款寫回購屋目標的今日成本
+  // 選了縣市時：總價＝每坪均價 × 坪數，取整到萬元
+  function countyPrice() {
+    const c = countyOf(S.housing.county);
+    return c ? Math.round(c.unit * S.housing.ping) * 10000 : null;
+  }
+  const ratePlanOf = (rate) => { const p = RATE_PLANS.find((x) => Math.abs(x.rate - rate) < 1e-9); return p ? p.id : "custom"; };
   function syncHouseGoal() {
     const gi = houseGoalIndex(S.goals);
     if (gi < 0) return false;
@@ -1103,9 +1165,34 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     $("houseLink").innerHTML = H.goalIndex >= 0
       ? `頭期款會同步寫回「${esc(S.goals[H.goalIndex].name)}」目標的今日成本。`
       : `找不到名稱含「購屋／買房／頭期」的目標，頭期款不會同步；可按上方「＋ 購屋頭期款」新增。`;
-    $("houseMsg").innerHTML = H.loan <= 0 ? `<div class="callout ok">頭期款比例 100%，全額付清，不需房貸。</div>`
+    const plan = ratePlanOf(S.housing.rate);
+    if ($("h_ratePlan").value !== plan) $("h_ratePlan").value = plan;
+    if ($("h_county").value !== S.housing.county) $("h_county").value = S.housing.county;
+    const cty = countyOf(S.housing.county);
+    $("houseCounty").innerHTML = cty
+      ? `${esc(cty.name)}每坪均價約 ${cty.unit} 萬 × ${S.housing.ping} 坪 ≈ ${fmt(countyPrice())}。內政部統計該縣市「中位數家庭買中位數房子」的房貸負擔率為 <strong class="num">${cty.burden.toFixed(1)}%</strong>（七成貸款、20 年），可和下方你的負擔率對照。`
+      : `選縣市會用「每坪均價 × 坪數」帶入總價；也可以直接改總價。`;
+    let houseMsg = H.loan <= 0 ? `<div class="callout ok">頭期款比例 100%，全額付清，不需房貸。</div>`
       : H.ratio == null ? `<div class="callout pending">月收入為 0，無法計算負擔率。</div>`
       : `<div class="callout ${H.ratio < AFFORD_LINES[0] ? "ok" : "warn"}">每月房貸 ${fmt(H.payment)}，約占月收入 <strong class="num">${pct(H.ratio, 1)}</strong>${H.ratio >= AFFORD_LINES[1] ? "，超過 40% 參考線，壓力很大" : H.ratio >= AFFORD_LINES[0] ? "，介於 30%–40% 參考線之間" : "，低於 30% 參考線"}。參考線為教學假設。</div>`;
+    if (plan === "youth" && H.loan > 0) {
+      const cap = YOUTH_PRICE_CAP[S.housing.county] || 20000000;
+      const over = [];
+      if (H.loan > YOUTH_LOAN_CAP) over.push(`貸款 ${fmt(H.loan)} 超過一般額度 1,000 萬（新婚家庭 1,200 萬、育有未成年子女 1,500 萬）`);
+      if (S.housing.county && H.price > cap) over.push(`總價超過${esc(S.housing.county)}的上限 ${fmt(cap)}`);
+      houseMsg += `<div class="callout ${over.length ? "warn" : "pending"}">新青安 3.0：1.775% 只適用前 3 年，第 4 年起每年少補貼半碼，約到第 7 年回到一般利率，<strong>之後月付會比上面高</strong>。另有年齡未滿 50 歲、本人年所得 200 萬以下、一生限貸一次等條件。` +
+        (over.length ? `<br>${over.join("；")}，可能不符資格。` : "") + `</div>`;
+    }
+    $("houseMsg").innerHTML = houseMsg;
+
+    // 學齡前育兒費用估算
+    const cc = childCost(S.child.tier);
+    const cgi = S.goals.findIndex((g) => g.name === CHILD_GOAL_NAME);
+    $("childOut").innerHTML = `<table class="alloc" style="margin-top:12px"><tr><th>階段</th><th>每月</th><th>月數</th><th>小計</th></tr>` +
+      `<tr><td>0–2 歲（托育、奶粉尿布）</td><td class="num">${fmt(cc.m02)}</td><td class="num">36</td><td class="num">${fmt(cc.m02 * 36)}</td></tr>` +
+      `<tr><td>3–5 歲（幼兒園）</td><td class="num">${fmt(cc.m35)}</td><td class="num">36</td><td class="num">${fmt(cc.m35 * 36)}</td></tr>` +
+      `<tr><td><strong>學齡前合計</strong></td><td></td><td></td><td class="num"><strong>${fmt(cc.total)}</strong></td></tr></table>`;
+    $("addChildGoal").textContent = cgi >= 0 ? "更新「" + CHILD_GOAL_NAME + "」目標" : "＋ 加入目標：" + CHILD_GOAL_NAME;
 
     // 步驟 2
     const aList = [["現金與存款", S.a_cash, "--c-cash"], ["股票", S.a_stock, "--c-stock"], ["債券", S.a_bond, "--c-bond"], ["黃金", S.a_gold, "--c-gold"],
@@ -1256,10 +1343,26 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     if (t.id === "efMonths") { S.efMonths = num(t.value); return update(); }
     if (t.id === "efIncludeDebt") { S.efIncludeDebt = t.checked; return update(); }
     if (t.dataset.shock) { S.shocks[t.dataset.shock] = num(t.value); return update(); }
+    if (t.id === "h_county") {
+      S.housing.county = countyOf(t.value) ? t.value : "";
+      const p = countyPrice();
+      if (p != null) { S.housing.price = p; $("h_price").value = p; }
+      if (syncHouseGoal()) { const gi = houseGoalIndex(S.goals), inp = $("g_cost_" + gi); if (inp) inp.value = S.goals[gi].cost; }
+      return update();
+    }
+    if (t.id === "h_ratePlan") {
+      const p = RATE_PLANS.find((x) => x.id === t.value);
+      if (p) { S.housing.rate = p.rate; $("h_rate").value = p.rate; }
+      return update();
+    }
+    if (t.id === "c_tier") { S.child.tier = Math.round(clampNum(t.value, [0, CHILD_TIERS.length - 1], 1)); return update(); }
+    if (t.id === "c_years") { const v = readNum(t, CHILD_YEARS_RANGE); if (v == null) return; S.child.years = Math.round(v); return update(); }
     if (t.dataset.house) {
       const v = readNum(t, HOUSE_RANGES[t.dataset.house]); if (v == null) return;
       S.housing[t.dataset.house] = v;
-      if ((t.dataset.house === "price" || t.dataset.house === "downPct") && syncHouseGoal()) {
+      if (t.dataset.house === "price") { S.housing.county = ""; $("h_county").value = ""; }   // 自己改總價＝不再套用縣市均價
+      if (t.dataset.house === "ping") { const p = countyPrice(); if (p != null) { S.housing.price = p; $("h_price").value = p; } }
+      if ((t.dataset.house === "price" || t.dataset.house === "downPct" || t.dataset.house === "ping") && syncHouseGoal()) {
         const gi = houseGoalIndex(S.goals), inp = $("g_cost_" + gi); if (inp) inp.value = S.goals[gi].cost;
       }
       return update();
@@ -1285,6 +1388,12 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     }
     else if (t.id === "projFollow") { S.projContribution = null; update(); }
     else if (t.dataset.preset != null) { const p = GOAL_PRESETS[+t.dataset.preset]; S.goals.push({ name: p.name, cost: p.cost, years: p.years, assigned: 0 }); renderGoals(); update(); }
+    else if (t.id === "addChildGoal") {
+      const cost = childCost(S.child.tier).total, gi = S.goals.findIndex((g) => g.name === CHILD_GOAL_NAME);
+      if (gi >= 0) { S.goals[gi].cost = cost; S.goals[gi].years = S.child.years; }
+      else S.goals.push({ name: CHILD_GOAL_NAME, cost, years: S.child.years, assigned: 0 });
+      renderGoals(); update();
+    }
     else if (t.id === "addGoal") { S.goals.push({ name: "新目標", cost: 500000, years: 5, assigned: 0 }); renderGoals(); update(); }
     else if (t.dataset.level != null) { const lv = +t.dataset.level; S.pick = lv === compute().rec ? null : lv; update(); }
     else if (t.dataset.step || t.dataset.go) { go(+(t.dataset.step || t.dataset.go)); }
