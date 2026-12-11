@@ -18,7 +18,6 @@ export const stateArb = fc.record({
   food: money(100_000), fixed: money(200_000), medical: money(50_000),
   flexible: money(200_000), debtPay: money(300_000),
   annualReturn: fc.double({ min: 0, max: 15, noNaN: true }),   // 欄位 0–15
-  goalGrowth: fc.double({ min: 0, max: 10, noNaN: true }),     // 欄位 0–10
   goals: fc.array(goalArb, { maxLength: 6 }),
   a_cash: money(), a_stock: money(), a_bond: money(), a_gold: money(),
   a_reit: money(), a_re: money(50_000_000), a_other: money(),
@@ -45,7 +44,8 @@ export const stateArb = fc.record({
     county: fc.constantFrom("", "臺北市", "新北市", "臺中市", "高雄市", "澎湖縣"),   // 空字串＝不指定縣市
     ping: fc.double({ min: 1, max: 300, noNaN: true })
   }),
-  child: fc.record({ tier: fc.integer({ min: 0, max: 2 }), years: fc.integer({ min: 0, max: 20 }) })
+  child: fc.record({ tier: fc.integer({ min: 0, max: 2 }), years: fc.integer({ min: 0, max: 20 }) }),
+  gender: fc.constantFrom("m", "f", "x")
 }).map((s) => Object.assign(app.clone(app.DEFAULTS), s));
 
 /** 相對誤差比較（金額量級大，用相對＋絕對容差） */

@@ -446,7 +446,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
           <div class="group-title">試算假設 <span class="badge assume">教學假設，不是預測</span></div>
           <div class="fields">
             <div class="field"><label for="annualReturn"><span class="term" data-term="annualReturn" tabindex="0" role="button" aria-haspopup="dialog">有效年報酬假設</span>（%）</label><input type="number" id="annualReturn" min="0" max="15" step="0.5"></div>
-            <div class="field"><label for="goalGrowth"><span class="term" data-term="goalGrowth" tabindex="0" role="button" aria-haspopup="dialog">目標成本年成長率</span>（%）</label><input type="number" id="goalGrowth" min="0" max="10" step="0.5"></div>
+            <div class="field"><label for="inflation1">通膨率，<span class="term" data-term="goalGrowth" tabindex="0" role="button" aria-haspopup="dialog">目標成本</span>跟著漲（%）</label><input type="number" id="inflation1" min="0" max="6" step="0.25"></div>
           </div>
           <p class="note"><span class="term" data-term="monthlySave" tabindex="0" role="button" aria-haspopup="dialog">每月應存</span>＝把今日成本按成長率換成到期金額，扣掉<span class="term" data-term="assigned" tabindex="0" role="button" aria-haspopup="dialog">已指派資金</span>的未來值，再以每月報酬反推月存金額（月底投入）。</p>
         </div>
@@ -656,7 +656,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
       <div class="proj-controls">
         <div class="field"><label for="projContrib">每月投入 <output id="projContribOut"></output> <button type="button" class="icon-btn" id="projFollow" style="padding:1px 7px;font-size:.74rem">跟隨自由現金流</button></label><input type="range" id="projContrib" min="0" max="100000" step="500"></div>
         <div class="field"><label for="projReturn">年報酬 <output id="projReturnOut"></output>（與步驟 1 同步）</label><input type="range" id="projReturn" min="0" max="15" step="0.5"></div>
-        <div class="field"><label for="inflation">通膨率 <output id="inflationOut"></output></label><input type="range" id="inflation" min="0" max="6" step="0.5"></div>
+        <div class="field"><label for="inflation">通膨率 <output id="inflationOut"></output> <button type="button" class="icon-btn" id="inflationAvg" style="padding:1px 7px;font-size:.74rem">回到近五年平均 2.25%</button></label><input type="range" id="inflation" min="0" max="6" step="0.25" list="inflationTicks"><datalist id="inflationTicks"><option value="2.25" label="近五年平均"></option></datalist></div>
       </div>
       <div class="chart-box tall" style="margin-top:12px"><canvas id="projChart" aria-label="未來資產累積折線圖"></canvas></div>
       <p class="note">起始金額＝金融資產扣掉已備妥的緊急預備金；預備金還不足時，前幾個月的自由現金流先補預備金、不計入投資；每月月底投入、逐月複利，目標到期當月扣掉到期金額。<span class="term" data-term="band" tabindex="0" role="button" aria-haspopup="dialog">帶狀區間</span>＝年報酬 ±2% 的高低情境。<span class="term" data-term="nominalReal" tabindex="0" role="button" aria-haspopup="dialog">實質</span>＝名目 ÷ (1＋通膨)^年。</p>
@@ -716,7 +716,30 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
   const ACCEPT_LOSS = [5, 10, 15, 25, 35]; // 問卷 W3 選項對應可接受最大年虧損 %
   const EF_FILL_MONTHS = 12;   // 教學假設：預備金缺口以 12 個月補足（6.3）
   const PROJ_BAND = 2;         // 教學假設：資產累積高低情境＝年報酬 ±2%（6.4）
-  const PROJ_DEFAULTS = { inflation: 2, minYears: 10 };            // 教學假設：通膨 2%；沒有目標時預測 10 年
+  // 官方統計近五年平均（計畫書 v0.4 §8.3，查核基準日 2026-12-10）：m＝男、f＝女、x＝不想透露（用男女平均或全體）
+  const LIFE_STATS = {
+    asOf: "2026-12-10",
+    marryAge: { m: 32.64, f: 30.70, x: 31.67 },          // 平均初婚年齡，內政部 109–113 年
+    firstChildMother: 31.25,                             // 生母生第一胎平均年齡，內政部 108–112 年
+    pensionAge: { m: 61.54, f: 61.21, x: 61.36 },        // 勞保老年年金平均請領年齡，勞保局 110–114 年
+    pensionLegalAge: 65,                                 // 勞保老年年金法定請領年齡（115 年起）
+    lifeExp: { m: 77.32, f: 84.06, x: 80.59 },           // 平均壽命，內政部簡易生命表 110–114 年
+    cpi5: 2.25                                           // CPI 年增率，主計總處 2021–2025 年平均（%）
+  };
+  const GENDERS = ["m", "f", "x"];
+  /** 依性別的遊戲預設年齡（§8.3）：迎接第一個孩子＝max(31, 結婚年齡) */
+  function lifeDefaults(gender) {
+    const g = GENDERS.includes(gender) ? gender : "x";
+    const marry = Math.round(LIFE_STATS.marryAge[g]);
+    return { marry, child: Math.max(Math.round(LIFE_STATS.firstChildMother), marry), retire: Math.round(LIFE_STATS.pensionAge[g]), lifeExp: LIFE_STATS.lifeExp[g] };
+  }
+  const PROJ_DEFAULTS = { inflation: LIFE_STATS.cpi5, minYears: 10 };   // 通膨預設＝近五年 CPI 平均；目標成本成長率也用這個值（§8.1）；沒有目標時預測 10 年
+  // 人生旅程模式（§8.2、8.4–8.6）：遊戲專用狀態，compute() 不讀
+  const JOURNEY_DEFAULTS = { marry: null, child: null, childAge: null, childNow: null, house: null, houseAge: null, retireAge: null,
+    seed: 0, eventCount: 2, events: [], prev: null, step: 0 };
+  const JOURNEY_LAST_STEP = 10;                                     // 卡片 0–10
+  const GOAL_SRCS = ["marry", "child", "house", "retire"];          // 遊戲建立的目標記錄是哪一關建的（§8.6）
+  const EVENT_IDS = ["E1", "E2", "E3", "E4", "E5", "E6"];
   // 利率 2.31%：央行五大銀行新承做購屋貸款利率 115 年 10 月 2.312%（查核日 2026-12-11）
   const HOUSING_DEFAULTS = { price: 12000000, downPct: 20, rate: 2.31, years: 30, county: "", ping: 30 };
   // 目標類型（kind）：程式一律用 kind 辨認目標，使用者改名稱不影響連動（審查 L-4；人生旅程模式會依關卡新增／移除目標）
@@ -755,7 +778,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
   const DEFAULTS = {
     income: 58000, otherIncome: 4000,
     food: 10000, fixed: 16000, medical: 2500, flexible: 8000, debtPay: 5000,
-    annualReturn: 4, goalGrowth: 2,
+    annualReturn: 4,   // 目標成本成長率不再是獨立欄位，跟著通膨（inflation）走（§8.1，2026-12-10 決策）
     goals: [
       { name: "購屋頭期款", cost: 2400000, years: 8, assigned: 300000, kind: "house" },
       { name: "子女教育金", cost: 1000000, years: 20, assigned: 0, kind: "edu" },
@@ -770,7 +793,9 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
     age: 30, inflation: PROJ_DEFAULTS.inflation, projContribution: null,   // null＝每月投入跟隨自由現金流
     housing: { price: HOUSING_DEFAULTS.price, downPct: HOUSING_DEFAULTS.downPct, rate: HOUSING_DEFAULTS.rate, years: HOUSING_DEFAULTS.years,
       county: HOUSING_DEFAULTS.county, ping: HOUSING_DEFAULTS.ping },
-    child: { tier: 1, years: 3 }   // 學齡前育兒估算：花費程度（CHILD_TIERS 索引）、預計幾年後有小孩
+    child: { tier: 1, years: 3 },   // 學齡前育兒估算：花費程度（CHILD_TIERS 索引）、預計幾年後有小孩
+    gender: "x",                    // 只用來挑遊戲預設年齡，不進入任何金額計算（§8.1）
+    journey: JSON.parse(JSON.stringify(JOURNEY_DEFAULTS))
   };
   const STORE_KEY = "aal-mvp-v2"; // v2：鎖定 25–40 歲上班族後的新預設
   const clone = (o) => JSON.parse(JSON.stringify(o));
@@ -779,7 +804,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
   const MONEY = [0, 1e12];
   const RANGES = {
     income: MONEY, otherIncome: MONEY, food: MONEY, fixed: MONEY, medical: MONEY, flexible: MONEY, debtPay: MONEY,
-    annualReturn: [0, 15], goalGrowth: [0, 10],
+    annualReturn: [0, 15],
     a_cash: MONEY, a_stock: MONEY, a_bond: MONEY, a_gold: MONEY, a_reit: MONEY, a_re: MONEY, a_other: MONEY,
     l_mortgage: MONEY, l_student: MONEY, l_credit: MONEY, l_card: MONEY, l_other: MONEY,
     efMonths: [3, 12], efBuffer: MONEY, age: [18, 70], inflation: [0, 6]
@@ -806,6 +831,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
         const o = { name: typeof g.name === "string" ? g.name : typeof g.name === "number" ? String(g.name) : "" };
         Object.keys(GOAL_RANGES).forEach((k) => { o[k] = clampNum(g[k], GOAL_RANGES[k], 0); });
         o.kind = GOAL_KINDS.includes(g.kind) ? g.kind : kindFromName(o.name);   // 舊存檔或不合法的 kind：依名稱推斷一次
+        if (GOAL_SRCS.includes(g.src)) o.src = g.src;                            // 只接受四個關卡代號，其他值刪掉（§8.6）
         return o;
       });
     }
@@ -821,6 +847,35 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
     out.housing.county = typeof h.county === "string" && countyOf(h.county) ? h.county : "";   // 不在清單中的縣市一律視為自訂
     const c = isObj(r.child) ? r.child : {};
     out.child = { tier: Math.round(clampNum(c.tier, [0, CHILD_TIERS.length - 1], DEFAULTS.child.tier)), years: Math.round(clampNum(c.years, CHILD_YEARS_RANGE, DEFAULTS.child.years)) };
+    out.gender = GENDERS.includes(r.gender) ? r.gender : DEFAULTS.gender;
+    out.journey = normalizeJourney(r.journey);
+    return out;
+  }
+
+  // 人生旅程狀態驗證（§8.2、8.4、8.5、8.6）：不合法的值改回預設
+  function normalizeJourney(raw) {
+    const j = isObj(raw) ? raw : {};
+    const out = JSON.parse(JSON.stringify(JOURNEY_DEFAULTS));
+    const pick = (v, list) => (list.includes(v) ? v : null);
+    const intOrNull = (v, range) => { const n = clampNum(v, range, null); return n == null ? null : Math.round(n); };
+    out.marry = pick(j.marry, ["yes", "no", "done"]);
+    out.child = pick(j.child, ["yes", "no", "done"]);
+    out.house = pick(j.house, ["buy", "rent", "own"]);
+    out.childAge = intOrNull(j.childAge, [18, 70]);
+    out.houseAge = intOrNull(j.houseAge, [18, 70]);
+    out.retireAge = intOrNull(j.retireAge, [19, 70]);
+    out.childNow = out.child === "done" ? intOrNull(j.childNow, [0, 30]) : null;   // 只有「已經有孩子」才可以有值（§8.4）
+    const seed = typeof j.seed === "number" && isFinite(j.seed) ? Math.floor(Math.abs(j.seed)) % 4294967296 : 0;
+    out.seed = seed;
+    const ec = typeof j.eventCount === "number" && Number.isInteger(j.eventCount) && j.eventCount >= 1 && j.eventCount <= 3 ? j.eventCount : 2;
+    out.eventCount = ec;
+    out.events = Array.isArray(j.events) ? j.events.filter((e) => isObj(e) && EVENT_IDS.includes(e.id)).slice(0, 3).map((e) => ({
+      id: e.id, age: intOrNull(e.age, [18, 100]), choice: typeof e.choice === "string" ? e.choice.slice(0, 20) : null,
+      ok: typeof e.ok === "boolean" ? e.ok : null, applied: e.applied === true
+    })) : [];
+    // 上一局（§8.6）：只存主欄位，不含 journey，避免一層層巢狀
+    if (isObj(j.prev)) { const p = normalize(Object.assign({}, j.prev, { journey: null })); delete p.journey; out.prev = p; }
+    out.step = j.step === "skipped" ? "skipped" : Math.round(clampNum(j.step, [0, JOURNEY_LAST_STEP], 0));
     return out;
   }
 
@@ -883,7 +938,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
     const rm = monthlyRate(s.annualReturn);
     const goals = s.goals.map((g) => {
       const T = Math.max(0, g.years), n = Math.round(T * 12);
-      const GT = g.cost * Math.pow(1 + s.goalGrowth / 100, T);
+      const GT = g.cost * Math.pow(1 + s.inflation / 100, T);   // πg＝通膨（§8.1：目標成本成長率跟著通膨）
       const fvP = g.assigned * Math.pow(1 + rm, n);
       let c;
       if (n === 0) c = Math.max(0, GT - g.assigned);
@@ -1132,7 +1187,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
           const row = document.querySelector(`.goal[data-i="${ds.$i}"]`); if (row) { row.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "center" }); const inp = $("g_cost_" + ds.$i); if (inp) inp.focus({ preventScroll: true }); } },
         plugins: { legend: { display: false }, tooltip: { callbacks: {
           title: () => "", label: (c) => { const r = c.raw; return " " + S.age + " 歲 → " + r.x + " 歲：" + c.dataset.label + " " + fmtW(r.y); },
-          afterLabel: (c) => { const g = S.goals[c.dataset.$i]; return g ? " G_T＝" + fmtW(g.cost) + "×(1＋" + S.goalGrowth + "%)^" + g.years : ""; } } } } }
+          afterLabel: (c) => { const g = S.goals[c.dataset.$i]; return g ? " G_T＝" + fmtW(g.cost) + "×(1＋" + S.inflation + "%)^" + g.years : ""; } } } } }
     });
     charts.asset = new Chart($("assetChart"), {
       type: "doughnut", data: { labels: [], datasets: [{ data: [], backgroundColor: [], borderColor: css("--surface"), borderWidth: 2 }] },
@@ -1191,7 +1246,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
   }
 
   /* ---------- 介面產生 ---------- */
-  const FIELD_IDS = ["income", "otherIncome", "food", "fixed", "medical", "flexible", "debtPay", "annualReturn", "goalGrowth",
+  const FIELD_IDS = ["income", "otherIncome", "food", "fixed", "medical", "flexible", "debtPay", "annualReturn",
     "a_cash", "a_stock", "a_bond", "a_gold", "a_reit", "a_re", "a_other", "l_mortgage", "l_student", "l_credit", "l_card", "l_other", "efBuffer",
     "age", "inflation"];
   const HOUSE_IDS = { price: "h_price", downPct: "h_downPct", rate: "h_rate", years: "h_years", ping: "h_ping" };
@@ -1218,6 +1273,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
     if (FIELD_IDS.includes(t.id)) t.value = S[t.id];
     else if (t.dataset.house) t.value = S.housing[t.dataset.house];
     else if (t.id === "c_years") t.value = S.child.years;
+    else if (t.id === "inflation1") t.value = S.inflation;
     else if (t.dataset.k && t.dataset.k !== "name") { const row = t.closest(".goal"); const g = row && S.goals[+row.dataset.i]; if (g) t.value = g[t.dataset.k]; }
   }
 
@@ -1408,7 +1464,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
     riskProfile: { t: "風險屬性", d: "取風險承受能力、承受意願和你能接受的最大虧損三者中最保守的那一個，分成保守到積極五種。", w: null },
     essential: { t: "必要生活費", d: "只算伙食、固定成本、醫藥雜支三項，是計算預備金要準備幾個月的基礎（說法查證中）。", w: null },
     annualReturn: { t: "有效年報酬假設", d: "假設存下來的錢每年平均能長多少 %，只是用來試算的假設，不是保證或預測。", w: "time-value-of-money" },
-    goalGrowth: { t: "目標成本年成長率", d: "目標的價格每年會漲多少 %。今天 100 萬的目標，幾年後可能要更多錢才辦得到。", w: "time-value-of-money" },
+    goalGrowth: { t: "目標成本跟著通膨漲", d: "目標的價格每年會漲多少 %。本工具假設跟通膨一樣，預設是主計總處近五年 CPI 平均 2.25%。房價、學費的實際漲幅可能更高。", w: "time-value-of-money" },
     monthlySave: { t: "每月應存", d: "為了準時達成目標，扣掉已存好的部分後，從現在起每個月要存多少錢。", w: "goal-funding-gap" },
     assigned: { t: "已指派資金", d: "你已經存好、先劃給這個目標的錢。這筆錢就不再算進預備金或可投資的錢。", w: "goal-funding-gap" },
     dti: { t: "房貸負擔率", d: "每月房貸占每月總收入的比例。比例越高，生活和存錢的空間就越小。", w: "debt-amortization" },
@@ -1760,7 +1816,9 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
     $("projFollow").hidden = S.projContribution == null;
     $("projReturn").value = S.annualReturn; $("projReturnOut").textContent = S.annualReturn + "%";
     if (document.activeElement !== $("annualReturn")) $("annualReturn").value = S.annualReturn;
-    $("inflation").value = S.inflation; $("inflationOut").textContent = S.inflation + "%";
+    $("inflation").value = S.inflation; $("inflationOut").textContent = S.inflation + "%" + (S.inflation === LIFE_STATS.cpi5 ? "（近五年平均）" : "");
+    $("inflationAvg").hidden = S.inflation === LIFE_STATS.cpi5;
+    if (document.activeElement !== $("inflation1")) $("inflation1").value = S.inflation;
     const xy = (pts, k) => pts.map((p) => ({ x: p.x, y: p[k], short: p.short }));
     charts.proj.options.scales.x.max = P.years;
     charts.proj.data.datasets = [
@@ -1829,6 +1887,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
       }
       return update();
     }
+    if (t.id === "inflation1") { const v = readNum(t, RANGES.inflation); if (v == null) return; S.inflation = v; return update(); }
     if (t.id === "projContrib") { S.projContribution = num(t.value); return update(); }
     if (t.id === "projReturn") { S.annualReturn = num(t.value); return update(); }
     const row = t.closest(".goal");
@@ -1849,6 +1908,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
       if (j >= 0 && j < S.goals.length) { [S.goals[i], S.goals[j]] = [S.goals[j], S.goals[i]]; renderGoals(); update(); }
     }
     else if (t.id === "projFollow") { S.projContribution = null; update(); }
+    else if (t.id === "inflationAvg") { S.inflation = LIFE_STATS.cpi5; update(); }
     else if (t.dataset.preset != null) { const p = GOAL_PRESETS[+t.dataset.preset]; S.goals.push({ name: p.name, cost: p.cost, years: p.years, assigned: 0, kind: p.kind }); renderGoals(); enterLastGoal(); update(); }
     else if (t.id === "addChildGoal") {
       const cost = childCost(S.child.tier).total, gi = goalIndexOf(S.goals, "child");
