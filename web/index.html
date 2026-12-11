@@ -207,7 +207,7 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
 /* 動態展示首頁：固定深色，不跟系統深淺色切換 */
 .intro { --i-bg: #070B0D; --i-ink: #E8F0EE; --i-muted: #8FA3A6; --i-line: #22313A; --i-accent: #5BE3B0;
   --i-stock: #6E9CD0; --i-bond: #7DBA88; --i-gold: #E0BC4E; --i-reit: #D98B68; --i-cash: #A0B3B6; --i-warn: #E68B63;
-  background: var(--i-bg); color: var(--i-ink); position: relative; color-scheme: dark; }
+  background: var(--i-bg); color: var(--i-ink); position: relative; color-scheme: dark; overflow: clip; }   /* clip：3D 星空（sticky、負下邊界）不溢出到下方區塊，且不影響 sticky */
 .intro-scene { position: relative; height: 170vh; }
 .intro-scene.hero { height: 200vh; }
 .intro-scene.end { height: 100vh; }
@@ -300,13 +300,64 @@ nav.steps::after { width: calc(var(--prog, .25) * 100%); background: var(--accen
 nav.steps button.done:not([aria-selected="true"]) { color: var(--ink); }
 nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft); color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* 人生旅程 */
+#journey { padding-bottom: 8px; }
+.j-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
+.j-head h1 { font-size: 1.45rem; margin: 0 0 4px; }
+.j-road { list-style: none; margin: 0 0 10px; padding: 34px 4px 6px; display: flex; overflow-x: auto; scrollbar-width: thin; }
+.j-road li { flex: 1 0 86px; position: relative; text-align: center; padding-top: 56px; min-width: 86px; }
+.j-road li::before { content: ""; position: absolute; left: 0; right: 0; top: 40px; height: 4px; background: var(--line); }
+.j-road li.done::before, .j-road li.cur::before { background: var(--accent); }
+.j-road li:first-child::before { left: 50%; } .j-road li:last-child::before { right: 50%; }
+.j-road .j-st { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); width: 40px; height: 40px; border-radius: 50%; background: var(--surface); border: 2px solid var(--line); display: grid; place-items: center; }
+.j-road .j-st img { width: 30px; height: 30px; object-fit: contain; }
+.j-road li.done .j-st { border-color: var(--accent); }
+.j-road li.cur .j-st { border-color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.j-road li.past .j-st { filter: grayscale(1); opacity: .7; }
+.j-road li.skip .j-st { opacity: .45; }
+.j-road button.j-name { font: inherit; font-size: .78rem; background: none; border: 0; color: var(--ink); cursor: pointer; padding: 4px 2px; min-height: 44px; }
+.j-road button.j-name:disabled { color: var(--muted); cursor: default; }
+.j-road .j-age { display: block; font-family: var(--font-num); font-size: .72rem; color: var(--muted); }
+.j-road .j-flag { display: block; font-size: .7rem; color: var(--muted); }
+.j-walker { position: absolute; top: -30px; left: 50%; width: 34px; height: 52px; transform: translateX(-50%); pointer-events: none; }
+.j-walker img { width: 100%; height: 100%; object-fit: contain; }
+.j-live { display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: .86rem; color: var(--muted); margin: 0 0 10px; min-height: 1.4em; }
+.j-live strong { color: var(--ink); font-family: var(--font-num); }
+.j-card { display: grid; grid-template-columns: 180px minmax(0, 1fr); gap: 18px; align-items: start; }
+.j-card .j-art { text-align: center; }
+.j-card .j-art img { width: 100%; max-width: 170px; height: auto; }
+.j-card h2 { margin: 0 0 6px; font-size: 1.2rem; }
+.j-q { margin: 14px 0 0; }
+.j-q > .j-ql { font-weight: 500; margin-bottom: 6px; display: block; }
+.j-opts { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.j-opts button { font: inherit; font-size: .88rem; min-height: 44px; padding: 8px 14px; border-radius: 22px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.j-opts button[aria-pressed="true"] { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+.j-opts input[type="number"] { width: 140px; min-height: 44px; }
+.j-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+.j-row label { font-size: .84rem; color: var(--muted); display: block; margin-bottom: 4px; }
+.j-row input, .j-row select { min-height: 44px; }
+.j-range { display: flex; align-items: center; gap: 12px; } .j-range input { flex: 1; min-height: 44px; } .j-range output { font-family: var(--font-num); min-width: 72px; }
+.j-nav { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; align-items: center; }
+.j-nav .btn { min-height: 44px; }
+.j-note { font-size: .82rem; color: var(--muted); margin-top: 8px; }
+.j-sum { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin: 12px 0; }
+.j-sum > div { background: var(--bg); border-radius: 10px; padding: 10px; min-width: 0; }
+.j-sum .v { font-family: var(--font-num); font-weight: 700; font-size: 1.1rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.j-goals { list-style: none; padding: 0; margin: 8px 0; } .j-goals li { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 4px 10px; padding: 7px 0; border-bottom: 1px solid var(--line); font-size: .88rem; }
+.j-alloc { display: flex; height: 22px; border-radius: 6px; overflow: hidden; margin: 8px 0 4px; }
+.j-legend { display: flex; flex-wrap: wrap; gap: 6px 14px; font-size: .8rem; color: var(--muted); }
+@media (max-width: 640px) {
+  .j-card { grid-template-columns: 1fr; } .j-card .j-art img { max-width: 110px; }
+  .j-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .j-head { flex-direction: column; }
+}
 </style>
 </head>
 <body>
 
 <!-- ===== 動態展示首頁（固定深色；數字為預設範例，由下方計算程式即時算出） ===== -->
 <section class="intro" id="intro" aria-label="資產配置實驗室介紹">
-  <a class="intro-skip" id="introSkip" href="#tool">略過介紹，直接試算 ↓</a>
+  <a class="intro-skip" id="introSkip" href="#journey">略過介紹 ↓</a>
   <div class="intro-gl" aria-hidden="true"><canvas id="gl3d"></canvas></div>
 
   <div class="intro-scene hero" id="sc0">
@@ -318,7 +369,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
         <p class="intro-lead">先看清楚生活，再決定錢放哪裡。<br>給 25–40 歲、想同時準備買房、育兒與退休的上班族。</p>
         <div class="intro-actions">
           <button class="btn" type="button" data-intro-go="sc1">往下看看</button>
-          <button class="btn ghost" type="button" data-intro-go="tool">直接開始試算</button>
+          <button class="btn ghost" type="button" data-intro-go="journey">開始人生旅程</button>
         </div>
       </div>
       <div class="scroll-hint" aria-hidden="true">往下捲動 ↓</div>
@@ -380,20 +431,31 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
       <div class="intro-copy">
         <div class="intro-kicker">開始</div>
         <h2>換成你自己的數字</h2>
-        <p class="intro-lead">以上都是範例。接下來四步：人生目標 → 現金流 → 資產負債 → 風險與配置，大約 5 分鐘。</p>
-        <div class="intro-actions"><button class="btn" type="button" data-intro-go="tool">開始試算</button></div>
+        <p class="intro-lead">以上都是範例。接下來沿著人生道路走一趟：收入、開銷、預備金、結婚、孩子、買房、退休，最後看配置建議。不想玩也可以直接填表。</p>
+        <div class="intro-actions"><button class="btn" type="button" data-intro-go="journey">開始人生旅程</button><button class="btn ghost" type="button" data-intro-go="tool">直接填表</button></div>
       </div>
     </div>
   </div>
 </section>
 
+<!-- ===== 人生旅程模式（計畫書 v0.4 §8；第一個里程碑：卡片 0–6、9、10） ===== -->
+<div class="wrap" id="journey" aria-labelledby="jTitle">
+  <header class="j-head">
+    <div><h1 id="jTitle">人生旅程</h1><p class="muted small">沿著道路回答幾個問題，答案會直接寫進下方的試算；之後可以到「細節調整」修改。</p></div>
+    <button class="btn ghost" type="button" id="jSkip">直接填表</button>
+  </header>
+  <ol class="j-road" id="jRoad" aria-label="旅程關卡"></ol>
+  <div class="j-live" id="jLive" aria-live="polite"></div>
+  <section class="j-card panel" id="jCard" aria-live="polite"></section>
+</div>
+
 <div class="wrap" id="tool">
   <header class="top">
     <div class="brand">
-      <h1>資產配置實驗室</h1>
+      <h1>資產配置實驗室<span class="muted small" style="font-weight:400;margin-left:8px">細節調整</span></h1>
       <p>給 25–40 歲的台灣上班族：同時準備買房、育兒與退休，先看現金流和預備金夠不夠，再決定股票、債券、黃金、REITs 與現金的比例。<span class="example-chip">預設為範例數字，請換成你的</span></p>
     </div>
-    <button class="btn ghost" id="resetBtn" type="button">恢復範例數字</button>
+    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="jOpen" type="button" hidden>玩人生旅程</button><button class="btn ghost" id="resetBtn" type="button">恢復範例數字</button></div>
   </header>
 
   <section class="summary" aria-label="即時摘要">
@@ -874,7 +936,8 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
       ok: typeof e.ok === "boolean" ? e.ok : null, applied: e.applied === true
     })) : [];
     // 上一局（§8.6）：只存主欄位，不含 journey，避免一層層巢狀
-    if (isObj(j.prev)) { const p = normalize(Object.assign({}, j.prev, { journey: null })); delete p.journey; out.prev = p; }
+    // 上一局：保留當時的旅程選擇（回到上一局要用），但其中的 prev 一律清空，不會一層層巢狀
+    if (isObj(j.prev)) { const pj = isObj(j.prev.journey) ? Object.assign({}, j.prev.journey, { prev: null }) : null; out.prev = normalize(Object.assign({}, j.prev, { journey: pj })); }
     out.step = j.step === "skipped" ? "skipped" : Math.round(clampNum(j.step, [0, JOURNEY_LAST_STEP], 0));
     return out;
   }
@@ -1839,6 +1902,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
     stateFlips({ fcf: R.FCF >= 0, ef: R.efGap <= 0, goal: R.goals.length ? feasible : undefined,
       house: H.loan > 0 && H.ratio != null ? H.ratio < AFFORD_LINES[1] : undefined, stress: !(myLoss < accept) });
     save();
+    if ($("jCard") && $("jCard").innerHTML) renderJourneyLive(R);
   }
 
   /* ---------- 事件 ---------- */
@@ -1859,7 +1923,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
   });
   document.addEventListener("input", (e) => {
     const t = e.target;
-    if (FIELD_IDS.includes(t.id)) { const v = readNum(t, RANGES[t.id]); if (v == null) return; S[t.id] = v; return update(); }
+    if (FIELD_IDS.includes(t.id)) { const v = readNum(t, RANGES[t.id]); if (v == null) return; if (t.id === "age" && Math.round(v) !== S.age) { jShiftGoals(Math.round(v) - S.age); renderGoals(); } S[t.id] = v; return update(); }
     if (t.id === "efMonths") { S.efMonths = num(t.value); return update(); }
     if (t.id === "efIncludeDebt") { S.efIncludeDebt = t.checked; return update(); }
     if (t.dataset.shock) { S.shocks[t.dataset.shock] = num(t.value); return update(); }
@@ -1902,7 +1966,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
   document.addEventListener("change", (e) => { if (e.target.id === "efIncludeDebt") { S.efIncludeDebt = e.target.checked; update(); } });
   document.addEventListener("click", (e) => {
     const t = e.target.closest("button"); if (!t) return;
-    if (t.dataset.del != null) { S.goals.splice(+t.dataset.del, 1); renderGoals(); update(); }
+    if (t.dataset.del != null) { const gone = S.goals.splice(+t.dataset.del, 1)[0]; jOnGoalDeleted(gone); renderGoals(); update(); }
     else if (t.dataset.up != null || t.dataset.down != null) {
       const i = +(t.dataset.up != null ? t.dataset.up : t.dataset.down), j = t.dataset.up != null ? i - 1 : i + 1;
       if (j >= 0 && j < S.goals.length) { [S.goals[i], S.goals[j]] = [S.goals[j], S.goals[i]]; renderGoals(); update(); }
@@ -2121,8 +2185,8 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
   let introTick = false;
   function renderIntro() {
     introTick = false;
-    const tool = $("tool").getBoundingClientRect();
-    $("introSkip").hidden = tool.top < window.innerHeight * .6;
+    const intro = $("intro").getBoundingClientRect();   // 介紹之後接人生旅程（或被略過時接表單）：介紹捲完就隱藏
+    $("introSkip").hidden = intro.bottom < window.innerHeight * .4;
     if (reduce || !animOK()) return;
     const p0 = sceneP($("sc0"));
     orbM = clamp01((p0 - .08) / .6);
@@ -2173,6 +2237,348 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
     renderIntro(); orbWake();
   }
 
+  /* ---------- 人生旅程模式（計畫書 v0.4 §8；第一個里程碑：卡片 0–6、9、10） ---------- */
+  // 卡片 7（市場風暴）、8（隨機事件）下一個里程碑再做；風險問卷先沿用範例答案。
+  const J_CHAR = { m: "william", f: "vivian", x: "alex" };
+  const J_CARDS = [
+    { k: 0, t: "出發", icon: "01-signpost", art: "01-first-job" },
+    { k: 1, t: "整理行囊", icon: "02-briefcase-cash", art: "02-savings" },
+    { k: 2, t: "每月開銷", icon: "03-calculator-receipt", art: "03-budget" },
+    { k: 3, t: "雨天基金", icon: "04-piggy-umbrella", art: "04-emergency-fund" },
+    { k: 4, t: "結婚", icon: "05-ring", art: "05-marriage" },
+    { k: 5, t: "第一個孩子", icon: "06-stroller", art: "06-baby" },
+    { k: 6, t: "買房或租屋", icon: "07-house-key", art: "07-home" },
+    { k: 9, t: "退休", icon: "09-rocking-chair", art: "09-retirement" },
+    { k: 10, t: "人生結算", icon: "10-finish-flag", art: "08-thumbs-up" }
+  ];
+  const J_MANAGED = ["wedding", "child", "edu", "house", "retire"];   // 由遊戲關卡管理的目標類型
+  const J_EDU_DEFAULT = 1000000, J_RETIRE_DEFAULT = 5000000;         // 沿用現有範例（§8.2 待決 3：教學假設）
+  const jIdx = (k) => J_CARDS.findIndex((c) => c.k === k);
+  const jCur = () => (S.journey.step === "skipped" ? 0 : S.journey.step);
+  const jChar = () => J_CHAR[S.gender] || J_CHAR.x;
+  const jImg = (dir, name) => "img/" + dir + "/" + name + ".webp";
+  let jDraft = { marryAge: null };                                   // 卡片內暫存（不存檔）
+
+  // 遊戲建立的目標以 src＋kind 辨認（§8.6）
+  function jGoal(src, kind) { return S.goals.findIndex((g) => g.src === src && g.kind === kind); }
+  function jUpsert(src, kind, name, cost, years) {
+    const i = jGoal(src, kind);
+    if (!(cost > 0)) { if (i >= 0) S.goals.splice(i, 1); return; }
+    const y = Math.max(0, Math.round(years));
+    if (i >= 0) Object.assign(S.goals[i], { cost: Math.round(cost), years: y });
+    else S.goals.push({ name, cost: Math.round(cost), years: y, assigned: 0, kind, src });
+  }
+  function jRemove(pred) { for (let i = S.goals.length - 1; i >= 0; i--) if (pred(S.goals[i])) S.goals.splice(i, 1); }
+  // 開始旅程時，移除範例或表單裡、由遊戲關卡管理類型但不是遊戲建立的目標，避免重複
+  function jBegin() { if (!S.goals.some((g) => g.src)) jRemove((g) => J_MANAGED.includes(g.kind) && !g.src); }
+  function jCommit() { renderGoals(); fillInputs(); update(); }
+
+  // 事件年齡（現在年齡＋目標年數）
+  const jAgeOf = (src, kind) => { const i = jGoal(src, kind); return i >= 0 ? S.age + S.goals[i].years : null; };
+
+  /* ---- 小元件 ---- */
+  const jBtn = (act, v, label, on, extra = "") => '<button type="button" data-jact="' + act + '" data-v="' + esc(String(v)) + '" aria-pressed="' + (on ? "true" : "false") + '"' + extra + '>' + label + '</button>';
+  const jNum = (field, val, opt = {}) => '<input type="number" inputmode="numeric" data-jnum="' + field + '" value="' + (val == null ? "" : val) + '"' +
+    (opt.min != null ? ' min="' + opt.min + '"' : "") + (opt.max != null ? ' max="' + opt.max + '"' : "") + ' step="' + (opt.step || 1) + '" aria-label="' + esc(opt.label || "") + '">';
+  const jQ = (label, body, note = "") => '<div class="j-q"><span class="j-ql">' + label + '</span><div class="j-opts">' + body + '</div>' + (note ? '<p class="j-note">' + note + '</p>' : "") + '</div>';
+  // 金額快速選項：值以「元」寫入；萬元顯示
+  const jMoneyQ = (label, field, cur, opts, unitW = false) => jQ(label,
+    opts.map((v) => jBtn("set", field + "=" + v, unitW ? (v / 10000) + " 萬" : v.toLocaleString("zh-TW"), cur === v)).join("") +
+    jNum(field + (unitW ? ":w" : ""), unitW ? cur / 10000 : cur, { min: 0, label: label + (unitW ? "（萬元）" : "（元）") }) + (unitW ? '<span class="muted small">萬元</span>' : '<span class="muted small">元</span>'));
+  const jAnsQ = (label, qid, list) => jQ(label, list.find((q) => q.id === qid).o.map((o, i) => jBtn("ans", qid + "=" + i, o, S.answers[qid] === i)).join(""));
+
+  /* ---- 卡片內容 ---- */
+  function jCardBody(k) {
+    const d = lifeDefaults(S.gender), J = S.journey, age = S.age;
+    if (k === 0) return '<h2>出發</h2><p class="muted">先認識一下你。性別只用來挑預設年齡（官方統計分男女公布），不會影響任何金額。</p>' +
+      jQ("性別", [["m", "男"], ["f", "女"], ["x", "不想透露"]].map(([v, l]) => jBtn("gender", v, l, S.gender === v)).join("")) +
+      jQ("現在幾歲", [25, 30, 35, 40].map((v) => jBtn("set", "age=" + v, v + " 歲", age === v)).join("") + jNum("age", age, { min: 18, max: 70, label: "現在幾歲" })) +
+      jMoneyQ("每月稅後薪資", "income", S.income, [35000, 45000, 58000, 75000]) +
+      jMoneyQ("每月其他收入（年終獎金攤到每月、副業）", "otherIncome", S.otherIncome, [0, 2000, 4000, 8000]) +
+      jAnsQ("收入穩定度", "c2", CAP_QS);
+    if (k === 1) return '<h2>整理行囊</h2><p class="muted">你現在有多少錢、欠多少錢？大概的數字就好。</p>' +
+      jMoneyQ("現金與存款", "a_cash", S.a_cash, [100000, 300000, 450000, 1000000], true) +
+      jMoneyQ("股票、ETF", "a_stock", S.a_stock, [0, 100000, 300000, 800000], true) +
+      '<div class="j-q"><span class="j-ql">負債（沒有就填 0）</span><div class="j-row">' +
+      [["l_mortgage", "房貸"], ["l_student", "學貸"], ["l_credit", "信貸"], ["l_card", "卡債"]].map(([f, l]) => '<div><label>' + l + '（萬元）</label>' + jNum(f + ":w", S[f] / 10000, { min: 0, step: 0.1, label: l + "（萬元）" }) + '</div>').join("") + '</div></div>' +
+      '<details class="j-q"><summary>其他資產（債券、黃金、REITs、不動產）</summary><div class="j-row" style="margin-top:8px">' +
+      [["a_bond", "債券"], ["a_gold", "黃金"], ["a_reit", "REITs"], ["a_re", "不動產"], ["a_other", "其他"]].map(([f, l]) => '<div><label>' + l + '（萬元）</label>' + jNum(f + ":w", S[f] / 10000, { min: 0, step: 0.1, label: l + "（萬元）" }) + '</div>').join("") + '</div></details>' +
+      jAnsQ("投資經驗", "w2", WILL_QS);
+    if (k === 2) return '<h2>每月開銷</h2><p class="muted">一個月大概花多少？貸款本息另外填，不算在支出裡。</p>' +
+      '<div class="j-q"><div class="j-row">' + [["food", "伙食"], ["fixed", "固定成本（房租、水電、交通、保險）"], ["medical", "醫藥雜支"], ["flexible", "彈性支出（娛樂、購物）"], ["debtPay", "每月貸款本息"]]
+        .map(([f, l]) => '<div><label>' + l + '（元）</label>' + jNum(f, S[f], { min: 0, step: 500, label: l }) + '</div>').join("") + '</div></div>' +
+      '<p class="j-note" id="jFcfNote"></p>';
+    if (k === 3) return '<h2>雨天基金</h2><p class="muted">萬一收入中斷，預備金要撐幾個月？（月數的口徑仍在查證中，可以自己決定）</p>' +
+      jQ("要撐幾個月", [3, 6, 9, 12].map((v) => jBtn("set", "efMonths=" + v, v + " 個月", S.efMonths === v)).join("")) +
+      jMoneyQ("一次性備用金（看病、修車）", "efBuffer", S.efBuffer, [0, 20000, 50000, 100000]) +
+      jQ("每月貸款本息也要算進預備金嗎", jBtn("efDebt", 1, "要", S.efIncludeDebt) + jBtn("efDebt", 0, "不用", !S.efIncludeDebt)) +
+      '<p class="j-note" id="jEfNote"></p>';
+    if (k === 4) {
+      const late = age >= d.marry;
+      const choice = J.marry;
+      let h = '<h2>結婚</h2>' + jQ(late ? "你已經結婚了嗎？" : "你打算結婚嗎？",
+        late ? jBtn("marry", "done", "已經結婚", choice === "done") + jBtn("marry", "yes", "還沒，但打算結婚", choice === "yes") + jBtn("marry", "no", "還沒，也不打算", choice === "no")
+             : jBtn("marry", "yes", "打算結婚", choice === "yes") + jBtn("marry", "no", "不打算", choice === "no") + jBtn("marry", "done", "已經結婚", choice === "done"));
+      if (choice === "yes") {
+        const mAge = jDraft.marryAge || jAgeOf("marry", "wedding") || Math.max(late ? age + 1 : d.marry, age + 1);
+        jDraft.marryAge = mAge;
+        const gi = jGoal("marry", "wedding"), cost = gi >= 0 ? S.goals[gi].cost : 0;
+        h += jQ("預計幾歲結婚", jNum("j_marryAge", mAge, { min: age + 1, max: 70, label: "預計幾歲結婚" }) + '<span class="muted small">歲</span>',
+          "預設是" + ({ m: "男性", f: "女性", x: "男女" }[S.gender] || "") + "近五年平均初婚年齡（內政部，" + LIFE_STATS.marryAge[S.gender in LIFE_STATS.marryAge ? S.gender : "x"] + " 歲）。") +
+          '<div class="j-q"><span class="j-ql">婚禮與成家花費</span><div class="j-range"><input type="range" min="0" max="3000000" step="50000" value="' + cost + '" data-jrange="weddingCost" aria-label="婚禮與成家花費"><output id="jWedOut">' + fmtW(cost) + '</output></div>' +
+          '<p class="j-note">每個人不一樣，依你的規劃拉動；停在 0 就不新增目標。超過 300 萬請到細節調整自己輸入。</p></div>';
+      } else if (choice === "done") h += '<p class="j-note">已經發生的事不新增目標；不計入伴侶收入。</p>';
+      return h;
+    }
+    if (k === 5) {
+      const marryAge = J.marry === "yes" ? (jAgeOf("marry", "wedding") || jDraft.marryAge) : null;
+      const dflt = Math.max(d.child, marryAge || 0);
+      const late = age >= dflt && J.marry !== "yes";
+      const ch = J.child;
+      let h = '<h2>第一個孩子</h2>' + jQ(late ? "你已經有孩子了嗎？" : "你打算生孩子嗎？",
+        late ? jBtn("child", "done", "已經有孩子", ch === "done") + jBtn("child", "yes", "還沒，但打算生", ch === "yes") + jBtn("child", "no", "還沒，也不打算", ch === "no")
+             : jBtn("child", "yes", "打算生", ch === "yes") + jBtn("child", "no", "不打算", ch === "no") + jBtn("child", "done", "已經有孩子", ch === "done"));
+      if (ch === "yes") {
+        const eduI = jGoal("child", "edu");
+        h += jQ("預計幾歲迎接孩子", jNum("j_childAge", J.childAge, { min: age + 1, max: 70, label: "預計幾歲迎接孩子" }) + '<span class="muted small">歲</span>',
+          "預設是生母生第一胎近五年平均年齡（內政部，" + LIFE_STATS.firstChildMother + " 歲），且不早於結婚年齡。") +
+          jQ("學齡前（0–5 歲）花費程度", CHILD_TIERS.map((t, i) => jBtn("tier", i, t.label.split("：")[0], S.child.tier === i, ' title="' + esc(t.label) + '"')).join(""),
+            "每月約 " + fmtW(CHILD_TIERS[S.child.tier].m02) + "（0–2 歲）、" + fmtW(CHILD_TIERS[S.child.tier].m35) + "（3–5 歲），合計 " + fmtW(childCost(S.child.tier).total) + "；依 PTT、Dcard 家長分享歸納，教學假設。") +
+          jMoneyQ("子女教育金（孩子 18 歲時要用）", "j_edu", eduI >= 0 ? S.goals[eduI].cost : J_EDU_DEFAULT, [500000, 1000000, 1500000, 2000000], true) +
+          jQ("家裡還有其他人有收入嗎", jBtn("c5", 1, "有，雙薪", S.answers.c5 === 1) + jBtn("c5", 0, "沒有，只有我", S.answers.c5 === 0));
+      } else if (ch === "done") {
+        const eduI = jGoal("child", "edu");
+        h += jQ("孩子現在幾歲", jNum("j_childNow", J.childNow == null ? "" : J.childNow, { min: 0, max: 30, label: "孩子現在幾歲" }) + '<span class="muted small">歲</span>',
+          "孩子的日常花費已經包含在每月開銷裡，不另外計算。") +
+          (J.childNow != null && J.childNow < 18 ? jMoneyQ("子女教育金（孩子 18 歲時要用）", "j_edu", eduI >= 0 ? S.goals[eduI].cost : J_EDU_DEFAULT, [500000, 1000000, 1500000, 2000000], true) : "") +
+          jQ("家裡還有其他人有收入嗎", jBtn("c5", 1, "有，雙薪", S.answers.c5 === 1) + jBtn("c5", 0, "沒有，只有我", S.answers.c5 === 0));
+      }
+      return h;
+    }
+    if (k === 6) {
+      const hs = J.house, H = S.housing;
+      let h = '<h2>買房或租屋</h2>' + jQ("你打算？", jBtn("house", "buy", "買房", hs === "buy") + jBtn("house", "rent", "租屋", hs === "rent") + jBtn("house", "own", "已經有房", hs === "own"));
+      if (hs === "buy") {
+        h += jQ("幾歲買", jNum("j_houseAge", J.houseAge, { min: age + 1, max: 70, label: "幾歲買房" }) + '<span class="muted small">歲</span>', "官方沒有首購年齡統計，請自己選。") +
+          '<div class="j-q"><span class="j-ql">想住哪裡、多大？</span><div class="j-row">' +
+          '<div><label>縣市</label><select data-jsel="county"><option value="">不指定（自己填總價）</option>' + COUNTY_DATA.map((c) => '<option value="' + c.name + '"' + (H.county === c.name ? " selected" : "") + '>' + c.name + '（每坪約 ' + c.unit + ' 萬）</option>').join("") + '</select></div>' +
+          '<div><label>坪數（含公設）</label>' + jNum("ping", H.ping, { min: 1, max: 300, label: "坪數" }) + '</div>' +
+          '<div><label>房屋總價（萬元）</label>' + jNum("price:w", H.price / 10000, { min: 0, step: 10, label: "房屋總價（萬元）" }) + '</div></div>' +
+          '<p class="j-note">縣市每坪均價：實價雷達 2026 Q2（依實價登錄整理，非官方）。</p></div>' +
+          jQ("頭期款比例", [10, 20, 30, 40].map((v) => jBtn("down", v, v + "%", H.downPct === v)).join("")) +
+          jQ("房貸利率", RATE_PLANS.map((p) => jBtn("rate", p.rate, p.label, Math.abs(H.rate - p.rate) < 1e-9)).join(""),
+            "新青安 1.775% 只適用前 3 年，第 4 年起逐年回升，另有年齡、所得、總價上限等條件。") +
+          jQ("貸款年期", [20, 30, 40].map((v) => jBtn("hyears", v, v + " 年", H.years === v)).join(""));
+      } else if (hs === "rent") h += '<p class="j-note">房租已包含在每月開銷的固定成本裡，不另外新增目標。</p>';
+      else if (hs === "own") h += '<p class="j-note">你在整理行囊填了房貸 ' + fmt(S.l_mortgage) + '、不動產 ' + fmt(S.a_re) + '，每月貸款本息 ' + fmt(S.debtPay) + '。' +
+        (S.l_mortgage === 0 && S.a_re === 0 ? "房貸和不動產都是 0，要不要回去補填？" : "對嗎？") + '</p>' + '<div class="j-opts">' + jBtn("goto", 1, "回整理行囊修改", false) + jBtn("goto", 2, "回每月開銷修改", false) + '</div>';
+      return h;
+    }
+    if (k === 9) {
+      const late = age >= d.retire;
+      const rAge = S.journey.retireAge || (late ? Math.min(70, age + 1) : d.retire);
+      const gi = jGoal("retire", "retire"), cost = gi >= 0 ? S.goals[gi].cost : J_RETIRE_DEFAULT;
+      const left = Math.max(0, Math.round(d.lifeExp - rAge));
+      return '<h2>退休</h2>' + jQ("預計幾歲退休", jNum("j_retireAge", rAge, { min: age + 1, max: 70, label: "預計幾歲退休" }) + '<span class="muted small">歲</span>',
+        "多數人約 " + d.retire + " 歲開始領勞保年金（勞保局近五年平均）；法定請領年齡 115 年起為 " + LIFE_STATS.pensionLegalAge + " 歲。依平均壽命，退休後大約還有 " + left + " 年（粗略估計，實際可能更久）。") +
+        jMoneyQ("勞保、勞退以外，要自己準備多少", "j_retire", cost, [3000000, 5000000, 8000000, 10000000], true) +
+        '<p class="j-note">勞保年金與勞退個人專戶不在本試算內，這裡只算你要另外準備的錢。</p>';
+    }
+    return jSettleHTML();
+  }
+
+  function jSettleHTML() {
+    const R = compute(), m = MODELS[R.level];
+    const goals = R.goals.map((g, i) => ({ g, f: R.funding.items[i] }));
+    const prev = S.journey.prev;
+    let h = '<h2>人生結算</h2><p class="muted">以下數字和「細節調整」步驟 4 相同。風險問卷這一版先用範例答案（市場風暴關卡製作中），可到細節調整步驟 3 修改。</p>' +
+      '<div class="j-sum">' +
+      '<div><div class="small muted">每月自由現金流</div><div class="v">' + fmt(R.FCF) + '</div></div>' +
+      '<div><div class="small muted">目標每月應存合計</div><div class="v">' + fmt(R.totalC) + '</div></div>' +
+      '<div><div class="small muted">緊急預備金缺口</div><div class="v">' + fmt(R.efGap) + '</div></div>' +
+      '<div><div class="small muted">建議配置</div><div class="v">' + esc(m.name) + '</div></div></div>';
+    if (prev) { const P = (() => { const keep = S; S = clone(prev); const r = compute(); S = keep; return r; })();
+      h += '<p class="j-note">上一局：目標 ' + prev.goals.length + ' 個、每月應存合計 ' + fmt(P.totalC) + '、自由現金流 ' + fmt(P.FCF) + '、建議 ' + esc(MODELS[P.level].name) + '。</p>'; }
+    h += '<h3 class="small" style="margin:14px 0 0">目標達成情況（依優先順序分配每月可存的錢）</h3><ul class="j-goals">' +
+      (goals.length ? goals.map(({ g, f }) => '<li><span>' + esc(g.name || "未命名") + '（' + (S.age + g.years) + ' 歲，約需 ' + fmtW(g.GT) + '）</span><span class="num">每月應存 ' + fmt(f.need) + '，分到 ' + fmt(f.give) +
+        (f.rate == null ? "，已足" : "，達成率 " + pct(f.rate)) + '</span></li>').join("") : '<li>沒有目標</li>') + '</ul>' +
+      '<h3 class="small" style="margin:14px 0 0">建議配置：' + esc(m.name) + '</h3><div class="j-alloc">' +
+      ASSETS.map((a) => '<span style="width:' + m.w[a.key] + '%;background:var(' + a.color + ')" title="' + a.name + ' ' + m.w[a.key] + '%"></span>').join("") + '</div>' +
+      '<div class="j-legend">' + ASSETS.map((a) => '<span><span class="swatch" style="background:var(' + a.color + ')"></span>' + a.name + ' ' + m.w[a.key] + '%</span>').join("") + '</div>';
+    return h;
+  }
+
+  /* ---- 道路、卡片、即時數字 ---- */
+  function jRoadHTML() {
+    const cur = jCur(), J = S.journey, ci = jIdx(cur);
+    return J_CARDS.map((c, i) => {
+      const state = { 4: J.marry, 5: J.child, 6: J.house }[c.k];
+      const past = state === "done" || state === "own", skip = state === "no" || state === "rent";
+      const ageTxt = c.k === 0 ? S.age + " 歲" : c.k === 4 && J.marry === "yes" ? (jAgeOf("marry", "wedding") || jDraft.marryAge || "") + " 歲"
+        : c.k === 5 && J.child === "yes" && J.childAge ? J.childAge + " 歲" : c.k === 6 && J.house === "buy" && J.houseAge ? J.houseAge + " 歲"
+        : c.k === 9 && J.retireAge ? J.retireAge + " 歲" : "";
+      const flag = past ? (c.k === 4 ? "已婚" : c.k === 5 ? "孩子 " + (J.childNow == null ? "" : J.childNow + " 歲") : "有自住房") : skip ? (c.k === 6 ? "租屋" : "不要") : "";
+      const cls = [i < ci ? "done" : "", i === ci ? "cur" : "", past ? "past" : "", skip ? "skip" : ""].filter(Boolean).join(" ");
+      return '<li class="' + cls + '"' + (i === ci ? ' aria-current="step"' : "") + '>' +
+        (i === ci ? '<span class="j-walker" id="jWalker"><img src="' + jImg("characters/" + jChar(), "03-side-walk") + '" alt=""></span>' : "") +
+        '<span class="j-st"><img src="' + jImg("icons", c.icon) + '" alt=""></span>' +
+        '<button type="button" class="j-name" data-jact="goto" data-v="' + c.k + '"' + (i > ci && !J_REACHED.has(c.k) ? " disabled" : "") + '>' + c.t + '<span class="j-age">' + ageTxt + '</span>' + (flag ? '<span class="j-flag">' + flag + '</span>' : "") + '</button></li>';
+    }).join("");
+  }
+  const J_REACHED = new Set();
+  function renderJourney(focus) {
+    const k = jCur(), i = jIdx(k), c = J_CARDS[i];
+    for (let x = 0; x <= i; x++) J_REACHED.add(J_CARDS[x].k);
+    $("jRoad").innerHTML = jRoadHTML();
+    const last = k === 10, first = k === 0;
+    $("jCard").innerHTML = '<div class="j-art"><img src="' + jImg("characters/" + jChar(), c.art) + '" alt=""></div><div>' +
+      '<div class="small muted">第 ' + (i + 1) + ' 站／共 ' + J_CARDS.length + ' 站</div>' + jCardBody(k) +
+      '<div class="j-nav">' + (first ? "" : '<button type="button" class="btn ghost" data-jact="prev">上一站</button>') +
+      (last ? '<button type="button" class="btn" data-jact="replay">換個選擇再走一次</button>' + (S.journey.prev ? '<button type="button" class="btn ghost" data-jact="back">回到上一局</button>' : "") +
+        '<button type="button" class="btn ghost" data-jact="detail">細節調整</button><button type="button" class="btn ghost" data-jact="mail">把結果寄給自己</button>'
+        : (k <= 3 ? '<button type="button" class="btn ghost" data-jact="example">先用範例</button>' : "") + '<button type="button" class="btn" data-jact="next">' + (jIdx(k) === J_CARDS.length - 2 ? "看結算" : "下一站") + '</button>') +
+      '</div></div>';
+    const cur = $("jRoad").querySelector("li.cur"); if (cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest", inline: "center", behavior: "auto" });
+    if (animOK()) { const w = $("jWalker"); if (w) anime.animate(w, { translateY: [-8, 0], opacity: [0, 1], duration: 450, ease: "outQuad" }); }
+    if (focus) { const h = $("jCard").querySelector("h2"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }
+    renderJourneyLive(compute());
+  }
+  function renderJourneyLive(R) {
+    if (!$("jLive") || S.journey.step === "skipped") return;
+    $("jLive").innerHTML = '<span>每月自由現金流 <strong>' + fmt(R.FCF) + '</strong></span><span>淨資產 <strong>' + fmt(R.NW) + '</strong></span><span>預備金缺口 <strong>' + fmt(R.efGap) + '</strong></span>' +
+      (S.goals.length ? '<span>目標每月合計應存 <strong>' + fmt(R.totalC) + '</strong></span>' : "");
+    const f = $("jFcfNote"); if (f) f.textContent = "收入 " + fmt(R.Y) + " − 支出 " + fmt(R.E) + " − 貸款本息 " + fmt(S.debtPay) + " ＝ 每月可存 " + fmt(R.FCF) + (R.FCF < 0 ? "，入不敷出，建議先檢查彈性支出。" : "。");
+    const e = $("jEfNote"); if (e) e.textContent = "預備金目標 " + fmt(R.EFt) + "，目前可動用 " + fmt(R.Lavail) + (R.efGap > 0 ? "，還差 " + fmt(R.efGap) + "。" : "，已經足夠。");
+  }
+
+  /* ---- 寫入 ---- */
+  function jSetField(f, v) {
+    if (f === "age") { const d = Math.round(v) - S.age; if (d) jShiftGoals(d); S.age = Math.round(v); return; }
+    if (f === "price") { S.housing.price = v; S.housing.county = ""; jSyncHouse(); return; }
+    if (f === "ping") { S.housing.ping = v; const p = countyPrice(); if (p != null) S.housing.price = p; jSyncHouse(); return; }
+    if (f === "j_edu") { jSyncChild(v); return; }
+    if (f === "j_retire") { jSyncRetire(null, v); return; }
+    if (f === "j_marryAge") { jDraft.marryAge = Math.round(v); const gi = jGoal("marry", "wedding"); if (gi >= 0) S.goals[gi].years = Math.max(0, jDraft.marryAge - S.age); return; }
+    if (f === "j_childAge") { S.journey.childAge = Math.round(v); jSyncChild(); return; }
+    if (f === "j_childNow") { S.journey.childNow = Math.max(0, Math.min(30, Math.round(v))); jSyncChild(); return; }
+    if (f === "j_houseAge") { S.journey.houseAge = Math.round(v); jSyncHouse(); return; }
+    if (f === "j_retireAge") { jSyncRetire(Math.round(v)); return; }
+    if (f in RANGES) S[f] = Math.min(RANGES[f][1], Math.max(RANGES[f][0], v));
+  }
+  // 表單改現在年齡時：遊戲目標的事件年齡不變、年數重算（§8.6 已決定 1）；沒有 src 的目標不動
+  function jShiftGoals(delta) { S.goals.forEach((g) => { if (g.src) g.years = Math.max(0, g.years - delta); }); }
+  function jSyncChild(eduCost) {
+    const J = S.journey, eduI = jGoal("child", "edu");
+    const edu = eduCost != null ? eduCost : eduI >= 0 ? S.goals[eduI].cost : J_EDU_DEFAULT;
+    if (J.child === "yes" && J.childAge) {
+      jUpsert("child", "edu", "子女教育金", edu, J.childAge + 18 - S.age);
+      S.child.years = Math.max(0, J.childAge - S.age);
+      jUpsert("child", "child", CHILD_GOAL_NAME, childCost(S.child.tier).total, S.child.years);
+    } else if (J.child === "done") {
+      jRemove((g) => g.src === "child" && g.kind === "child");        // 已有孩子：日常花費已在每月開銷，不加學齡前目標（§8.4）
+      if (J.childNow != null && J.childNow < 18) jUpsert("child", "edu", "子女教育金", edu, 18 - J.childNow);
+      else jRemove((g) => g.src === "child" && g.kind === "edu");
+    } else jRemove((g) => g.src === "child");
+  }
+  function jSyncHouse() {
+    const J = S.journey;
+    if (J.house === "buy" && J.houseAge) { jUpsert("house", "house", "購屋頭期款", S.housing.price * S.housing.downPct / 100, J.houseAge - S.age); syncHouseGoal(); }
+    else jRemove((g) => g.kind === "house");
+  }
+  function jSyncRetire(rAge, cost) {
+    if (rAge != null) S.journey.retireAge = Math.max(S.age + 1, Math.min(70, rAge));
+    const d = lifeDefaults(S.gender);
+    const age = S.journey.retireAge || (S.age >= d.retire ? Math.min(70, S.age + 1) : d.retire);
+    S.journey.retireAge = age;
+    const gi = jGoal("retire", "retire");
+    jUpsert("retire", "retire", "退休準備（勞保勞退以外）", cost != null ? cost : gi >= 0 ? S.goals[gi].cost : J_RETIRE_DEFAULT, age - S.age);
+  }
+  // 進入卡片時補上預設值（玩家沒有動也能直接按下一站）
+  function jEnter(k) {
+    const d = lifeDefaults(S.gender), J = S.journey;
+    if (k === 5 && J.child === "yes" && !J.childAge) { J.childAge = Math.max(d.child, J.marry === "yes" ? (jAgeOf("marry", "wedding") || jDraft.marryAge || 0) : 0, S.age + 1); jSyncChild(); }
+    if (k === 6 && J.house === "buy" && !J.houseAge) { J.houseAge = S.age + 5; jSyncHouse(); }
+    if (k === 9) jSyncRetire(J.retireAge);
+  }
+  function jGo(k, focus = true) {
+    if (k > 0 && S.journey.step === 0) jBegin();
+    S.journey.step = k; jEnter(k); jCommit(); renderJourney(focus);
+  }
+  function jStep(dir) { const i = jIdx(jCur()) + dir; if (i >= 0 && i < J_CARDS.length) jGo(J_CARDS[i].k); }
+
+  function jExample(k) {
+    const keys = { 0: ["age", "income", "otherIncome"], 1: ["a_cash", "a_stock", "a_bond", "a_gold", "a_reit", "a_re", "a_other", "l_mortgage", "l_student", "l_credit", "l_card", "l_other"],
+      2: ["food", "fixed", "medical", "flexible", "debtPay"], 3: ["efMonths", "efBuffer", "efIncludeDebt"] }[k] || [];
+    keys.forEach((f) => { if (f === "age") jSetField("age", DEFAULTS.age); else S[f] = DEFAULTS[f]; });
+    if (k === 0) S.answers.c2 = DEFAULTS.answers.c2;
+    if (k === 1) S.answers.w2 = DEFAULTS.answers.w2;
+  }
+
+  function jAct(act, v) {
+    const J = S.journey;
+    if (act === "next") return jStep(1);
+    if (act === "prev") return jStep(-1);
+    if (act === "goto") return jGo(+v);
+    if (act === "example") { jExample(jCur()); jCommit(); return renderJourney(); }
+    if (act === "detail") { $("tool").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); return; }
+    if (act === "mail") { $("mailBtn").click(); return; }
+    if (act === "replay") {   // 換個選擇再走一次：從卡片 4 開始，卡片 0–3 保留；上一局存一份（§8.6）
+      const p = clone(S); p.journey.prev = null; J.prev = p;
+      if (J.marry !== "done") J.marry = null; if (J.child !== "done") { J.child = null; J.childAge = null; } if (J.house !== "own") { J.house = null; J.houseAge = null; }
+      jDraft = { marryAge: null };
+      return jGo(4);
+    }
+    if (act === "back") { if (!J.prev) return; S = clone(J.prev); S.journey.prev = null; S.journey.step = 10; jDraft = { marryAge: null }; fillInputs(); jCommit(); return renderJourney(); }
+    if (act === "set") { const [f, val] = v.split("="); jSetField(f, +val); }
+    else if (act === "ans") { const [q, val] = v.split("="); S.answers[q] = +val; S.pick = null; }
+    else if (act === "gender") S.gender = v;
+    else if (act === "efDebt") S.efIncludeDebt = v === "1";
+    else if (act === "marry") { J.marry = v; if (v !== "yes") jRemove((g) => g.src === "marry"); }
+    else if (act === "child") { J.child = v; if (v !== "done") J.childNow = null; if (v === "no") S.answers.c5 = 4; jEnter(5); jSyncChild(); }
+    else if (act === "tier") { S.child.tier = +v; jSyncChild(); }
+    else if (act === "c5") S.answers.c5 = +v;
+    else if (act === "house") { J.house = v; jEnter(6); jSyncHouse(); }
+    else if (act === "down") { S.housing.downPct = +v; jSyncHouse(); }
+    else if (act === "rate") S.housing.rate = +v;
+    else if (act === "hyears") S.housing.years = +v;
+    jCommit(); renderJourney();
+  }
+
+  function initJourney() {
+    const box = $("journey"); if (!box) return;
+    box.addEventListener("click", (e) => {
+      const b = e.target.closest("[data-jact]"); if (!b || b.disabled) return;
+      e.stopPropagation(); jAct(b.dataset.jact, b.dataset.v);
+    });
+    box.addEventListener("input", (e) => {
+      const t = e.target;
+      if (t.dataset.jrange === "weddingCost") { const v = +t.value; $("jWedOut").textContent = fmtW(v); jUpsert("marry", "wedding", "結婚基金", v, (jDraft.marryAge || S.age + 1) - S.age); jCommit(); renderJourneyLive(compute()); $("jRoad").innerHTML = jRoadHTML(); return; }
+      if (t.dataset.jsel === "county") { S.housing.county = countyOf(t.value) ? t.value : ""; const p = countyPrice(); if (p != null) S.housing.price = p; jSyncHouse(); jCommit(); return renderJourney(); }
+      if (!t.dataset.jnum) return;
+      const [f, unit] = t.dataset.jnum.split(":");
+      const raw = parseFloat(t.value); if (t.value.trim() === "" || !isFinite(raw) || raw < 0) return;
+      jSetField(f, unit === "w" ? raw * 10000 : raw);
+      jCommit(); renderJourneyLive(compute());
+      $("jRoad").innerHTML = jRoadHTML();
+      t.closest(".j-q") && t.closest(".j-q").querySelectorAll("[data-jact=set]").forEach((b) => b.setAttribute("aria-pressed", "false"));
+    }, true);
+    box.addEventListener("change", (e) => { if (e.target.dataset.jnum || e.target.dataset.jrange) renderJourney(); });
+    const show = (on) => { box.hidden = !on; $("jOpen").hidden = on; $("introSkip").setAttribute("href", on ? "#journey" : "#tool"); };
+    $("jSkip").addEventListener("click", () => { S.journey.step = "skipped"; save(); show(false); $("tool").scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); });
+    $("jOpen").addEventListener("click", () => { S.journey.step = 0; save(); show(true); renderJourney(true); box.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); });
+    if (S.journey.step === "skipped") { show(false); return; }
+    show(true); renderJourney(false);
+  }
+  // 表單刪掉遊戲目標時，對應狀態改成「不要」（§8.6）
+  function jOnGoalDeleted(g) {
+    if (!g || !g.src) return;
+    const J = S.journey;
+    if (g.src === "marry") J.marry = "no";
+    if (g.src === "child" && !S.goals.some((x) => x.src === "child")) J.child = "no";
+    if (g.src === "house") J.house = "rent";
+    if ($("jCard")) renderJourney(false);
+  }
+
   function start() {
     try { initIntro(); } catch (e) {}   // 展示首頁出錯不影響工具本身
     if (typeof Chart === "undefined") {
@@ -2180,7 +2586,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
       return;
     }
     initCharts();
-    try { fillInputs(); update(); }
+    try { fillInputs(); update(); initJourney(); }
     catch (e) {
       // 存檔造成畫面錯誤時：清掉存檔、改用範例數字，並告訴使用者（審查 H-1）
       // 不直接刪除使用者資料：先備份到另一個 key，再改用範例數字

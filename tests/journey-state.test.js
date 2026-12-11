@@ -42,10 +42,11 @@ describe("gender 與 journey 驗證", () => {
     const e = app.normalizeJourney({ events: [{ id: "E9" }, { id: "E1" }, { id: "E2" }, { id: "E3" }, { id: "E4" }] }).events;
     assert.equal(e.map((x) => x.id).join(","), "E1,E2,E3");
   });
-  test("上一局 prev 不帶 journey，不會一層層巢狀", () => {
-    const p = app.normalizeJourney({ prev: { income: 70000, journey: { prev: { income: 1 } } } }).prev;
+  test("上一局 prev 保留當時的旅程選擇，但其中的 prev 清空，不會一層層巢狀", () => {
+    const p = app.normalizeJourney({ prev: { income: 70000, journey: { marry: "yes", prev: { income: 1, journey: { prev: { income: 2 } } } } } }).prev;
     assert.equal(p.income, 70000);
-    assert.equal(p.journey, undefined);
+    assert.equal(p.journey.marry, "yes");
+    assert.equal(p.journey.prev, null);
   });
   test("目標 src 只接受 marry／child／house／retire（§8.6）", () => {
     const g = app.normalize({ goals: [{ name: "a", src: "marry" }, { name: "b", src: "hack" }, { name: "c" }] }).goals;
