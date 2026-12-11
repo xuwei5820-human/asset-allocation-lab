@@ -48,11 +48,11 @@ describe("預設範例驗算（計畫書 v0.2）", () => {
     assert.equal(R.capL, 3); assert.equal(R.willL, 2); assert.equal(R.w3L, 1); assert.equal(R.rec, 1);
   });
 
-  test("6.5 1,200 萬、20%、2.0%、30 年：頭期款 240 萬，貸款 960 萬，月付 35,483，負擔率 57%", () => {
+  test("6.5 1,200 萬、20%、2.31%（央行 115/10）、30 年：頭期款 240 萬，貸款 960 萬，月付 36,990，負擔率 60%", () => {
     const H = R.house;
     near(H.down, 2400000);
     near(H.loan, 9600000);
-    near(H.payment, 35483);
-    assert.equal(Math.round(H.ratio * 100), 57);
+    near(H.payment, 36990);   // 利率由教學假設 2.0% 改為央行 115/10 實績 2.31%（2026-12-11）
+    assert.equal(Math.round(H.ratio * 100), 60);
   });
 });
