@@ -8,6 +8,13 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<!-- 3D 展示首頁用；Three.js 只在需要時才以 import() 載入 -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/"
+} }
+</script>
 <style>
 /* 版面概念：上方即時摘要列＋四步驟導覽；每一步左側輸入、右側圖表，數值一改圖表立即動畫更新 */
 :root {
@@ -187,12 +194,200 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   .ef-stats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .proj-controls { grid-template-columns: minmax(0, 1fr); }
 }
+/* 術語浮動說明框：虛線底線＋ⓘ，滑鼠移上、點一下或 Tab 聚焦時顯示白話說明 */
+.term { border-bottom: 1px dotted currentColor; cursor: help; text-decoration: none; }
+.term::after { content: "ⓘ"; font-size: .78em; margin-left: 2px; color: var(--accent); vertical-align: .05em; }
+.term:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; border-radius: 2px; }
+.term-tip { position: fixed; z-index: 50; max-width: min(300px, calc(100vw - 32px)); background: var(--ink); color: var(--bg); border-radius: 8px; padding: 9px 12px; font-size: .84rem; line-height: 1.55; font-weight: 400; letter-spacing: 0; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
+.term-tip[hidden] { display: none; }
+.term-tip strong { display: block; font-size: .78rem; opacity: .75; margin-bottom: 2px; }
+.term-tip a { color: inherit; font-size: .78rem; display: inline-block; margin-top: 4px; }
+#mailMsg .callout { margin-top: 10px; }
+
+/* 動態展示首頁：固定深色，不跟系統深淺色切換 */
+.intro { --i-bg: #070B0D; --i-ink: #E8F0EE; --i-muted: #8FA3A6; --i-line: #22313A; --i-accent: #5BE3B0;
+  --i-stock: #6E9CD0; --i-bond: #7DBA88; --i-gold: #E0BC4E; --i-reit: #D98B68; --i-cash: #A0B3B6; --i-warn: #E68B63;
+  background: var(--i-bg); color: var(--i-ink); position: relative; color-scheme: dark; }
+.intro-scene { position: relative; height: 170vh; }
+.intro-scene.hero { height: 200vh; }
+.intro-scene.end { height: 100vh; }
+.intro-stage { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; place-items: center; overflow: hidden;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.intro-copy { position: relative; z-index: 1; text-align: center; max-width: 640px; width: 100%; }
+.intro-copy.wide { max-width: 760px; }
+.hero .intro-copy { text-shadow: 0 2px 24px #070B0D, 0 0 2px #070B0D; }
+.intro-kicker { font-family: var(--font-num); font-size: .78rem; letter-spacing: .22em; text-transform: uppercase; color: var(--i-accent); margin-bottom: 10px; }
+.intro h1 { font-size: clamp(2.2rem, 7vw, 4rem); letter-spacing: .04em; }
+.intro h2 { font-size: clamp(1.6rem, 4.6vw, 2.7rem); }
+.intro-lead { color: var(--i-muted); font-size: clamp(.95rem, 2.2vw, 1.12rem); margin: 12px auto 0; max-width: 34em; }
+.intro-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
+.intro .btn { background: var(--i-accent); border-color: var(--i-accent); color: #04140E; padding: 10px 20px; }
+.intro .btn.ghost { background: rgba(7,11,13,.5); color: var(--i-ink); border-color: #3C4C52; }
+.intro .btn:focus-visible { outline-color: var(--i-accent); }
+#orb { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.scroll-hint { position: absolute; bottom: 22px; left: 50%; transform: translateX(-50%); font-size: .78rem; color: var(--i-muted); letter-spacing: .1em; }
+.intro-viz { margin-top: 22px; }
+.intro-viz svg, .alloc-viz svg { width: 100%; height: auto; display: block; overflow: visible; }
+.intro svg text { font-family: var(--font-body); fill: var(--i-ink); }
+.intro svg .muted { fill: var(--i-muted); }
+.intro svg .num { font-family: var(--font-num); }
+.intro svg .grow { transform-box: fill-box; transform-origin: 50% 100%; }
+.intro svg .grow-down { transform-box: fill-box; transform-origin: 50% 0%; }
+.intro svg .grow-x { transform-box: fill-box; transform-origin: 0% 50%; }
+.intro svg .pop { transform-box: fill-box; transform-origin: 50% 50%; }
+.big-num { font-family: var(--font-num); font-size: clamp(2rem, 7vw, 3.6rem); font-weight: 700; color: var(--i-accent); margin-top: 14px; font-variant-numeric: tabular-nums; }
+.big-num .small-label { font-family: var(--font-body); font-size: .9rem; font-weight: 500; color: var(--i-muted); vertical-align: middle; }
+.alloc-viz { display: grid; grid-template-columns: minmax(0, 300px) minmax(0, 220px); gap: 24px; justify-content: center; align-items: center; margin-top: 18px; }
+.alloc-legend { list-style: none; margin: 0; padding: 0; text-align: left; font-size: .95rem; }
+.alloc-legend li { display: flex; align-items: center; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--i-line); }
+.alloc-legend .dot { width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.alloc-legend .pct { margin-left: auto; font-family: var(--font-num); font-weight: 700; }
+.intro-note { font-size: .78rem; color: var(--i-muted); margin-top: 14px; }
+.intro-skip { position: fixed; top: 12px; right: max(12px, env(safe-area-inset-right, 0px)); z-index: 40; font-size: .8rem; color: var(--i-ink); background: rgba(7,11,13,.72); border: 1px solid #3C4C52; border-radius: 999px; padding: 6px 12px; text-decoration: none; backdrop-filter: blur(6px); }
+.intro-skip[hidden] { display: none; }
+/* 3D 粒子層（漏斗版）：黏在展示區頂端，蓋住整段展示；載入成功才加 .is-3d，失敗就維持 2D */
+.intro-scene { z-index: 1; }
+.intro-gl { position: sticky; top: 0; height: 100vh; height: 100svh; margin-bottom: -100vh; margin-bottom: -100svh; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .9s ease; }
+.intro-gl canvas { width: 100%; height: 100%; display: block; }
+.intro.is-3d .intro-gl { opacity: 1; }
+.intro.is-3d #orb, .intro.is-3d .intro-viz, .intro.is-3d #vizAlloc { display: none; }
+.intro.is-3d .alloc-viz { display: block; max-width: 300px; }
+.intro.is-3d .intro-copy { background: rgba(5,8,10,.52); border: 1px solid rgba(52,69,76,.6); border-radius: 14px; padding: 22px 24px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.intro.is-3d .hero .intro-copy { text-shadow: none; }
+@media (min-width: 900px) {
+  .intro.is-3d .intro-stage { place-items: center start; padding-left: max(24px, 6vw); }
+  .intro.is-3d .intro-copy, .intro.is-3d .intro-copy.wide { text-align: left; max-width: 470px; }
+  .intro.is-3d .hero .intro-copy { max-width: 520px; }
+  .intro.is-3d h1 { font-size: clamp(2.2rem, 4.4vw, 3.4rem); white-space: nowrap; }
+  .intro.is-3d .intro-lead { margin-left: 0; }
+  .intro.is-3d .intro-actions { justify-content: flex-start; }
+}
+@media (max-width: 899px) {
+  .intro.is-3d .intro-stage { place-items: end center; padding-bottom: 28px; }
+  .intro.is-3d .intro-copy { padding: 16px 18px; }
+  .intro.is-3d .alloc-viz { max-width: none; }
+}
+@media (max-width: 640px) {
+  .intro-scene { height: 150vh; } .intro-scene.hero { height: 170vh; }
+  .alloc-viz { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+  .alloc-viz svg { max-width: 220px; margin: 0 auto; }
+  .alloc-legend { font-size: .85rem; } .alloc-legend li { padding: 3px 0; }
+  .intro-viz { margin-top: 14px; }
+}
+
+/* 填表回饋：只在結果「意義翻轉」時出現（綠＝變好、橘＝變差），不遮住輸入欄 */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.summary .kpi { position: relative; }
+@keyframes flipOkIn { from { box-shadow: inset 0 0 0 2px var(--ok), inset 0 0 18px var(--ok-soft); } to { box-shadow: inset 0 0 0 0 transparent, inset 0 0 0 transparent; } }
+@keyframes flipWarnIn { from { box-shadow: inset 0 0 0 2px var(--warn), inset 0 0 18px var(--warn-soft); } to { box-shadow: inset 0 0 0 0 transparent, inset 0 0 0 transparent; } }
+@keyframes flipOkOut { from { box-shadow: 0 0 0 3px var(--ok-soft), 0 0 0 4px var(--ok); } to { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; } }
+@keyframes flipWarnOut { from { box-shadow: 0 0 0 3px var(--warn-soft), 0 0 0 4px var(--warn); } to { box-shadow: 0 0 0 0 transparent, 0 0 0 0 transparent; } }
+.flip-good { animation: flipOkIn .4s ease-out; }
+.flip-bad { animation: flipWarnIn .4s ease-out; }
+#goalBadge, #stressBadge { display: inline-block; border-radius: 999px; }
+#houseMsg { border-radius: 8px; }
+#goalBadge.flip-good, #stressBadge.flip-good, #houseMsg.flip-good { animation-name: flipOkOut; }
+#goalBadge.flip-bad, #stressBadge.flip-bad, #houseMsg.flip-bad { animation-name: flipWarnOut; }
+.flip-check { position: absolute; top: 10px; right: 12px; width: 22px; height: 22px; border-radius: 50%; display: grid; place-items: center; font-size: .8rem; font-weight: 700; color: var(--ok); background: var(--ok-soft); box-shadow: 0 0 0 1px var(--ok); pointer-events: none; }
+.ef-meter .fill.shine { position: relative; overflow: hidden; }
+.ef-meter .fill.shine::after { content: ""; position: absolute; inset: 0; background: linear-gradient(100deg, transparent 20%, rgba(255,255,255,.55) 50%, transparent 80%); animation: efShine .4s .25s ease-out both; }
+@keyframes efShine { from { transform: translateX(-100%); } to { transform: translateX(100%); } }
+/* 步驟完成進度：已完成的步驟圓圈改成 ✓，導覽列下方細線依目前步驟填滿 */
+nav.steps { position: relative; }
+nav.steps::before, nav.steps::after { content: ""; position: absolute; left: 0; bottom: -8px; height: 3px; border-radius: 999px; pointer-events: none; }
+nav.steps::before { width: 100%; background: var(--line); }
+nav.steps::after { width: calc(var(--prog, .25) * 100%); background: var(--accent); transition: width .4s cubic-bezier(.2,.8,.2,1); }
+nav.steps button.done:not([aria-selected="true"]) { color: var(--ink); }
+nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft); color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
 </head>
 <body>
 
-<div class="wrap">
+<!-- ===== 動態展示首頁（固定深色；數字為預設範例，由下方計算程式即時算出） ===== -->
+<section class="intro" id="intro" aria-label="資產配置實驗室介紹">
+  <a class="intro-skip" id="introSkip" href="#tool">略過介紹，直接試算 ↓</a>
+  <div class="intro-gl" aria-hidden="true"><canvas id="gl3d"></canvas></div>
+
+  <div class="intro-scene hero" id="sc0">
+    <div class="intro-stage">
+      <canvas id="orb" aria-hidden="true"></canvas>
+      <div class="intro-copy" id="heroCopy">
+        <div class="intro-kicker">Asset Allocation Lab</div>
+        <h1>資產配置實驗室</h1>
+        <p class="intro-lead">先看清楚生活，再決定錢放哪裡。<br>給 25–40 歲、想同時準備買房、育兒與退休的上班族。</p>
+        <div class="intro-actions">
+          <button class="btn" type="button" data-intro-go="sc1">往下看看</button>
+          <button class="btn ghost" type="button" data-intro-go="tool">直接開始試算</button>
+        </div>
+      </div>
+      <div class="scroll-hint" aria-hidden="true">往下捲動 ↓</div>
+    </div>
+  </div>
+
+  <div class="intro-scene" id="sc1">
+    <div class="intro-stage">
+      <div class="intro-copy wide">
+        <div class="intro-kicker">01　人生目標</div>
+        <h2>你想在幾歲完成什麼？</h2>
+        <p class="intro-lead">先把目標放上時間軸，才知道每個月要準備多少。</p>
+        <div class="intro-viz"><svg id="vizGoals" viewBox="0 0 720 220" role="img" aria-label="人生目標時間軸範例"></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="intro-scene" id="sc2">
+    <div class="intro-stage">
+      <div class="intro-copy wide">
+        <div class="intro-kicker">02　每月現金流</div>
+        <h2>每個月，錢都去哪了？</h2>
+        <p class="intro-lead">收入扣掉生活費和貸款，剩下的才是真正存得下來的錢。</p>
+        <div class="big-num"><span class="small-label">每月可存</span> <span id="numFcf">—</span></div>
+        <div class="intro-viz"><svg id="vizCash" viewBox="0 0 720 200" role="img" aria-label="每月收入去向範例"></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="intro-scene" id="sc3">
+    <div class="intro-stage">
+      <div class="intro-copy wide">
+        <div class="intro-kicker">03　資產負債</div>
+        <h2>你真正擁有多少？</h2>
+        <p class="intro-lead">把擁有的疊起來、欠的扣下去，剩下的才是淨資產。</p>
+        <div class="big-num"><span class="small-label">淨資產</span> <span id="numNw">—</span></div>
+        <div class="intro-viz"><svg id="vizBalance" viewBox="0 0 720 230" role="img" aria-label="資產與負債範例"></svg></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="intro-scene" id="sc4">
+    <div class="intro-stage">
+      <div class="intro-copy wide">
+        <div class="intro-kicker">04　資產配置</div>
+        <h2>錢該怎麼分？</h2>
+        <p class="intro-lead">依你能承受的風險，把可投資的錢分到五種資產。</p>
+        <div class="alloc-viz">
+          <svg id="vizAlloc" viewBox="0 0 320 320" role="img" aria-label="範例配置圓環"></svg>
+          <ul class="alloc-legend" id="allocLegend"></ul>
+        </div>
+        <p class="intro-note">教學用範例組合，不是投資建議；本工具不推薦個別金融商品。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="intro-scene end" id="sc5">
+    <div class="intro-stage">
+      <div class="intro-copy">
+        <div class="intro-kicker">開始</div>
+        <h2>換成你自己的數字</h2>
+        <p class="intro-lead">以上都是範例。接下來四步：人生目標 → 現金流 → 資產負債 → 風險與配置，大約 5 分鐘。</p>
+        <div class="intro-actions"><button class="btn" type="button" data-intro-go="tool">開始試算</button></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="wrap" id="tool">
   <header class="top">
     <div class="brand">
       <h1>資產配置實驗室</h1>
@@ -202,10 +397,10 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   </header>
 
   <section class="summary" aria-label="即時摘要">
-    <div class="kpi"><div class="label">每月自由現金流</div><div class="value" id="kFcf">—</div><div class="sub muted" id="kSr">—</div></div>
-    <div class="kpi"><div class="label">淨資產</div><div class="value" id="kNw">—</div><div class="sub muted" id="kNwSub">—</div></div>
-    <div class="kpi"><div class="label">緊急預備金缺口</div><div class="value" id="kEf">—</div><div class="sub muted" id="kEfSub">—</div></div>
-    <div class="kpi"><div class="label">風險屬性</div><div class="value" id="kRisk">—</div><div class="sub muted" id="kRiskSub">—</div></div>
+    <div class="kpi"><div class="label"><span class="term" data-term="fcf" tabindex="0" role="button" aria-haspopup="dialog">每月自由現金流</span></div><div class="value" id="kFcf">—</div><div class="sub muted" id="kSr">—</div></div>
+    <div class="kpi"><div class="label"><span class="term" data-term="nw" tabindex="0" role="button" aria-haspopup="dialog">淨資產</span></div><div class="value" id="kNw">—</div><div class="sub muted" id="kNwSub">—</div></div>
+    <div class="kpi"><div class="label"><span class="term" data-term="efGap" tabindex="0" role="button" aria-haspopup="dialog">緊急預備金缺口</span></div><div class="value" id="kEf">—</div><div class="sub muted" id="kEfSub">—</div></div>
+    <div class="kpi"><div class="label"><span class="term" data-term="riskProfile" tabindex="0" role="button" aria-haspopup="dialog">風險屬性</span></div><div class="value" id="kRisk">—</div><div class="sub muted" id="kRiskSub">—</div></div>
   </section>
 
   <nav class="steps" role="tablist" aria-label="步驟">
@@ -226,7 +421,7 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
             <div class="field"><label for="income">稅後月薪（已扣勞健保、勞退自提）</label><input type="number" id="income" min="0" step="1000"></div>
             <div class="field"><label for="otherIncome">其他收入（年終、獎金攤到每月、副業）</label><input type="number" id="otherIncome" min="0" step="1000"></div>
           </div>
-          <div class="group-title">必要生活費 <span class="badge pending" title="劉玉皙老師的說法，查證中">待確認</span></div>
+          <div class="group-title"><span class="term" data-term="essential" tabindex="0" role="button" aria-haspopup="dialog">必要生活費</span> <span class="badge pending" title="口徑查證中，見頁尾說明">待確認</span></div>
           <div class="fields">
             <div class="field"><label for="food">伙食</label><input type="number" id="food" min="0" step="500"></div>
             <div class="field"><label for="fixed">固定成本（房租、水電、電信、保險費、托育）</label><input type="number" id="fixed" min="0" step="500"></div>
@@ -237,7 +432,7 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
           <div class="fields">
             <div class="field full"><label for="debtPay">每月貸款本息（房貸、車貸、學貸、信貸）</label><input type="number" id="debtPay" min="0" step="500"></div>
           </div>
-          <p class="note">必要生活費只算伙食、固定成本、醫藥雜支三項，這是劉玉皙老師的說法，目前標示為待確認。依專案口徑，債務還款另外一欄計算，不算進支出。</p>
+          <p class="note">必要生活費只算伙食、固定成本、醫藥雜支三項（口徑查證中，見頁尾說明）。債務還款另外一欄計算，不算進支出。</p>
         </div>
 
         <div class="panel">
@@ -250,10 +445,10 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
           <p class="note">退休準備請填「勞保年金與勞退個人專戶以外」還需要自己準備的金額，這兩項本試算沒有計入。目標由上而下就是分配每月可存的錢時的優先順序，可用 ↑ ↓ 調整。</p>
           <div class="group-title">試算假設 <span class="badge assume">教學假設，不是預測</span></div>
           <div class="fields">
-            <div class="field"><label for="annualReturn">有效年報酬假設（%）</label><input type="number" id="annualReturn" min="0" max="15" step="0.5"></div>
-            <div class="field"><label for="goalGrowth">目標成本年成長率（%）</label><input type="number" id="goalGrowth" min="0" max="10" step="0.5"></div>
+            <div class="field"><label for="annualReturn"><span class="term" data-term="annualReturn" tabindex="0" role="button" aria-haspopup="dialog">有效年報酬假設</span>（%）</label><input type="number" id="annualReturn" min="0" max="15" step="0.5"></div>
+            <div class="field"><label for="goalGrowth"><span class="term" data-term="goalGrowth" tabindex="0" role="button" aria-haspopup="dialog">目標成本年成長率</span>（%）</label><input type="number" id="goalGrowth" min="0" max="10" step="0.5"></div>
           </div>
-          <p class="note">每月應存＝把今日成本按成長率換成到期金額，扣掉已指派資金的未來值，再以每月報酬反推月存金額（月底投入）。</p>
+          <p class="note"><span class="term" data-term="monthlySave" tabindex="0" role="button" aria-haspopup="dialog">每月應存</span>＝把今日成本按成長率換成到期金額，扣掉<span class="term" data-term="assigned" tabindex="0" role="button" aria-haspopup="dialog">已指派資金</span>的未來值，再以每月報酬反推月存金額（月底投入）。</p>
         </div>
 
         <div class="panel" id="housePanel">
@@ -278,7 +473,7 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
           <div class="group-title" style="margin-top:14px">頭期款進度（已指派 ÷ 頭期款）</div>
           <div class="meter" role="img" id="hDownMeterBox" aria-label="頭期款進度"><div class="fill" id="hDownFill"></div></div>
           <div class="small muted" id="hDownTxt"></div>
-          <div class="group-title" style="margin-top:14px">房貸負擔率（月付 ÷ 月收入）</div>
+          <div class="group-title" style="margin-top:14px"><span class="term" data-term="dti" tabindex="0" role="button" aria-haspopup="dialog">房貸負擔率</span>（月付 ÷ 月收入）</div>
           <div class="meter" role="img" id="hRatioBox" aria-label="房貸負擔率"><div class="fill" id="hRatioFill"></div><div class="tick" style="left:37.5%"></div><div class="tick" style="left:50%"></div></div>
           <div class="meter-scale"><span style="left:0;transform:none">0%</span><span style="left:37.5%">30%</span><span style="left:50%">40%</span><span style="right:0;left:auto;transform:none">80%</span></div>
           <div id="houseMsg"></div>
@@ -360,8 +555,8 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
             <div class="field"><label for="efBuffer">一次性備用金（如保險自負額）</label><input type="number" id="efBuffer" min="0" step="5000"></div>
             <div class="field" style="justify-content:flex-end"><label><input type="checkbox" id="efIncludeDebt"> 必要支出加計債務還款</label></div>
           </div>
-          <div class="callout pending">預設 6 個月是劉玉皙老師的底線說法，必要生活費只算伙食、固定成本、醫藥雜支三項。這個說法還在查證，所以月數可以自己調整，確認後會更新預設值。</div>
-          <p class="note">可動用資金＝現金與存款扣掉已指派給人生目標的資金，同一筆錢不重複計算。信用額度不算現金。</p>
+          <div class="callout pending">預設 6 個月與「必要生活費只算三項」的口徑還在查證（見頁尾說明），所以月數可以自己調整，確認後會更新預設值。</div>
+          <p class="note"><span class="term" data-term="liquid" tabindex="0" role="button" aria-haspopup="dialog">可動用資金</span>＝現金與存款扣掉已指派給人生目標的資金，同一筆錢不重複計算。信用額度不算現金。</p>
         </div>
       </div>
 
@@ -372,7 +567,7 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
           <div class="ef-stats">
             <div><div class="small muted">目標金額</div><div class="value" id="efTarget">—</div></div>
             <div><div class="small muted">可動用資金</div><div class="value" id="efAvail">—</div></div>
-            <div><div class="small muted">可撐月數</div><div class="value" id="efCover">—</div></div>
+            <div><div class="small muted"><span class="term" data-term="coverMonths" tabindex="0" role="button" aria-haspopup="dialog">可撐月數</span></div><div class="value" id="efCover">—</div></div>
           </div>
           <div id="efMsg"></div>
         </div>
@@ -397,17 +592,17 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     <div class="step-grid">
       <div class="stack">
         <div class="panel">
-          <div class="panel-head"><h2>風險承受能力</h2><span class="small muted">虧損會不會影響生活與目標</span></div>
+          <div class="panel-head"><h2><span class="term" data-term="capacity" tabindex="0" role="button" aria-haspopup="dialog">風險承受能力</span></h2><span class="small muted">虧損會不會影響生活與目標</span></div>
           <div id="capQs"></div>
         </div>
         <div class="panel">
-          <div class="panel-head"><h2>風險承受意願</h2><span class="small muted">心理上能不能忍住不賣</span></div>
+          <div class="panel-head"><h2><span class="term" data-term="willingness" tabindex="0" role="button" aria-haspopup="dialog">風險承受意願</span></h2><span class="small muted">心理上能不能忍住不賣</span></div>
           <div id="willQs"></div>
         </div>
       </div>
       <div class="stack">
         <div class="panel">
-          <div class="panel-head"><h3>評估結果</h3><span class="small muted">取能力與意願中較低者</span></div>
+          <div class="panel-head"><h3>評估結果</h3><span class="small muted">取能力、意願與可接受虧損中最保守者</span></div>
           <div class="result-big" id="riskName">—</div>
           <div class="profile-scale" id="profileScale"></div>
           <div class="chart-box short" style="margin-top:12px"><canvas id="riskBar" aria-label="能力與意願分數"></canvas></div>
@@ -436,9 +631,9 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
           <div id="allocMsg"></div>
         </div>
         <div class="panel">
-          <div class="panel-head"><h2>市場衝擊情境</h2><span class="badge assume">情境假設，不是預測</span></div>
+          <div class="panel-head"><h2><span class="term" data-term="shock" tabindex="0" role="button" aria-haspopup="dialog">市場衝擊情境</span></h2><span class="badge assume">情境假設，不是預測</span></div>
           <div class="shock-grid" id="shockGrid"></div>
-          <p class="note">組合損益＝各資產權重 × 該資產的情境漲跌，加總後與你在問卷中可接受的最大虧損比較。建議等級是用<strong>預設衝擊</strong>（股票 −30%、債券 −5%、黃金 +10%、REITs −35%、現金 0%）判斷，拉動滑桿只用來比較，不會改變建議；所以拉得更悲觀時，建議組合也可能顯示「超出可接受」。</p>
+          <p class="note"><span class="term" data-term="portfolioPL" tabindex="0" role="button" aria-haspopup="dialog">組合損益</span>＝各資產權重 × 該資產的情境漲跌，加總後與你在問卷中可接受的最大虧損比較。建議等級是用<strong>預設衝擊</strong>（股票 −30%、債券 −5%、黃金 +10%、REITs −35%、現金 0%）判斷，拉動滑桿只用來比較，不會改變建議；所以拉得更悲觀時，建議組合也可能顯示「超出可接受」。</p>
         </div>
       </div>
       <div class="stack">
@@ -447,7 +642,7 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
           <div class="chart-box tall"><canvas id="allocChart" aria-label="建議配置圓環圖"></canvas></div>
         </div>
         <div class="panel">
-          <div class="panel-head"><h3>目前持有 vs 建議</h3><span class="small muted">占金融資產 %</span></div>
+          <div class="panel-head"><h3>目前持有 vs 建議</h3><span class="small muted">占<span class="term" data-term="financial" tabindex="0" role="button" aria-haspopup="dialog">金融資產</span> %</span></div>
           <div class="chart-box"><canvas id="compareChart" aria-label="目前與建議配置比較"></canvas></div>
         </div>
         <div class="panel">
@@ -464,8 +659,14 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
         <div class="field"><label for="inflation">通膨率 <output id="inflationOut"></output></label><input type="range" id="inflation" min="0" max="6" step="0.5"></div>
       </div>
       <div class="chart-box tall" style="margin-top:12px"><canvas id="projChart" aria-label="未來資產累積折線圖"></canvas></div>
-      <p class="note">起始金額＝金融資產扣掉已備妥的緊急預備金；預備金還不足時，前幾個月的自由現金流先補預備金、不計入投資；每月月底投入、逐月複利，目標到期當月扣掉到期金額。帶狀區間＝年報酬 ±2% 的高低情境。實質＝名目 ÷ (1＋通膨)^年。</p>
+      <p class="note">起始金額＝金融資產扣掉已備妥的緊急預備金；預備金還不足時，前幾個月的自由現金流先補預備金、不計入投資；每月月底投入、逐月複利，目標到期當月扣掉到期金額。<span class="term" data-term="band" tabindex="0" role="button" aria-haspopup="dialog">帶狀區間</span>＝年報酬 ±2% 的高低情境。<span class="term" data-term="nominalReal" tabindex="0" role="button" aria-haspopup="dialog">實質</span>＝名目 ÷ (1＋通膨)^年。</p>
       <div id="projMsg"></div>
+    </div>
+    <div class="panel wide" id="mailPanel">
+      <div class="panel-head"><h2>把結果寄給自己</h2><span class="small muted">會開啟你的郵件程式</span></div>
+      <p class="small muted" style="margin:0 0 10px">把這次試算的重點整理成一封信，收件人填自己的信箱；寄不寄出由你決定，本網站不會收到內容。</p>
+      <button class="btn" type="button" id="mailBtn">寄一封結果摘要給我</button>
+      <div id="mailMsg"></div>
     </div>
     <div class="step-actions"><button class="btn ghost" type="button" data-go="3">上一步</button><span></span></div>
   </section>
@@ -475,15 +676,18 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     <ul>
       <li>主要對象是 25–40 歲、有一些存款但還沒系統化配置的台灣上班族；其他族群也能用，但預設範例以這群人為準。</li>
       <li>本工具不推薦個別金融商品。報酬率、成本成長率、範例組合與衝擊幅度都是教學假設，不是預測。</li>
-      <li>緊急預備金月數與必要生活費的口徑採劉玉皙老師的說法，標示「待確認」，查證後更新。</li>
+      <li>緊急預備金月數（預設 6 個月）與「必要生活費只算伙食、固定成本、醫藥雜支三項」的口徑，採劉玉皙老師的說法，頁面上標示「待確認」，查證後更新。</li>
       <li>計算口徑依專案 wiki：個人資產負債表、現金流與儲蓄率、緊急預備金、目標資金缺口、每月應存、風險承受度（能力與意願取低者，不以年齡換算股票比例）。</li>
       <li>未來資產累積的通膨率（預設 2%）、預備金缺口以 12 個月補足、房貸利率（預設 2.0%）與負擔率 30%／40% 參考線都是教學假設，待提供官方資料後更新。</li>
-      <li>輸入只存在你的瀏覽器裡，不會上傳。</li>
+      <li>輸入只存在你的瀏覽器裡，不會上傳。「把結果寄給自己」只會開啟你自己的郵件程式並帶入摘要，要不要寄出由你決定，本網站不會收到內容。</li>
+      <li>有虛線底線的詞，點一下（或滑鼠移上去）可以看白話說明。</li>
     </ul>
   </footer>
 </div>
+<div class="term-tip" id="termTip" role="tooltip" hidden></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/5.0.1/anime.umd.min.js"></script>
 <script>
 (function () {
   "use strict";
@@ -869,7 +1073,9 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     Chart.defaults.font.family = css("--font-body");
     Chart.defaults.color = css("--muted");
     Chart.defaults.borderColor = css("--line");
-    Chart.defaults.animation = reduce ? false : { duration: 700, easing: "easeOutQuart" };
+    // 用合併而非整個取代：取代會讓 Chart.js 讀不到 animation 的 type 等預設鍵，顏色動畫找不到內插函式而丟出「this._fn is not a function」
+    if (reduce) Chart.defaults.animation = false;
+    else Object.assign(Chart.defaults.animation, { duration: 700, easing: "easeOutQuart" });
     Chart.defaults.plugins.legend.labels.boxWidth = 10;
     Chart.defaults.plugins.legend.labels.boxHeight = 10;
     Chart.defaults.plugins.tooltip.callbacks.label = function (ctx) {
@@ -1063,6 +1269,253 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
       <input type="range" id="sh_${a.key}" data-shock="${a.key}" min="-60" max="40" step="1" value="${S.shocks[a.key]}"></div>`).join("");
   }
 
+  /* ---------- 動畫（anime.js；載入失敗或偏好減少動態時一律直接顯示） ---------- */
+  const animOK = () => !reduce && typeof window.anime !== "undefined" && typeof anime.animate === "function";
+  const clearAnim = (els) => els.forEach((el) => { el.style.opacity = ""; el.style.transform = ""; });
+  // 1. KPI 數字從上一個顯示值滾動到新值；中途有新值時從目前數字改朝新目標，結束時一定是精確值
+  const kpiState = {};
+  function countTo(id, v) {
+    const el = $(id), st = kpiState[id] || (kpiState[id] = { v: 0, a: null });
+    if (st.a) { try { st.a.cancel(); } catch (e) {} st.a = null; }
+    if (!animOK() || !isFinite(v) || !isFinite(st.v) || st.v === v) { st.v = isFinite(v) ? v : 0; el.textContent = fmt(v); return; }
+    try {
+      st.a = anime.animate(st, { v, duration: 600, ease: "outQuart", onUpdate: () => { el.textContent = fmt(st.v); },
+        onComplete: () => { st.v = v; st.a = null; el.textContent = fmt(v); } });
+    } catch (e) { st.v = v; st.a = null; el.textContent = fmt(v); }
+  }
+  // KPI 顯示文字（非數字）時：停止滾動，下次出現數字從 0 開始
+  function kpiText(id, text) {
+    const st = kpiState[id];
+    if (st) { if (st.a) { try { st.a.cancel(); } catch (e) {} st.a = null; } st.v = 0; }
+    $(id).textContent = text;
+  }
+  // 2. 切換步驟時面板依序淡入；被打斷時先把上一批面板還原成完全顯示
+  let panelEls = [];
+  function enterPanels(n) {
+    try { if (panelEls.length && animOK()) anime.remove(panelEls); } catch (e) {}
+    clearAnim(panelEls); panelEls = [];
+    if (!animOK()) return;
+    const els = [...document.querySelectorAll("#step" + n + " .panel")].filter((el) => !el.parentElement.closest(".panel"));
+    if (!els.length) return;
+    try {
+      panelEls = els;
+      els.forEach((el) => { el.style.opacity = "0"; el.style.transform = "translateY(12px)"; });
+      anime.animate(els, { opacity: [0, 1], translateY: [12, 0], duration: 400, delay: anime.stagger(60), ease: "outQuad",
+        onComplete: () => { clearAnim(els); if (panelEls === els) panelEls = []; } });
+    } catch (e) { clearAnim(els); panelEls = []; }
+  }
+  // 3. 新增目標時，只讓最後一張（新的）目標卡滑入
+  function enterLastGoal() {
+    if (!animOK()) return;
+    const el = $("goalList").lastElementChild;
+    if (!el || !el.classList.contains("goal")) return;
+    try {
+      el.style.opacity = "0";
+      anime.animate(el, { opacity: [0, 1], translateY: [-8, 0], duration: 350, ease: "outQuad", onComplete: () => clearAnim([el]) });
+    } catch (e) { clearAnim([el]); }
+  }
+  // 4. 訊息區新出現警示時輕微強調一次（比較警示數量，數字變動不會重複觸發）
+  const WARN_BOXES = ["houseMsg", "goalMsg", "fundMsg", "ageMsg", "efMsg", "riskMsg", "allocMsg", "projMsg"];
+  const warnCount = {};
+  function pulseWarns() {
+    WARN_BOXES.forEach((id) => {
+      const box = $(id); if (!box) return;
+      const ws = box.querySelectorAll(".callout.warn"), prev = warnCount[id];
+      warnCount[id] = ws.length;
+      if (prev == null || ws.length <= prev || !animOK()) return;
+      try { anime.animate([...ws].slice(prev), { scale: [0.98, 1], opacity: [0.6, 1], duration: 450, ease: "outQuad" }); } catch (e) {}
+    });
+  }
+  // 5. 結果「意義翻轉」回饋：綠光＝變好（可加 ✓），橘光＝變差；第一次畫面（沒有前值）不觸發
+  function flash(el, cls, ms) {
+    el.classList.remove("flip-good", "flip-bad", "shine"); void el.offsetWidth; el.classList.add(cls);
+    clearTimeout(el._flashT); el._flashT = setTimeout(() => el.classList.remove(cls), ms || 600);
+  }
+  function flipFeedback(el, good, opt) {
+    if (!el || !animOK()) return;
+    opt = opt || {};
+    try {
+      flash(el, good ? "flip-good" : "flip-bad", 500);
+      if (opt.pop) anime.animate(el, { scale: [0.88, 1], duration: 300, ease: "outBack(1.7)", onComplete: () => { el.style.transform = ""; } });
+      if (good && opt.check) {
+        el.querySelectorAll(":scope > .flip-check").forEach((o) => o.remove());
+        const c = document.createElement("span");
+        c.className = "flip-check"; c.setAttribute("aria-hidden", "true"); c.textContent = "✓"; el.appendChild(c);
+        anime.animate(c, { opacity: [0, 1], scale: [0.4, 1], duration: 250, ease: "outBack(1.7)" });
+        setTimeout(() => { try { anime.animate(c, { opacity: 0, duration: 300, ease: "outQuad", onComplete: () => c.remove() }); } catch (e) { c.remove(); } }, 900);
+        setTimeout(() => c.remove(), 1600);
+      }
+    } catch (e) { el.style.transform = ""; }
+  }
+  // 記錄上一次的狀態，只有「有前值且值改變」才算翻轉；值為 undefined 代表此狀態目前不適用
+  const flipPrev = {};
+  function flipped(key, val) { const p = flipPrev[key]; flipPrev[key] = val; return p !== undefined && val !== undefined && p !== val; }
+  function stateFlips(st) {
+    try {
+      if (flipped("fcf", st.fcf)) flipFeedback($("kFcf").closest(".kpi"), st.fcf, { check: true });
+      if (flipped("ef", st.ef)) {
+        flipFeedback($("kEf").closest(".kpi"), st.ef, { check: true });
+        if (st.ef && animOK()) flash($("efFill"), "shine", 800);
+      }
+      if (flipped("goal", st.goal)) flipFeedback($("goalBadge"), st.goal, { pop: true });
+      if (flipped("house", st.house)) flipFeedback($("houseMsg"), st.house);
+      if (flipped("stress", st.stress)) flipFeedback($("stressBadge"), st.stress, { pop: true });
+    } catch (e) {}
+  }
+  // 6. 輸入欄「剛變成」不合理時水平搖一下；持續不合理時不重複
+  function markInvalid(t) {
+    const was = t.getAttribute("aria-invalid") === "true";
+    t.setAttribute("aria-invalid", "true");
+    if (was || !animOK()) return;
+    try {
+      anime.remove(t);
+      anime.animate(t, { translateX: [{ to: -5, duration: 60 }, { to: 5, duration: 60 }, { to: -3, duration: 60 }, { to: 3, duration: 60 }, { to: 0, duration: 60 }],
+        ease: "inOutSine", onComplete: () => { t.style.transform = ""; } });
+    } catch (e) { t.style.transform = ""; }
+  }
+  // 7. 步驟完成進度：往後走時，前面的步驟標成已完成（第一次變完成時 ✓ 彈出），下方細線填到目前步驟
+  const doneSteps = new Set();
+  let stepsReady = false;
+  function markSteps(n) {
+    const nav = document.querySelector("nav.steps"); if (!nav) return;
+    const first = !stepsReady; stepsReady = true;
+    nav.style.setProperty("--prog", String(n / 4));
+    if (first) return; // 載入頁面（含網址直接帶 #step3）不算完成
+    nav.querySelectorAll("button[data-step]").forEach((b) => {
+      const s = +b.dataset.step, nEl = b.querySelector(".n");
+      if (s >= n || doneSteps.has(s) || !nEl) return;
+      doneSteps.add(s); b.classList.add("done");
+      nEl.textContent = "✓"; nEl.setAttribute("aria-hidden", "true");
+      const t = b.querySelector(".t"); if (t) t.insertAdjacentHTML("beforeend", '<span class="sr-only">（已完成）</span>');
+      if (!animOK()) return;
+      try { anime.animate(nEl, { scale: [0.3, 1], duration: 350, ease: "outBack(1.7)", onComplete: () => { nEl.style.transform = ""; } }); } catch (e) { nEl.style.transform = ""; }
+    });
+  }
+
+  /* ---------- 術語白話說明（浮動說明框） ---------- */
+  // 說明須與本頁計算口徑一致；w＝wiki 頁 slug（沿用 WIKI_BASE），沒有對應頁就留 null
+  const GLOSSARY = {
+    fcf: { t: "每月自由現金流", d: "每月總收入扣掉生活支出，再扣掉貸款還款後，真正剩下來可以存或投資的錢。", w: null },
+    sr: { t: "現金儲蓄率", d: "每月剩下的錢占總收入的比例。例如收入 6 萬、剩 1.2 萬，就是 20%。", w: null },
+    nw: { t: "淨資產", d: "你擁有的全部東西（存款、投資、房子）減掉所有欠款後的數字，但不代表都能馬上拿來用。", w: null },
+    efGap: { t: "緊急預備金缺口", d: "預備金是失業或急用時撐生活的錢。缺口＝目標金額減掉你現在可動用的現金，還差多少。", w: null },
+    riskProfile: { t: "風險屬性", d: "取風險承受能力、承受意願和你能接受的最大虧損三者中最保守的那一個，分成保守到積極五種。", w: null },
+    essential: { t: "必要生活費", d: "只算伙食、固定成本、醫藥雜支三項，是計算預備金要準備幾個月的基礎（說法查證中）。", w: null },
+    annualReturn: { t: "有效年報酬假設", d: "假設存下來的錢每年平均能長多少 %，只是用來試算的假設，不是保證或預測。", w: "time-value-of-money" },
+    goalGrowth: { t: "目標成本年成長率", d: "目標的價格每年會漲多少 %。今天 100 萬的目標，幾年後可能要更多錢才辦得到。", w: "time-value-of-money" },
+    monthlySave: { t: "每月應存", d: "為了準時達成目標，扣掉已存好的部分後，從現在起每個月要存多少錢。", w: "goal-funding-gap" },
+    assigned: { t: "已指派資金", d: "你已經存好、先劃給這個目標的錢。這筆錢就不再算進預備金或可投資的錢。", w: "goal-funding-gap" },
+    dti: { t: "房貸負擔率", d: "每月房貸占每月總收入的比例。比例越高，生活和存錢的空間就越小。", w: "debt-amortization" },
+    liquid: { t: "可動用資金", d: "現金與存款扣掉已指派給人生目標的錢，剩下真正能拿來應急的部分。", w: null },
+    coverMonths: { t: "可撐月數", d: "如果收入突然中斷，可動用資金大約能支付幾個月的必要生活費。", w: null },
+    capacity: { t: "風險承受能力", d: "從收入穩定度、預備金、負債和家庭負擔看，萬一虧錢會不會影響生活和目標。", w: null },
+    willingness: { t: "風險承受意願", d: "心理上能不能接受下跌：遇到大跌時，你是忍得住不賣，還是會想全部賣掉。", w: null },
+    shock: { t: "市場衝擊情境", d: "假設市場突然大跌（例如股票跌 30%），看看你的組合會變怎樣。是模擬，不是預測。", w: null },
+    portfolioPL: { t: "組合損益", d: "每種資產的比例乘上它在情境中的漲跌，加總起來就是整個組合大概賺或賠幾 %。", w: null },
+    financial: { t: "金融資產", d: "現金存款、股票、債券、黃金、REITs 的合計，不含房子和其他資產。", w: null },
+    investable: { t: "可配置金額", d: "金融資產扣掉已指派給目標的錢和已備好的預備金，剩下能拿來分配的錢。", w: null },
+    band: { t: "帶狀區間", d: "圖上的陰影範圍：年報酬比假設高 2% 或低 2% 時，資產可能落在的高低範圍。", w: null },
+    nominalReal: { t: "名目與實質", d: "名目是帳面上的金額；實質是扣掉物價上漲後，換成今天的購買力大概值多少。", w: "inflation-real-return" }
+  };
+  const termHTML = (k, text) => `<span class="term" data-term="${k}" tabindex="0" role="button" aria-haspopup="dialog">${text}</span>`;
+  const tip = $("termTip");
+  const canHover = !!(window.matchMedia && window.matchMedia("(hover: hover)").matches);
+  let tipFor = null, tipBy = "", hideT = 0;
+  function placeTip(el) {
+    const r = el.getBoundingClientRect(), m = 8, vw = document.documentElement.clientWidth, vh = window.innerHeight;
+    const tw = tip.offsetWidth, th = tip.offsetHeight;
+    let top = r.bottom + 6;
+    if (top + th > vh - m && r.top - th - 6 > m) top = r.top - th - 6;   // 下方放不下就放上方
+    tip.style.left = Math.max(m, Math.min(r.left, vw - tw - m)) + "px";
+    tip.style.top = top + "px";
+  }
+  function showTip(el, by) {
+    const g = GLOSSARY[el.dataset.term]; if (!g) return;
+    clearTimeout(hideT);
+    if (tipFor === el) { if (by === "click") tipBy = by; return; }
+    if (tipFor) { tipFor.removeAttribute("aria-describedby"); tipFor.setAttribute("aria-expanded", "false"); }
+    tipFor = el; tipBy = by;
+    tip.innerHTML = `<strong>${esc(g.t)}</strong>${esc(g.d)}` +
+      (g.w ? `<br><a href="${WIKI_BASE + g.w}.md" target="_blank" rel="noopener">看 wiki 說明 →</a>` : "");
+    tip.hidden = false;
+    el.setAttribute("aria-describedby", "termTip"); el.setAttribute("aria-expanded", "true");
+    placeTip(el);
+    if (animOK()) { try { anime.remove(tip); anime.animate(tip, { opacity: [0, 1], translateY: [4, 0], duration: 180, ease: "outQuad" }); } catch (e) {} }
+  }
+  function hideTip() {
+    clearTimeout(hideT);
+    if (!tipFor) return;
+    tipFor.removeAttribute("aria-describedby"); tipFor.setAttribute("aria-expanded", "false");
+    tipFor = null; tipBy = ""; tip.hidden = true;
+    try { if (animOK()) anime.remove(tip); } catch (e) {}
+    tip.style.opacity = ""; tip.style.transform = "";
+  }
+  const inTipZone = (n) => !!(n && n.closest && (n.closest(".term") === tipFor || tip.contains(n)));
+  document.addEventListener("mouseover", (e) => {
+    if (!canHover) return;
+    const t = e.target.closest && e.target.closest(".term");
+    if (t) showTip(t, "hover"); else if (tip.contains(e.target)) clearTimeout(hideT);
+  });
+  document.addEventListener("mouseout", (e) => {
+    if (!canHover || !tipFor || tipBy === "click" || tipBy === "focus") return;
+    if (inTipZone(e.target) && !inTipZone(e.relatedTarget)) { clearTimeout(hideT); hideT = setTimeout(hideTip, 150); }
+  });
+  document.addEventListener("click", (e) => {
+    const t = e.target.closest && e.target.closest(".term");
+    if (t) { e.preventDefault(); if (tipFor === t && tipBy === "click") hideTip(); else showTip(t, "click"); return; }   // preventDefault：點 label 裡的術語不會跳到輸入框
+    if (tipFor && !tip.contains(e.target)) hideTip();
+  });
+  document.addEventListener("keydown", (e) => {
+    const t = e.target.closest && e.target.closest(".term");
+    if (t && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); if (tipFor === t && tipBy === "click") hideTip(); else showTip(t, "click"); }
+    else if (e.key === "Escape" && tipFor) { const f = tipFor; hideTip(); f.focus(); }
+  });
+  document.addEventListener("focusin", (e) => { const t = e.target.closest && e.target.closest(".term"); if (t && tipFor !== t) showTip(t, "focus"); });
+  document.addEventListener("focusout", (e) => {
+    if (tipFor && e.target === tipFor && tipBy === "focus" && !inTipZone(e.relatedTarget)) hideTip();
+  });
+  window.addEventListener("scroll", () => { if (tipFor) hideTip(); }, { passive: true, capture: true });
+  window.addEventListener("resize", () => { if (tipFor) hideTip(); });
+
+  /* ---------- 把結果寄給自己 ---------- */
+  // 寄送方式集中在 RESULT_TRANSPORT：目前用 mailto（開啟使用者自己的郵件程式，不經過任何伺服器）。
+  // 之後若接後端（如 Firebase），只要換掉 send()，按鈕與 buildResultSummary() 不用改；換之前須先更新頁尾隱私說明與資料安全規則（見計畫書 D10）。
+  const RESULT_TRANSPORT = {
+    name: "mailto",
+    send(sum) {
+      window.location.href = "mailto:?subject=" + encodeURIComponent(sum.subject) + "&body=" + encodeURIComponent(sum.body);
+      return Promise.resolve("opened");
+    }
+  };
+  function buildResultSummary(R) {
+    const d = new Date(), day = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
+    const M = MODELS[R.level], L = [];
+    L.push("資產配置實驗室｜試算摘要（" + day + "）", "");
+    L.push("【每月現金流】", "每月自由現金流：" + fmt(R.FCF), "現金儲蓄率：" + (R.SR == null ? "—" : pct(R.SR, 1)), "");
+    L.push("【資產負債】", "淨資產：" + fmt(R.NW) + "（資產 " + fmtW(R.assetsTotal) + "／負債 " + fmtW(R.liabTotal) + "）",
+      "緊急預備金（目標 " + S.efMonths + " 個月）：" + (R.efGap > 0 ? "還差 " + fmt(R.efGap) : "已足額"), "");
+    L.push("【人生目標】");
+    if (R.goals.length) {
+      R.goals.forEach((g) => L.push("・" + (g.name || "未命名") + "：" + g.years + " 年後約需 " + fmt(g.GT) + "，每月應存 " + fmt(g.c)));
+      L.push("所有目標每月合計應存：" + fmt(R.totalC));
+    } else L.push("（尚未設定目標）");
+    L.push("", "【風險與配置】", "風險屬性（建議）：" + MODELS[R.rec].name + (R.level !== R.rec ? "；目前查看：" + M.name : ""),
+      M.name + "配置比例：" + ASSETS.map((a) => a.name + " " + M.w[a.key] + "%").join("、"),
+      "可配置金額：" + fmt(R.investable), "");
+    L.push("※ 報酬率、通膨、範例組合與衝擊幅度都是教學假設，不是預測，也不是投資建議；本工具不推薦個別金融商品。",
+      "※ 這封信由你自己的郵件程式寄出，資產配置實驗室不會收到內容。");
+    return { subject: "資產配置實驗室試算摘要 " + day, body: L.join("\n") };
+  }
+  async function sendResult() {
+    const sum = buildResultSummary(compute());
+    let copied = false;
+    try { if (navigator.clipboard) { await navigator.clipboard.writeText(sum.body); copied = true; } } catch (e) {}
+    try { await RESULT_TRANSPORT.send(sum); } catch (e) {}
+    $("mailMsg").innerHTML = `<div class="callout ok">已嘗試開啟你的郵件程式，收件人請填自己的信箱。` +
+      (copied ? "摘要也已複製到剪貼簿；如果郵件程式沒有開啟或內容被截斷，可以直接貼上。" : "如果郵件程式沒有開啟，可能是這台電腦沒有設定預設郵件程式。") + `</div>`;
+  }
+  $("mailBtn").addEventListener("click", sendResult);
+
   /* ---------- 更新畫面 ---------- */
   function update() {
     const R = compute();
@@ -1070,11 +1523,11 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     const ok = C("--ok"), warn = C("--warn"), accent = C("--accent");
 
     // 摘要
-    $("kFcf").textContent = fmt(R.FCF); $("kFcf").className = "value " + (R.FCF < 0 ? "is-warn" : "");
-    $("kSr").textContent = R.SR == null ? "收入為 0，無法計算儲蓄率" : "現金儲蓄率 " + pct(R.SR, 1);
-    $("kNw").textContent = fmt(R.NW); $("kNw").className = "value " + (R.NW < 0 ? "is-warn" : "");
+    countTo("kFcf", R.FCF); $("kFcf").className = "value " + (R.FCF < 0 ? "is-warn" : "");
+    $("kSr").innerHTML = R.SR == null ? "收入為 0，無法計算儲蓄率" : termHTML("sr", "現金儲蓄率") + " " + pct(R.SR, 1);
+    countTo("kNw", R.NW); $("kNw").className = "value " + (R.NW < 0 ? "is-warn" : "");
     $("kNwSub").textContent = "資產 " + fmtW(R.assetsTotal) + "／負債 " + fmtW(R.liabTotal);
-    $("kEf").textContent = R.efGap > 0 ? fmt(R.efGap) : "已足額"; $("kEf").className = "value " + (R.efGap > 0 ? "is-warn" : "is-ok");
+    if (R.efGap > 0) countTo("kEf", R.efGap); else kpiText("kEf", "已足額"); $("kEf").className = "value " + (R.efGap > 0 ? "is-warn" : "is-ok");
     $("kEfSub").innerHTML = "目標 " + S.efMonths + " 個月 " + badge("pending", "待確認");
     $("kRisk").textContent = MODELS[R.rec].name;
     $("kRiskSub").textContent = "能力 " + R.cap.toFixed(0) + "／意願 " + R.will.toFixed(0);
@@ -1253,7 +1706,7 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
     const M = MODELS[R.level];
     $("levelChips").innerHTML = MODELS.map((m, i) => `<button type="button" data-level="${i}" class="${i === R.level ? "on" : ""} ${i === R.rec ? "rec" : ""}">${m.name}</button>`).join("");
     $("allocTitle").textContent = M.name + "配置比例";
-    $("investableNote").textContent = "可配置金額 " + fmt(R.investable);
+    $("investableNote").innerHTML = termHTML("investable", "可配置金額") + " " + fmt(R.investable);
     charts.alloc.data.datasets[0].data = ASSETS.map((a) => M.w[a.key]);
     charts.alloc.data.datasets[0].backgroundColor = ASSETS.map((a) => C(a.color));
     charts.alloc.data.datasets[0].borderColor = C("--surface");
@@ -1318,6 +1771,9 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
       (P.events.length ? P.events.map((e) => `第 ${+e.year.toFixed(1)} 年付「${esc(e.name)}」${fmt(e.GT)}：付前 ${fmt(e.before)}，付後 ${fmt(e.after)}` + (e.shortfall > 0 ? `，<strong>此目標資金不足 ${fmt(e.shortfall)}</strong>` : "")).join("；") + "。" : "") +
       `</div>`;
 
+    pulseWarns();
+    stateFlips({ fcf: R.FCF >= 0, ef: R.efGap <= 0, goal: R.goals.length ? feasible : undefined,
+      house: H.loan > 0 && H.ratio != null ? H.ratio < AFFORD_LINES[1] : undefined, stress: !(myLoss < accept) });
     save();
   }
 
@@ -1325,11 +1781,11 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   // 讀數字輸入（審查 H-2）：空白或還沒打完（如「-」）時不更新，保留上一個有效值；超出範圍時夾回範圍並標示欄位
   const readNum = (t, range) => {
     const raw = parseFloat(t.value);
-    if (t.value.trim() === "" || !isFinite(raw)) { t.setAttribute("aria-invalid", "true"); return null; }
+    if (t.value.trim() === "" || !isFinite(raw)) { markInvalid(t); return null; }
     // 低於下限多半是還沒打完（如年齡打到「3」準備打「35」）：先不更新；超過上限才夾回上限
-    if (raw < range[0]) { t.setAttribute("aria-invalid", "true"); return null; }
+    if (raw < range[0]) { markInvalid(t); return null; }
     const v = Math.min(range[1], raw);
-    if (v !== raw) t.setAttribute("aria-invalid", "true"); else t.removeAttribute("aria-invalid");
+    if (v !== raw) markInvalid(t); else t.removeAttribute("aria-invalid");
     return v;
   };
   document.addEventListener("focusout", (e) => {
@@ -1387,14 +1843,14 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
       if (j >= 0 && j < S.goals.length) { [S.goals[i], S.goals[j]] = [S.goals[j], S.goals[i]]; renderGoals(); update(); }
     }
     else if (t.id === "projFollow") { S.projContribution = null; update(); }
-    else if (t.dataset.preset != null) { const p = GOAL_PRESETS[+t.dataset.preset]; S.goals.push({ name: p.name, cost: p.cost, years: p.years, assigned: 0 }); renderGoals(); update(); }
+    else if (t.dataset.preset != null) { const p = GOAL_PRESETS[+t.dataset.preset]; S.goals.push({ name: p.name, cost: p.cost, years: p.years, assigned: 0 }); renderGoals(); enterLastGoal(); update(); }
     else if (t.id === "addChildGoal") {
       const cost = childCost(S.child.tier).total, gi = S.goals.findIndex((g) => g.name === CHILD_GOAL_NAME);
-      if (gi >= 0) { S.goals[gi].cost = cost; S.goals[gi].years = S.child.years; }
-      else S.goals.push({ name: CHILD_GOAL_NAME, cost, years: S.child.years, assigned: 0 });
-      renderGoals(); update();
+      if (gi >= 0) { S.goals[gi].cost = cost; S.goals[gi].years = S.child.years; renderGoals(); }
+      else { S.goals.push({ name: CHILD_GOAL_NAME, cost, years: S.child.years, assigned: 0 }); renderGoals(); enterLastGoal(); }
+      update();
     }
-    else if (t.id === "addGoal") { S.goals.push({ name: "新目標", cost: 500000, years: 5, assigned: 0 }); renderGoals(); update(); }
+    else if (t.id === "addGoal") { S.goals.push({ name: "新目標", cost: 500000, years: 5, assigned: 0 }); renderGoals(); enterLastGoal(); update(); }
     else if (t.dataset.level != null) { const lv = +t.dataset.level; S.pick = lv === compute().rec ? null : lv; update(); }
     else if (t.dataset.step || t.dataset.go) { go(+(t.dataset.step || t.dataset.go)); }
     else if (t.id === "resetBtn") { S = clone(DEFAULTS); fillInputs(); update(); }
@@ -1403,6 +1859,8 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   function go(n, fromHash) {
     document.querySelectorAll("nav.steps button").forEach((b) => b.setAttribute("aria-selected", String(+b.dataset.step === n)));
     for (let i = 1; i <= 4; i++) $("step" + i).hidden = i !== n;
+    enterPanels(n);
+    markSteps(n);
     if (!fromHash) { try { history.replaceState(null, "", "#step" + n); } catch (e) {} }
     // 切換步驟時重播圖表進場動畫
     requestAnimationFrame(() => {
@@ -1420,7 +1878,237 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   if (window.matchMedia) window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change", refreshTheme);
   new MutationObserver(refreshTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 
+  /* ---------- 動態展示首頁 ---------- */
+  // 數字一律用預設範例（DEFAULTS）即時計算，與工具的範例一致；捲動進度驅動 anime.js 時間軸（tl.seek），往回捲會倒播。
+  // 不能動畫時（CDN 失敗或偏好減少動態）不建時間軸，畫面直接是每一幕的最後狀態。
+  const IC = { stock: "#6E9CD0", bond: "#7DBA88", gold: "#E0BC4E", reit: "#D98B68", cash: "#A0B3B6", accent: "#5BE3B0", warn: "#E68B63", line: "#22313A", muted: "#8FA3A6" };
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  const easeIO = (x) => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+  const sceneP = (el) => { const r = el.getBoundingClientRect(), span = r.height - window.innerHeight; return span <= 0 ? (r.top <= 0 ? 1 : 0) : clamp01(-r.top / span); };
+  const introScenes = [];
+  const introNums = { fcf: 0, nw: 0 };
+  let introR = null, orbM = 0, introNarrow = null;
+  const introW = () => window.innerWidth < 640 ? 400 : 720;   // 窄螢幕用較窄的 viewBox，SVG 文字才不會縮得太小
+
+  // 開場線框球：Canvas 2D 自己做投影（不另載 3D 函式庫）；之後若改用 Three.js，只要換掉 drawOrb
+  function drawOrb(t) {
+    const cv = $("orb"); if (!cv || !cv.getContext) return;
+    const W = cv.clientWidth, H = cv.clientHeight; if (!W || !H) return;
+    const dpr = Math.min(2, window.devicePixelRatio || 1);
+    if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) { cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); }
+    const ctx = cv.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, W, H);
+    const m = easeIO(orbM), R = Math.min(W, H) * (W < 640 ? .4 : .32), cx = W / 2, cy = H / 2;
+    const ay = t * .00022, tilt = .42 * (1 - m), ca = Math.cos(ay), sa = Math.sin(ay), ct = Math.cos(tilt), st = Math.sin(tilt);
+    const rot = (x, y, z) => { const x1 = x * ca + z * sa, z1 = -x * sa + z * ca; return [x1, y * ct - z1 * st, y * st + z1 * ct]; };
+    const proj = (p) => { const k = 1 / (1 - p[2] / (R * 4.5)); return [cx + p[0] * k, cy + p[1] * k, p[2]]; };
+    ctx.globalCompositeOperation = "lighter"; ctx.lineCap = "round";
+    const seg = (pts, color, base, width) => {
+      ctx.strokeStyle = color; ctx.lineWidth = width;
+      for (let j = 0; j < pts.length - 1; j++) {
+        const a = pts[j], b = pts[j + 1], z = (a[2] + b[2]) / 2;
+        ctx.globalAlpha = base * (.18 + .82 * clamp01((z / R + 1) / 2));
+        ctx.beginPath(); ctx.moveTo(a[0], a[1]); ctx.lineTo(b[0], b[1]); ctx.stroke();
+      }
+    };
+    // 經線：展開成圓環時淡出
+    if (m < .98) for (let k = 0; k < 10; k++) {
+      const th = k / 10 * Math.PI, pts = [];
+      for (let j = 0; j <= 48; j++) { const ph = -Math.PI / 2 + j / 48 * Math.PI; pts.push(proj(rot(R * Math.cos(ph) * Math.cos(th), R * Math.sin(ph), R * Math.cos(ph) * Math.sin(th)))); }
+      seg(pts, IC.accent, .38 * (1 - m), 1);
+    }
+    // 五條彩色緯線 → 捲動時攤平成五圈配置圓環
+    const cols = [IC.stock, IC.bond, IC.gold, IC.reit, IC.cash], lats = [-.95, -.48, 0, .48, .95];
+    cols.forEach((col, i) => {
+      const lat = lats[i], ri = R * (.4 + .14 * i), spin = ay * (i % 2 ? .8 : -.8), pts = [];
+      for (let j = 0; j <= 96; j++) {
+        const a = j / 96 * Math.PI * 2, s = rot(R * Math.cos(lat) * Math.cos(a), R * Math.sin(lat), R * Math.cos(lat) * Math.sin(a));
+        const b = a + spin, g = [ri * Math.cos(b), ri * Math.sin(b), 0];
+        pts.push(proj([s[0] + (g[0] - s[0]) * m, s[1] + (g[1] - s[1]) * m, s[2] + (g[2] - s[2]) * m]));
+      }
+      seg(pts, col, .95, 1.6 + m * 1.6);
+      ctx.fillStyle = col;
+      for (let j = 0; j < 96; j += 8) { ctx.globalAlpha = .9; ctx.fillRect(pts[j][0] - 1.2, pts[j][1] - 1.2, 2.4, 2.4); }
+    });
+    ctx.globalAlpha = 1; ctx.globalCompositeOperation = "source-over";
+  }
+  let orbRun = false;
+  const orbVisible = () => { if ($("intro").classList.contains("is-3d")) return false; const r = $("sc0").getBoundingClientRect(); return r.bottom > 0 && r.top < window.innerHeight; };   // 3D 版接手後 2D 球停止繪製
+  function orbTick(t) { if (!orbVisible()) { orbRun = false; return; } drawOrb(t); requestAnimationFrame(orbTick); }
+  function orbWake() { if (reduce) return; if (!orbRun && orbVisible()) { orbRun = true; requestAnimationFrame(orbTick); } }
+
+  // 各幕 SVG：以預設範例的計算結果產生（不能動畫時，這就是最後畫面）
+  function buildGoalsSvg(R) {
+    const W = introW(), goals = R.goals.slice(0, 4), maxY = Math.max(10, ...goals.map((g) => g.years)), x0 = 30, x1 = W - 30;
+    const gx = (y) => x0 + y / maxY * (x1 - x0), cols = [IC.gold, IC.bond, IC.stock, IC.reit];
+    let s = `<line class="g-axis" x1="${x0}" y1="128" x2="${x1}" y2="128" stroke="${IC.muted}" stroke-width="2" stroke-linecap="round"/>` +
+      `<text class="muted" x="${x0}" y="160" font-size="13">${DEFAULTS.age} 歲・今天</text>`;
+    goals.forEach((g, i) => {
+      const x = gx(g.years), anchor = x > W - 100 ? "end" : x < 90 ? "start" : "middle", up = i % 2 === 0;
+      const ty = up ? 58 : 190, sy1 = up ? 92 : 140, sy2 = up ? 118 : 170;
+      s += `<g class="g-node"><line class="g-stem" x1="${x}" y1="${sy1}" x2="${x}" y2="${sy2}" stroke="${cols[i]}" stroke-width="1.5" stroke-dasharray="3 3"/>` +
+        `<circle class="pop" cx="${x}" cy="128" r="9" fill="${cols[i]}"/>` +
+        `<text class="g-label" x="${x}" y="${ty}" font-size="15" font-weight="700" text-anchor="${anchor}">${esc(g.name)}</text>` +
+        `<text class="g-label muted num" x="${x}" y="${ty + 20}" font-size="13" text-anchor="${anchor}">${g.years} 年後・約 ${fmtW(g.GT)}</text></g>`;
+    });
+    $("vizGoals").setAttribute("viewBox", `0 0 ${W} 220`);
+    $("vizGoals").innerHTML = s;
+  }
+  function buildCashSvg(R) {
+    const Y = Math.max(1, R.Y), parts = [["生活費", R.E, IC.cash], ["貸款還款", DEFAULTS.debtPay, IC.warn], ["每月可存", Math.max(0, R.FCF), IC.accent]];
+    const W = introW(), X0 = 30, Wt = W - 60, gap = 8, avail = Wt - gap * (parts.length - 1);
+    let s = `<rect class="c-top grow-x" x="${X0}" y="16" width="${Wt}" height="34" rx="6" fill="#2A3B44"/>` +
+      `<text class="c-lab" x="${X0 + 12}" y="38" font-size="14" font-weight="700">收入 <tspan class="num">${fmt(R.Y)}</tspan></text>`;
+    let tx = X0, bx = X0, flows = "", bars = "", labs = "";
+    parts.forEach(([name, v, col]) => {
+      const tw = v / Y * Wt, bw = v / Y * avail;
+      flows += `<polygon class="c-flow" points="${tx},50 ${tx + tw},50 ${bx + bw},116 ${bx},116" fill="${col}" opacity=".22"/>`;
+      bars += `<rect class="c-bar grow-x" x="${bx}" y="116" width="${Math.max(2, bw)}" height="34" rx="6" fill="${col}"/>`;
+      const lx = bx + bw / 2, anchor = bw < 90 ? (bx + bw > W - 40 ? "end" : "middle") : "middle";
+      labs += `<text class="c-lab" x="${lx}" y="172" font-size="13" font-weight="700" text-anchor="${anchor}">${name}</text>` +
+        `<text class="c-lab muted num" x="${lx}" y="191" font-size="12.5" text-anchor="${anchor}">${fmtW(v)}</text>`;
+      tx += tw; bx += bw + gap;
+    });
+    $("vizCash").setAttribute("viewBox", `0 0 ${W} 200`);
+    $("vizCash").innerHTML = s + flows + bars + labs;
+  }
+  function buildBalanceSvg(R) {
+    const assets = [["現金與存款", DEFAULTS.a_cash, IC.cash], ["股票", DEFAULTS.a_stock, IC.stock], ["債券", DEFAULTS.a_bond, IC.bond], ["黃金", DEFAULTS.a_gold, IC.gold], ["REITs", DEFAULTS.a_reit, IC.reit], ["不動產", DEFAULTS.a_re, "#A593CA"], ["其他", DEFAULTS.a_other, "#8C9189"]].filter((a) => a[1] > 0);
+    const W = introW(), nar = W < 700, cw = nar ? 112 : 150, xs = nar ? [18, 144, 270] : [120, 300, 480], base = 150, k = 118 / Math.max(1, R.assetsTotal, R.liabTotal);
+    let s = `<line x1="${xs[0] - 10}" y1="${base}" x2="${xs[2] + cw + 10}" y2="${base}" stroke="${IC.muted}" stroke-width="1.5"/>`, y = base;
+    assets.forEach(([name, v, col]) => {
+      const h = v * k; y -= h;
+      s += `<g class="b-asset"><rect class="grow" x="${xs[0]}" y="${y}" width="${cw}" height="${h}" fill="${col}" stroke="#070B0D" stroke-width="2"/>` +
+        (h > 30 ? `<text x="${xs[0] + cw / 2}" y="${y + h / 2 + 5}" font-size="13" font-weight="700" text-anchor="middle" fill="#070B0D" style="fill:#070B0D">${name} ${fmtW(v)}</text>` : "") + `</g>`;
+    });
+    const lh = R.liabTotal * k, nh = Math.max(0, R.NW) * k;
+    s += `<text class="b-title" x="${xs[0] + cw / 2}" y="${y - 10}" font-size="14" font-weight="700" text-anchor="middle">資產 ${fmtW(R.assetsTotal)}</text>`;
+    s += `<rect class="b-liab grow-down" x="${xs[1]}" y="${base}" width="${cw}" height="${Math.max(2, lh)}" fill="${IC.warn}"/>` +
+      `<text class="b-title" x="${xs[1] + cw / 2}" y="${base + lh + 20}" font-size="14" font-weight="700" text-anchor="middle">負債 −${fmtW(R.liabTotal)}</text>`;
+    s += `<rect class="b-nw grow" x="${xs[2]}" y="${base - nh}" width="${cw}" height="${nh}" fill="${IC.accent}"/>` +
+      `<text class="b-title" x="${xs[2] + cw / 2}" y="${base - nh - 10}" font-size="14" font-weight="700" text-anchor="middle">淨資產 ${fmtW(R.NW)}</text>`;
+    $("vizBalance").setAttribute("viewBox", `0 0 ${W} 230`);
+    $("vizBalance").innerHTML = s;
+  }
+  function buildAllocSvg(R) {
+    const M = MODELS[R.rec], c = 160, r = 112, items = ASSETS.filter((a) => M.w[a.key] > 0);
+    const pt = (deg, rr) => [c + rr * Math.cos(deg * Math.PI / 180), c + rr * Math.sin(deg * Math.PI / 180)];
+    let s = `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${IC.line}" stroke-width="22"/>`, a0 = -90, dots = "";
+    let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    items.forEach((a) => {
+      const span = M.w[a.key] / 100 * 360, a1 = a0 + span, g = Math.min(2, span / 4);
+      const p1 = pt(a0 + g, r), p2 = pt(a1 - g, r);
+      s += `<path class="a-arc" d="M ${p1[0].toFixed(2)} ${p1[1].toFixed(2)} A ${r} ${r} 0 ${span - 2 * g > 180 ? 1 : 0} 1 ${p2[0].toFixed(2)} ${p2[1].toFixed(2)}" fill="none" stroke="${IC[a.key]}" stroke-width="22"/>`;
+      const n = Math.max(2, Math.round(M.w[a.key] / 100 * 48));
+      for (let i = 0; i < n; i++) {
+        const p = pt(a0 + (i + .5) / n * span, r);
+        dots += `<circle class="a-dot" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.5" fill="${IC[a.key]}" data-dx="${((rnd() - .5) * 360).toFixed(0)}" data-dy="${((rnd() - .5) * 360).toFixed(0)}" opacity="0"/>`;
+      }
+      a0 = a1;
+    });
+    s += dots + `<text class="a-center" x="${c}" y="${c - 2}" font-size="22" font-weight="700" text-anchor="middle">${M.name}</text>` +
+      `<text class="a-center muted" x="${c}" y="${c + 22}" font-size="13" text-anchor="middle">範例組合</text>`;
+    $("vizAlloc").innerHTML = s;
+    $("allocLegend").innerHTML = items.map((a) => `<li class="a-leg"><span class="dot" style="background:${IC[a.key]}"></span>${a.name}<span class="pct">${M.w[a.key]}%</span></li>`).join("");
+  }
+
+  // 每一幕一條時間軸；scroll 時依進度 seek
+  function buildIntroTimelines() {
+    const TL = () => anime.createTimeline({ autoplay: false, defaults: { ease: "outQuad", duration: 600 } });
+    const draw = (sel) => anime.svg.createDrawable(sel);
+    // 01 人生目標
+    let tl = TL();
+    tl.add(draw("#vizGoals .g-axis"), { draw: ["0 0", "0 1"], duration: 900, ease: "inOutQuad" });
+    document.querySelectorAll("#vizGoals .g-node").forEach((g) => {
+      tl.add(g.querySelector("circle"), { scale: [0, 1], ease: "outBack(2)", duration: 450 }, "-=150")
+        .add(draw(g.querySelector(".g-stem")), { draw: ["0 0", "0 1"], duration: 300 }, "-=200")
+        .add(g.querySelectorAll(".g-label"), { opacity: [0, 1], translateY: [8, 0], duration: 400, delay: anime.stagger(80) }, "-=150");
+    });
+    introScenes.push({ el: $("sc1"), tl });
+    // 02 現金流
+    tl = TL();
+    tl.add("#vizCash .c-top", { scaleX: [0, 1], duration: 700, ease: "inOutQuad" })
+      .add("#vizCash .c-flow", { opacity: [0, .22], duration: 500, delay: anime.stagger(120) }, "-=100")
+      .add("#vizCash .c-bar", { scaleX: [0, 1], duration: 600, delay: anime.stagger(140) }, "-=400")
+      .add("#vizCash .c-lab", { opacity: [0, 1], duration: 400, delay: anime.stagger(40) }, "-=300")
+      .add(introNums, { fcf: [0, introR.FCF], duration: 1200, ease: "outQuart" }, 250);
+    introScenes.push({ el: $("sc2"), tl, after: () => { $("numFcf").textContent = fmt(introNums.fcf); } });
+    // 03 資產負債
+    tl = TL();
+    tl.add("#vizBalance .b-asset rect", { scaleY: [0, 1], duration: 500, delay: anime.stagger(150) })
+      .add("#vizBalance .b-liab", { scaleY: [0, 1], duration: 450 }, "-=100")
+      .add("#vizBalance .b-nw", { scaleY: [0, 1], duration: 650, ease: "outBack(1.4)" }, "+=100")
+      .add("#vizBalance text", { opacity: [0, 1], duration: 400, delay: anime.stagger(60) }, "-=500")
+      .add(introNums, { nw: [0, introR.NW], duration: 1300, ease: "outQuart" }, 200);
+    introScenes.push({ el: $("sc3"), tl, after: () => { $("numNw").textContent = fmt(introNums.nw); } });
+    // 04 配置：散開的粒子聚成圓環，圓弧畫出後粒子淡出
+    tl = TL();
+    const dots = [...document.querySelectorAll("#vizAlloc .a-dot")];
+    tl.add(dots, { translateX: (el) => [+el.dataset.dx, 0], translateY: (el) => [+el.dataset.dy, 0], opacity: [0, 1], duration: 900, delay: anime.stagger(12), ease: "outCubic" })
+      .add(draw("#vizAlloc .a-arc"), { draw: ["0 0", "0 1"], duration: 500, delay: anime.stagger(160), ease: "inOutQuad" }, "-=200")
+      .add(dots, { opacity: [1, 0], duration: 400 }, "-=500")
+      .add("#vizAlloc .a-center", { opacity: [0, 1], translateY: [6, 0], duration: 400 }, "-=300")
+      .add(".a-leg", { opacity: [0, 1], translateX: [-10, 0], duration: 350, delay: anime.stagger(90) }, 300);   // 圖例早一點出現（3D 版沒有 SVG 圓環時才不會空著）
+    introScenes.push({ el: $("sc4"), tl });
+  }
+
+  let introTick = false;
+  function renderIntro() {
+    introTick = false;
+    const tool = $("tool").getBoundingClientRect();
+    $("introSkip").hidden = tool.top < window.innerHeight * .6;
+    if (reduce || !animOK()) return;
+    const p0 = sceneP($("sc0"));
+    orbM = clamp01((p0 - .08) / .6);
+    const fade = clamp01((p0 - .3) / .4), copy = $("heroCopy");
+    copy.style.opacity = String(1 - fade); copy.style.transform = `translateY(${-40 * fade}px)`;
+    document.querySelector("#sc0 .scroll-hint").style.opacity = String(1 - clamp01(p0 / .12));
+    introScenes.forEach((s) => { s.tl.seek(clamp01((sceneP(s.el) - .02) / .62) * s.tl.duration); if (s.after) s.after(); });
+    orbWake();
+  }
+  const onIntroScroll = () => { if (!introTick) { introTick = true; requestAnimationFrame(renderIntro); } };
+
+  // 產生各幕 SVG 與時間軸；螢幕寬度跨過 640px 時重建
+  function buildIntroScenes() {
+    introNarrow = window.innerWidth < 640;
+    introScenes.length = 0;
+    buildGoalsSvg(introR); buildCashSvg(introR); buildBalanceSvg(introR); buildAllocSvg(introR);
+    document.querySelectorAll("#vizAlloc .a-dot").forEach((d) => d.setAttribute("opacity", "0"));
+    if (reduce || !animOK()) return;
+    try { buildIntroTimelines(); }
+    catch (e) {   // 時間軸建立失敗：清掉已套用的起始樣式，退回靜態畫面
+      introScenes.length = 0;
+      document.querySelectorAll("#intro svg *, .a-leg").forEach((el) => { el.style.opacity = ""; el.style.transform = ""; });
+    }
+  }
+  function initIntro() {
+    introR = compute(clone(DEFAULTS));
+    $("numFcf").textContent = fmt(introR.FCF); $("numNw").textContent = fmt(introR.NW);
+    // 交給 3D 粒子模組（下方 type="module"）的範例數字：只含預設範例，不含使用者輸入
+    const M0 = MODELS[introR.rec], W = 10000;
+    window.AAL_INTRO = Object.freeze({
+      reduce,
+      goals: introR.goals.slice(0, 4).map((g) => ({ years: g.years, amt: g.GT / W })),
+      income: introR.Y, living: introR.E, debt: DEFAULTS.debtPay, fcf: introR.FCF,
+      assets: [["cash", DEFAULTS.a_cash], ["stock", DEFAULTS.a_stock], ["bond", DEFAULTS.a_bond], ["gold", DEFAULTS.a_gold], ["reit", DEFAULTS.a_reit]]
+        .filter((a) => a[1] > 0).map(([c, v]) => ({ c, v: v / W })),
+      liab: introR.liabTotal / W, nw: introR.NW / W,
+      alloc: ASSETS.map((a) => [a.key, M0.w[a.key]]).filter((a) => a[1] > 0)
+    });
+    buildIntroScenes();
+    drawOrb(0);
+    document.addEventListener("click", (e) => {
+      const b = e.target.closest && e.target.closest("[data-intro-go]"); if (!b) return;
+      const t = $(b.dataset.introGo); if (t) t.scrollIntoView({ behavior: reduce ? "auto" : "smooth" });
+    });
+    window.addEventListener("scroll", onIntroScroll, { passive: true });
+    window.addEventListener("resize", () => { if (reduce) drawOrb(0); if ((window.innerWidth < 640) !== introNarrow) buildIntroScenes(); onIntroScroll(); });
+    if (/^#step[1-4]$/.test(location.hash)) $("tool").scrollIntoView();   // 從工具步驟的連結進來時直接到工具
+    renderIntro(); orbWake();
+  }
+
   function start() {
+    try { initIntro(); } catch (e) {}   // 展示首頁出錯不影響工具本身
     if (typeof Chart === "undefined") {
       document.querySelector(".summary").insertAdjacentHTML("afterend", '<div class="callout warn">圖表函式庫載入失敗，請確認網路連線後重新整理。</div>');
       return;
@@ -1443,6 +2131,193 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   }
   start();
 })();
+</script>
+<script type="module">
+/* ---------- 3D 粒子展示（漏斗版；原型見 web/prototypes/hero-3d.html） ----------
+   只在可以動畫、支援 WebGL、沒開省流量時才載入 Three.js；任何一步失敗都維持 2D 版。
+   展示區離開畫面時停止繪製，填表時不耗電。數字來自主程式的 window.AAL_INTRO（預設範例）。 */
+const D = window.AAL_INTRO, intro = document.getElementById("intro"), cv = document.getElementById("gl3d");
+const saveData = !!(navigator.connection && navigator.connection.saveData);
+const hasGL = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
+if (D && intro && cv && !D.reduce && !saveData && hasGL) start3D().catch(() => { intro.classList.remove("is-3d"); });
+
+async function start3D() {
+  const THREE = await import("three");
+  const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { OutputPass }] = await Promise.all([
+    import("three/addons/postprocessing/EffectComposer.js"), import("three/addons/postprocessing/RenderPass.js"),
+    import("three/addons/postprocessing/UnrealBloomPass.js"), import("three/addons/postprocessing/OutputPass.js")]);
+
+  const narrow = () => innerWidth < 760, N = narrow() ? 7000 : 16000;
+  const HEX = { stock: 0x6E9CD0, bond: 0x7DBA88, gold: 0xE0BC4E, reit: 0xD98B68, cash: 0xA0B3B6, accent: 0x5BE3B0, warn: 0xE68B63, ink: 0xE8F0EE };
+  const COL = Object.fromEntries(Object.entries(HEX).map(([k, v]) => [k, new THREE.Color(v)]));
+  const ASSET5 = ["stock", "bond", "gold", "reit", "cash"];
+  const rng = (seed) => () => { seed |= 0; seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+  const gauss = (r) => (r() + r() + r() - 1.5) / 1.5;
+  const split = (ws) => { const s = ws.reduce((a, b) => a + b, 0) || 1; let acc = 0; return ws.map((w) => { const a = Math.round(acc / s * N); acc += w; return [a, Math.round(acc / s * N)]; }); };
+  let seedN = 11;
+  function makeShape(fill) {
+    const p = new Float32Array(N * 3), c = new Float32Array(N * 3), f = new Float32Array(N), r = rng(seedN++ * 97);
+    fill((i, x, y, z, col, flag = 0) => { p[i * 3] = x; p[i * 3 + 1] = y; p[i * 3 + 2] = z; c[i * 3] = col.r; c[i * 3 + 1] = col.g; c[i * 3 + 2] = col.b; f[i] = flag; }, r);
+    return { p, c, f };
+  }
+  const maxAmt = Math.max(1, ...D.goals.map((g) => g.amt)), maxYears = Math.max(10, ...D.goals.map((g) => g.years));
+
+  // 六幕形狀：漏斗漩渦 → 人生目標時間軸 → 漏斗現金流 → 資產負債 → 配置圓環 → 星空
+  const SHAPES = [
+    makeShape((put, r) => {   // 開場：上寬下窄的彩色漩渦，底部滴出細流
+      const drip = Math.floor(N * .1);
+      for (let i = 0; i < N - drip; i++) {
+        const h = Math.pow(r(), .8), y = -2.2 + h * 4.6, R = .22 + 2.9 * Math.pow(h, 1.9), a = r() * Math.PI * 2, t = R * (1 + gauss(r) * .04);
+        put(i, Math.cos(a) * t, y, Math.sin(a) * t, h > .85 ? COL.accent : COL[ASSET5[Math.min(4, Math.floor((1 - h) * 5))]]);
+      }
+      for (let i = N - drip; i < N; i++) { const y = -2.2 - r() * 1.3, a = r() * Math.PI * 2, t = .12 * r(); put(i, Math.cos(a) * t, y, Math.sin(a) * t, COL.accent); }
+    }),
+    makeShape((put, r) => {   // 人生目標：流動的時間光帶＋目標光球（大小依到期金額）
+      const cols = [COL.gold, COL.bond, COL.stock, COL.reit], gx = (y) => -3.8 + y / maxYears * 7.6;
+      const radii = D.goals.map((g) => .28 + .5 * Math.cbrt(g.amt / maxAmt));
+      const parts = split([45, ...radii.map((x) => x * x * x * 60), 3]);
+      parts.forEach(([a, b], gi) => { for (let i = a; i < b; i++) {
+        const u = r() * Math.PI * 2, v = Math.acos(2 * r() - 1);
+        if (gi === 0) { put(i, -3.8 + r() * 7.6, gauss(r) * .05, gauss(r) * .05, COL.accent, 1); continue; }
+        if (gi === parts.length - 1) { const R = .14; put(i, -3.8 + R * Math.sin(v) * Math.cos(u), R * Math.cos(v), R * Math.sin(v) * Math.sin(u), COL.ink); continue; }
+        const g = gi - 1, R = radii[g] * (r() < .7 ? 1 : r());
+        put(i, gx(D.goals[g].years) + R * Math.sin(v) * Math.cos(u), R * Math.cos(v), R * Math.sin(v) * Math.sin(u), cols[g % 4]);
+      } });
+    }),
+    makeShape((put, r) => {   // 現金流：收入流進漏斗，生活費與貸款從兩側甩出，可存的錢流進底部水池
+      const Y = Math.max(1, D.income), parts = split([30, D.living / Y * 70, D.debt / Y * 70, Math.max(0, D.fcf) / Y * 70]);
+      for (let i = parts[0][0]; i < parts[0][1]; i++) { const h = Math.pow(r(), .7), y = -1.2 + h * 3.6, R = .2 + 2.4 * Math.pow(h, 1.8), a = r() * Math.PI * 2; put(i, Math.cos(a) * R, y, Math.sin(a) * R, COL.ink); }
+      const spray = ([a, b], col, side) => { for (let i = a; i < b; i++) {
+        const h = .35 + r() * .5, y0 = -1.2 + h * 3.6, R0 = .2 + 2.4 * Math.pow(h, 1.8), d = r() * 1.8, ang = (side ? 0 : Math.PI) + gauss(r) * .9;
+        put(i, Math.cos(ang) * (R0 + d), y0 - d * d * .55, Math.sin(ang) * (R0 + d) * .6, col); } };
+      spray(parts[1], COL.cash, 0); spray(parts[2], COL.warn, 1);
+      for (let i = parts[3][0]; i < parts[3][1]; i++) {
+        if (r() < .3) { const y = -1.2 - r() * 1.1, a = r() * Math.PI * 2, t = .1 * r(); put(i, Math.cos(a) * t, y, Math.sin(a) * t, COL.accent); continue; }
+        const a = r() * Math.PI * 2, t = Math.sqrt(r()) * 1.7; put(i, Math.cos(a) * t, -2.4 + gauss(r) * .05, Math.sin(a) * t, COL.accent);
+      }
+    }),
+    makeShape((put, r) => {   // 資產負債：資產方塊往上疊、負債往下、淨資產柱
+      const total = D.assets.reduce((s, a) => s + a.v, 0), k = 3 / Math.max(1, total, D.liab), boxes = []; let y = 0;
+      D.assets.forEach((a) => { boxes.push({ x: -2.5, y0: y, y1: y + a.v * k, col: COL[a.c] || COL.cash }); y += a.v * k; });
+      boxes.push({ x: 0, y0: -D.liab * k, y1: 0, col: COL.warn }); boxes.push({ x: 2.5, y0: 0, y1: Math.max(0, D.nw) * k, col: COL.accent });
+      const parts = split([...boxes.map((b) => (b.y1 - b.y0) * 4 + 2), 6]), w = .7, off = -1.1;
+      boxes.forEach((b, bi) => { for (let i = parts[bi][0]; i < parts[bi][1]; i++) {
+        const face = Math.floor(r() * 6), u = r() * 2 - 1, yy = b.y0 + r() * (b.y1 - b.y0); let x = b.x, z = 0, py = yy;
+        if (face < 4) { const s = face % 2 ? 1 : -1; if (face < 2) { x += s * w; z = u * w; } else { z = s * w; x += u * w; } }
+        else { py = face === 4 ? b.y1 : b.y0; x += u * w; z = (r() * 2 - 1) * w; }
+        put(i, x, py + off, z, b.col);
+      } });
+      const g = parts[parts.length - 1]; for (let i = g[0]; i < g[1]; i++) put(i, (r() * 2 - 1) * 4, off, (r() * 2 - 1) * 1.2, COL.cash);
+    }),
+    makeShape((put, r) => {   // 配置：依範例組合比例分段的圓環
+      const parts = split(D.alloc.map((a) => a[1])); let a0 = -Math.PI / 2;
+      D.alloc.forEach(([key, w], k) => {
+        const span = w / 100 * Math.PI * 2, gap = .03;
+        for (let i = parts[k][0]; i < parts[k][1]; i++) { const a = a0 + gap + r() * (span - 2 * gap), R = 2.35 + gauss(r) * .28; put(i, Math.cos(a) * R, -Math.sin(a) * R, gauss(r) * .22, COL[key]); }
+        a0 += span;
+      });
+    }),
+    makeShape((put, r) => { for (let i = 0; i < N; i++) { const u = r() * Math.PI * 2, v = Math.acos(2 * r() - 1), R = 5 + r() * 9; put(i, R * Math.sin(v) * Math.cos(u), R * Math.cos(v) * .7, R * Math.sin(v) * Math.sin(u) - 4, r() < .2 ? COL[ASSET5[Math.floor(r() * 5)]] : COL.ink); } })
+  ];
+  const MODES = [2, 4, 2, 0, 0, 6];   // 0 靜止、2 漩渦、4 沿時間軸流動、6 緩慢漂移
+
+  const PR = Math.min(window.devicePixelRatio || 1, narrow() ? 1.5 : 2);
+  const renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: false, powerPreference: "high-performance" });
+  renderer.setPixelRatio(PR);
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(45, 1, .1, 100), group = new THREE.Group(); scene.add(group);
+  const geo = new THREE.BufferGeometry(), attr = (n) => new THREE.BufferAttribute(new Float32Array(N * n), n);
+  ["aPosA", "aPosB", "aColA", "aColB"].forEach((k) => geo.setAttribute(k, attr(3)));
+  ["aFlagA", "aFlagB"].forEach((k) => geo.setAttribute(k, attr(1)));
+  const rnd = new Float32Array(N); { const r = rng(42); for (let i = 0; i < N; i++) rnd[i] = r(); }
+  geo.setAttribute("aRand", new THREE.BufferAttribute(rnd, 1));
+  geo.setAttribute("position", attr(3));
+  geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 50);
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+    uniforms: { uMix: { value: 0 }, uTime: { value: 0 }, uSize: { value: narrow() ? 34 : 30 }, uPR: { value: PR }, uModeA: { value: 0 }, uModeB: { value: 0 } },
+    vertexShader: `
+      attribute vec3 aPosA; attribute vec3 aPosB; attribute vec3 aColA; attribute vec3 aColB;
+      attribute float aFlagA; attribute float aFlagB; attribute float aRand;
+      uniform float uMix; uniform float uTime; uniform float uSize; uniform float uPR; uniform int uModeA; uniform int uModeB;
+      varying vec3 vCol;
+      vec3 rotY(vec3 p, float a) { float c = cos(a), s = sin(a); return vec3(c * p.x + s * p.z, p.y, -s * p.x + c * p.z); }
+      vec3 applyMode(vec3 p, int m, float flag) {
+        if (m == 2) return rotY(p, uTime * (.45 + .32 * (2.6 - p.y)));
+        if (m == 4) { if (flag > .5) p.x = mod(p.x + 3.8 + uTime * .5, 7.6) - 3.8; return p; }
+        if (m == 6) return rotY(p, uTime * .035);
+        return p;
+      }
+      void main() {
+        float e = uMix * uMix * (3. - 2. * uMix);
+        vec3 p = mix(applyMode(aPosA, uModeA, aFlagA), applyMode(aPosB, uModeB, aFlagB), e);
+        p += normalize(p + vec3(.001)) * sin(e * 3.14159) * (.5 + aRand * 1.1);   // 過場往外鼓再聚合
+        p += vec3(sin(uTime * .7 + aRand * 40.), cos(uTime * .6 + aRand * 30.), sin(uTime * .5 + aRand * 20.)) * .022;
+        vCol = mix(aColA, aColB, e);
+        vec4 mv = modelViewMatrix * vec4(p, 1.);
+        gl_Position = projectionMatrix * mv;
+        gl_PointSize = uSize * uPR * (.78 + .22 * sin(uTime * 2. + aRand * 60.)) * (.55 + aRand * .9) / -mv.z;
+      }`,
+    fragmentShader: `
+      varying vec3 vCol;
+      void main() { float d = length(gl_PointCoord - .5); if (d > .5) discard; float a = smoothstep(.5, 0., d); a *= a; gl_FragColor = vec4(vCol * a * 1.25, a); }`
+  });
+  const pts = new THREE.Points(geo, mat); pts.frustumCulled = false; group.add(pts);
+  const composer = new EffectComposer(renderer);
+  composer.addPass(new RenderPass(scene, camera));
+  const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .75, .5, 0); composer.addPass(bloom);
+  composer.addPass(new OutputPass());
+
+  let pairK = -1;
+  function setPair(k) {
+    const A = SHAPES[k], B = SHAPES[k + 1], a = geo.attributes;
+    a.aPosA.array.set(A.p); a.aPosB.array.set(B.p); a.aColA.array.set(A.c); a.aColB.array.set(B.c); a.aFlagA.array.set(A.f); a.aFlagB.array.set(B.f);
+    ["aPosA", "aPosB", "aColA", "aColB", "aFlagA", "aFlagB"].forEach((n) => { a[n].needsUpdate = true; });
+    mat.uniforms.uModeA.value = MODES[k]; mat.uniforms.uModeB.value = MODES[k + 1]; pairK = k;
+  }
+
+  // 捲動 → 幕進度：每一幕黏住期間的後半段變形成下一幕；動畫平滑追上，不攔截頁面捲動
+  const scenes = ["sc0", "sc1", "sc2", "sc3", "sc4", "sc5"].map((id) => document.getElementById(id));
+  const clamp01 = (x) => Math.max(0, Math.min(1, x));
+  function targetStage() {
+    const vh = innerHeight; let i = 0;
+    scenes.forEach((s, k) => { if (s.getBoundingClientRect().top <= vh * .5) i = k; });
+    if (i >= scenes.length - 1) return scenes.length - 1;
+    const r = scenes[i].getBoundingClientRect(), span = r.height - vh, p = span <= 0 ? (r.top <= 0 ? 1 : 0) : clamp01(-r.top / span);
+    const m = clamp01((p - .45) / .55);
+    return i + m * m * (3 - 2 * m);
+  }
+  function layout() {
+    const w = cv.clientWidth || innerWidth, h = cv.clientHeight || innerHeight, aspect = w / h;
+    renderer.setSize(w, h, false); composer.setSize(w, h); bloom.setSize(w, h); camera.aspect = aspect;
+    if (aspect < .9) { camera.position.z = 15.5; group.position.set(0, 1.9, 0); group.scale.setScalar(1); }        // 直式手機：圖在上、文字卡在下
+    else if (innerWidth < 900) { camera.position.z = 11; group.position.set(0, 1.3, 0); group.scale.setScalar(.85); }
+    else { const s = Math.min(1, .55 + aspect * .25); camera.position.z = 10; group.position.set(2.6 * s, 0, 0); group.scale.setScalar(s); }   // 桌機：圖在右、文字卡在左
+    camera.updateProjectionMatrix();
+  }
+  addEventListener("resize", layout); layout();
+
+  let mouseX = 0, mouseY = 0, camX = 0, camY = 0, stage = targetStage(), t = 0, last = performance.now(), running = false, shown = false;
+  addEventListener("pointermove", (e) => { mouseX = e.clientX / innerWidth * 2 - 1; mouseY = e.clientY / innerHeight * 2 - 1; }, { passive: true });
+  function frame(now) {
+    if (!running) return;
+    const dt = Math.min(.1, (now - last) / 1000); last = now; t += dt;
+    stage += (targetStage() - stage) * (1 - Math.exp(-dt * 4.5));
+    const k = Math.min(SHAPES.length - 2, Math.floor(stage));
+    if (k !== pairK) setPair(k);
+    mat.uniforms.uMix.value = clamp01(stage - k); mat.uniforms.uTime.value = t;
+    camX += (mouseX * .7 - camX) * (1 - Math.exp(-dt * 3)); camY += (-mouseY * .45 - camY) * (1 - Math.exp(-dt * 3));
+    camera.position.x = camX; camera.position.y = camY; camera.lookAt(group.position.x * .4, group.position.y * .4, 0);
+    composer.render();
+    if (!shown) { shown = true; intro.classList.add("is-3d"); }   // 第一格畫好才換掉 2D
+    requestAnimationFrame(frame);
+  }
+  // 展示區在畫面上才繪製
+  new IntersectionObserver(([en]) => {
+    if (en.isIntersecting && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    else if (!en.isIntersecting) running = false;
+  }).observe(intro);
+  cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); running = false; intro.classList.remove("is-3d"); });
+}
 </script>
 </body>
 </html>
