@@ -1,6 +1,7 @@
 # claude.md｜Asset Allocation Lab 期末作業工作規範
 
 > 每次開工先讀本檔與 `log.md`。本檔控制在一頁內，修改時請精簡。
+> 交接與索引在 `.claude/context/`：開工先讀 `HANDOFF.md`，找資料看 `INDEX.md`；決策與教訓記在 `DECISIONS.md`、`LESSONS.md`。
 
 ## 1. 目標
 用 vibe coding（Claude Code）做一個**個人財務規劃 × 資產配置互動模擬網頁**。使用者輸入收入、支出、資產、負債與人生目標，網頁以視覺化與情境模擬呈現不同配置與決策的影響。**不推薦個別金融商品**；所有報酬率、通膨等數字都是教學假設，不是預測。
@@ -16,8 +17,11 @@
 | 路徑 | 內容 |
 |---|---|
 | `claude.md`、`log.md` | 本規範與變更日誌 |
-| `Asset_Allocation_Lab_產品計畫書_v0.1.md` | 產品計畫書：六大模組、MVP 分期 |
-| `Asset Allocation Lab Wiki 知識庫 v1.0.md` | Perplexity 整理的資料（FIN/GOAL/TVM/PORT/RISK/MGMT/SCEN/QUANT/TW 共 30 篇），**之後用來補 wiki** |
+| `01_計畫書/` | 產品計畫書 v0.1（六大模組、MVP 分期）、專案流程計畫書最新版與擬稿中的草稿；舊版在 `舊版/` |
+| `02_工程文件/` | 系統架構、技術審查、開發 Roadmap、測試報告最新版；舊版在 `舊版/` |
+| `03_參考資料/` | `Asset Allocation Lab Wiki 知識庫 v1.0.md`（Perplexity 整理，FIN/GOAL/TVM/PORT/RISK/MGMT/SCEN/QUANT/TW 共 30 篇，**之後用來補 wiki**）、插圖的 Gemini 提示詞 |
+| `web/`、`tests/` | 網頁（Vercel 以 `web/` 為根目錄部署）與測試（在 `tests/` 執行 `npm test`） |
+| `asset/` | 插圖原圖（角色、圖示）；網頁用的 WebP 在 `web/img/` |
 | `Claude_work/LLM_Wiki/` | 既有 wiki 專案（有自己的 `CLAUDE.md` 與 git） |
 | `MM_DD截圖過程/`（如 `11_25截圖過程/`） | 作業過程截圖，**只留本機、不上傳 GitHub**（已列入 `.gitignore`） |
 | `.obsidian/` | Obsidian 設定，不要動 |
@@ -31,7 +35,7 @@
 ## 5. 命名規則
 - Wiki 頁面檔名：英文小寫 kebab-case（如 `emergency-fund.md`），H1 用繁體中文，必要時括號附英文。
 - 來源摘要頁：`sources/web-YYYY-MM-DD-短題.md`；研究資料夾：`research/YYYY-MM-DD-短題/`。
-- 第一層文件：`名稱_v版本.md`（如 `產品計畫書_v0.2.md`），改版不覆蓋舊版。
+- 文件：`名稱_v版本.md`（如 `產品計畫書_v0.2.md`），依用途放進 `01_計畫書/`、`02_工程文件/`、`03_參考資料/`，不放第一層；改版不覆蓋，出新版後把舊版移到同資料夾的 `舊版/`。
 - 日期一律 `YYYY-MM-DD`。網頁程式碼放 `web/`（單一 `index.html`，Chart.js 由 CDN 載入）。
 
 ## 6. 工作規則
