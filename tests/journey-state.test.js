@@ -21,9 +21,20 @@ describe("gender 與 journey 驗證", () => {
     assert.equal(J(s.journey), J(app.JOURNEY_DEFAULTS));
   });
   test("合法的 journey 原樣保留", () => {
-    const j = { marry: "done", child: "done", childAge: null, childNow: 5, house: "buy", houseAge: 38, retireAge: 62,
+    const j = { marry: "done", marryAge: null, child: "done", childAge: null, childNow: 5, house: "buy", houseAge: 38, retireAge: 62,
       seed: 123456, eventCount: 3, events: [{ id: "E1", age: 35, choice: "useEF", ok: false, applied: false }], prev: null, step: 7 };
     assert.equal(J(app.normalizeJourney(j)), J(j));
+  });
+  test("marryAge 只有在「打算結婚」時才保留，並夾在 18–70 的整數（B5）", () => {
+    assert.equal(app.normalizeJourney({ marry: "yes", marryAge: 33 }).marryAge, 33);
+    assert.equal(app.normalizeJourney({ marry: "yes", marryAge: 33.6 }).marryAge, 34);
+    assert.equal(app.normalizeJourney({ marry: "yes", marryAge: 99 }).marryAge, 70);
+    assert.equal(app.normalizeJourney({ marry: "yes", marryAge: "abc" }).marryAge, null);
+    for (const m of ["no", "done", null, "hack"]) assert.equal(app.normalizeJourney({ marry: m, marryAge: 33 }).marryAge, null);
+  });
+  test("舊存檔沒有 marryAge 時補成 null，其餘旅程欄位不變", () => {
+    const j = app.normalizeJourney({ marry: "yes", childAge: 32, house: "buy", houseAge: 36, step: 7 });
+    assert.equal(j.marryAge, null); assert.equal(j.childAge, 32); assert.equal(j.houseAge, 36); assert.equal(j.step, 7);
   });
   test("childNow 只有在「已經有孩子」時才保留（§8.4）", () => {
     assert.equal(app.normalizeJourney({ child: "yes", childNow: 5 }).childNow, null);
