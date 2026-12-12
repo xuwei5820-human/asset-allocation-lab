@@ -22,7 +22,11 @@ const junkState = fc.record({
   answers: fc.oneof(junk, fc.record({ c1: junk, c2: junk, c5: junk, w1: junk, w2: junk, w3: junk, w4: junk }, { requiredKeys: [] })),
   shocks: fc.oneof(junk, fc.record({ stock: junk, bond: junk, gold: junk, reit: junk, cash: junk }, { requiredKeys: [] })),
   housing: fc.oneof(junk, fc.record({ price: junk, downPct: junk, rate: junk, years: junk, county: junk, ping: junk }, { requiredKeys: [] })),
-  child: fc.oneof(junk, fc.record({ tier: junk, years: junk }, { requiredKeys: [] }))
+  child: fc.oneof(junk, fc.record({ tier: junk, years: junk }, { requiredKeys: [] })),
+  gender: junk,
+  journey: fc.oneof(junk, fc.record({ marry: junk, child: junk, childAge: junk, childNow: junk, house: junk, houseAge: junk, retireAge: junk,
+    seed: junk, eventCount: junk, events: fc.oneof(junk, fc.array(fc.oneof(junk, fc.record({ id: fc.constantFrom("E1", "E6", "E9"), age: junk, choice: junk, ok: junk, applied: junk })), { maxLength: 5 })),
+    prev: fc.oneof(junk, fc.record({ income: junk, journey: junk }, { requiredKeys: [] })), step: fc.oneof(junk, fc.constant("skipped")) }, { requiredKeys: [] }))
 }, { requiredKeys: [] });
 
 describe("A2 存檔驗證 normalize()", () => {
