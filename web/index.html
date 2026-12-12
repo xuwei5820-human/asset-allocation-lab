@@ -2439,12 +2439,26 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
       const flag = past ? (c.k === 4 ? "已婚" : c.k === 5 ? "孩子 " + (J.childNow == null ? "" : J.childNow + " 歲") : "有自住房") : skip ? (c.k === 6 ? "租屋" : "不要") : "";
       const cls = [i < ci ? "done" : "", i === ci ? "cur" : "", past ? "past" : "", skip ? "skip" : ""].filter(Boolean).join(" ");
       return '<li class="' + cls + '"' + (i === ci ? ' aria-current="step"' : "") + '>' +
-        (i === ci ? '<span class="j-walker" id="jWalker"><img src="' + jImg("characters/" + jChar(), "03-side-walk") + '" alt=""></span>' : "") +
+        (i === ci ? '<span class="j-walker" id="jWalker"><img src="' + jImg("characters/" + jChar(), "01-back") + '" alt=""></span>' : "") +
         '<span class="j-st"><img src="' + jImg("icons", c.icon) + '" alt=""></span>' +
         '<button type="button" class="j-name" data-jact="goto" data-v="' + c.k + '"' + (i > ci && !J_REACHED.has(c.k) ? " disabled" : "") + '>' + c.t + '<span class="j-age">' + ageTxt + '</span>' + (flag ? '<span class="j-flag">' + flag + '</span>' : "") + '</button></li>';
     }).join("");
   }
   const J_REACHED = new Set();
+  // 走路：背面兩張圖交替（§8.7；william 的第 2 張是第 1 張左右翻轉），停下時固定第 1 張；減少動態時不交替
+  const J_WALK = ["01-back", "02-back-walk"];
+  let jWalkTimer = null;
+  function jWalk(w) {
+    clearInterval(jWalkTimer); jWalkTimer = null;
+    const img = w && w.querySelector("img"); if (!img) return;
+    new Image().src = jImg("characters/" + jChar(), J_WALK[1]);              // 先載入第 2 張，交替時不閃白
+    let n = 0;
+    jWalkTimer = setInterval(() => {
+      n++;
+      img.src = jImg("characters/" + jChar(), J_WALK[n % 2]);
+      if (n >= 4) { clearInterval(jWalkTimer); jWalkTimer = null; }            // 交替 4 次後停在第 1 張
+    }, 110);
+  }
   function renderJourney(focus, quiet = false) {
     const k = jCur(), i = jIdx(k), c = J_CARDS[i];
     for (let x = 0; x <= i; x++) J_REACHED.add(J_CARDS[x].k);
@@ -2458,7 +2472,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
         : (k <= 3 || k === 7 ? '<button type="button" class="btn ghost" data-jact="example">先用範例</button>' : "") + '<button type="button" class="btn" data-jact="next"' + (jBlocked(k) ? " disabled" : "") + '>' + (jIdx(k) === J_CARDS.length - 2 ? "看結算" : "下一站") + '</button>') +
       '</div></div>';
     const cur = $("jRoad").querySelector("li.cur"); if (!quiet && cur && cur.scrollIntoView) cur.scrollIntoView({ block: "nearest", inline: "center", behavior: "auto" });
-    if (animOK()) { const w = $("jWalker"); if (w) anime.animate(w, { translateY: [-8, 0], opacity: [0, 1], duration: 450, ease: "outQuad" }); }
+    if (animOK()) { const w = $("jWalker"); if (w) { anime.animate(w, { translateY: [-8, 0], opacity: [0, 1], duration: 450, ease: "outQuad" }); jWalk(w); } }
     if (focus) { const h = $("jCard").querySelector("h2"); if (h) { h.setAttribute("tabindex", "-1"); h.focus({ preventScroll: true }); } }
     renderJourneyLive(compute());
   }
