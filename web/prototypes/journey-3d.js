@@ -59,6 +59,12 @@ const NPCS = [{ name: "財經名嘴", pos: .72 }, { name: "財經記者", pos: 5
 const ST = { char: "alex", g: "x", age: 30, ans: {} };     // ans：已回答的主問題
 const defOf = (k) => k === "retireAge" ? LIFE.retire[ST.g] : STOPS.find((s) => s.q && s.q.key === k).q.def;
 const val = (k) => k in ST.ans ? ST.ans[k] : defOf(k);
+// 旅程小遊戲（2026-12-13 使用者要求）：跳起來吃金幣，另計「旅程得分」，不影響任何試算數字
+const GAME = { score: 0, coin: 0, grow: 0, dodge: 0, hit: 0 };
+const COIN_PTS = 10, TRAP_PTS = -20;
+const growPts = (age) => Math.round(COIN_PTS * Math.pow(1.05, Math.max(0, val("retireAge") - age)));   // 成長幣：離退休越久越大（示意複利 5%）
+function updateScore() { $("hudScore").textContent = GAME.score; $("hudScore").classList.toggle("neg", GAME.score < 0); }
+function resetGame() { Object.keys(GAME).forEach((k) => { GAME[k] = 0; }); updateScore(); scene && scene.resetItems(); }
 const answered = (i) => !STOPS[i].q || STOPS[i].q.key in ST.ans;
 const gateIdx = () => { for (let i = 0; i < N; i++) if (!answered(i)) return i; return N - 1; };
 function ages() {   // 各站年齡：不倒退、不超過退休年齡
@@ -113,7 +119,7 @@ function updateUI() {
   $("hudAge").textContent = age + " 歲";
   const w = wealthAt(age); $("hudWealth").textContent = fmtW(w); $("hudWealth").classList.toggle("neg", w < 0);
   $("hudBar").style.width = (clamp((target + 1) / N, 0, 1) * 100) + "%";
-  const key = JSON.stringify(ST.ans) + ST.char + ST.age;
+  const key = JSON.stringify(ST.ans) + ST.char + ST.age + (at === N - 1 ? "/" + GAME.score + GAME.dodge + GAME.hit : "");
   if (at !== shownAt || key !== shownKey) { renderPanel(at); shownAt = at; shownKey = key; }
   $("cont").style.opacity = at >= 0 && at < N - 1 && answered(at) ? "1" : "0";
   // 經過小知識看板時，畫面下方顯示看板主題（3D 字太小時也看得到）
@@ -168,7 +174,9 @@ function settleHTML() {
   ev.push("退休（" + val("retireAge") + " 歲）");
   return '<div class="res">每月可存 <b>' + fmt(c.fcf) + "</b>　預備金缺口 <b>" + fmtW(c.efGap) + "</b><br>人生目標：" + ev.join("、") + "</div>" +
     '<p class="ql" style="margin:12px 0 0">建議配置（示意）：' + m.name + '</p><div class="alloc">' + ASSETS.map(([k, , col]) => '<span style="width:' + m.w[k] + "%;background:" + col + '"></span>').join("") + "</div>" +
-    '<div class="legend">' + ASSETS.map(([k, n, col]) => '<span><i style="background:' + col + '"></i>' + n + " " + m.w[k] + "%</span>").join("") + "</div>";
+    '<div class="legend">' + ASSETS.map(([k, n, col]) => '<span><i style="background:' + col + '"></i>' + n + " " + m.w[k] + "%</span>").join("") + "</div>" +
+    '<p class="note" style="margin:12px 0 0">旅程得分 <b>' + GAME.score + "</b>：金幣 " + GAME.coin + " 枚、成長幣 " + GAME.grow + " 枚，閃過消費陷阱 " + GAME.dodge + " 個、踩到 " + GAME.hit + " 個。" +
+    "成長幣越早拿越大：同一筆錢越早投入，複利的時間越長。得分只是小遊戲，不影響上面的試算。</p>";
 }
 
 function answer(k, v) { ST.ans[k] = v; layout(); scene && scene.refresh(); readScroll(); }
@@ -178,7 +186,7 @@ $("panel").addEventListener("click", (e) => {
   const i = at, q = i >= 0 && STOPS[i].q;
   if (b.dataset.act === "ok" && q) answer(q.key, +$("qr").value);
   if (b.dataset.act === "def" && q) answer(q.key, defOf(q.key));
-  if (b.dataset.act === "again") { ST.ans = {}; layout(); scene && scene.refresh(); scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); }
+  if (b.dataset.act === "again") { ST.ans = {}; resetGame(); layout(); scene && scene.refresh(); scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); }
 });
 $("panel").addEventListener("input", (e) => {
   const r = e.target; if (r.id !== "qr") return;
@@ -211,7 +219,7 @@ function glide(now) {   // 放開手指後的慣性前進
 addEventListener("pointerdown", (e) => {
   if (e.button !== 0 || noDrag(e.target)) return;
   gliding = false;
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, t: performance.now(), v: 0, mode: e.pointerType === "mouse" ? "look" : "wait" };
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t0: performance.now(), t: performance.now(), v: 0, mode: e.pointerType === "mouse" ? "look" : "wait" };
   if (e.pointerType === "mouse") { e.preventDefault(); document.documentElement.classList.add("dragging"); }
 });
 addEventListener("pointermove", (e) => {
@@ -224,6 +232,7 @@ addEventListener("pointermove", (e) => {
 });
 const endDrag = (e) => {
   if (!drag || e.pointerId !== drag.id) return;
+  if (e.type === "pointerup" && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8 && performance.now() - drag.t0 < 350) jump();   // 點一下畫面＝跳
   if (drag.mode === "walk" && !reduce && performance.now() - drag.t < 80) { glideV = drag.v; gliding = true; glide.last = performance.now(); requestAnimationFrame(glide); }
   drag = null; document.documentElement.classList.remove("dragging");
 };
@@ -246,6 +255,10 @@ function moveStep(now) {   // 速度：每一段路（不含停站區）按住 W
   requestAnimationFrame(moveStep);
 }
 addEventListener("keydown", (e) => {
+  if (e.code === "Space") {   // 空白鍵＝跳；焦點在按鈕或輸入框時讓給它們
+    if (e.target && e.target.closest && e.target.closest("button, input, select, textarea, a")) return;
+    e.preventDefault(); if (!e.repeat) jump(); return;
+  }
   const k = KEYMAP[e.code]; if (!k || e.ctrlKey || e.metaKey || e.altKey) return;
   const tag = e.target && e.target.tagName;
   if (tag === "TEXTAREA" || (tag === "INPUT" && e.target.type !== "range") || (tag === "INPUT" && e.code.startsWith("Arrow"))) return;
@@ -253,6 +266,8 @@ addEventListener("keydown", (e) => {
 });
 addEventListener("keyup", (e) => { const k = KEYMAP[e.code]; if (k) { KEYS.delete(k); syncKeys(); } });
 addEventListener("blur", () => { KEYS.clear(); syncKeys(); drag = null; document.documentElement.classList.remove("dragging"); });
+
+function jump() { scene && scene.jump(); }
 
 let ticking = false;
 addEventListener("scroll", () => { if (!ticking) { ticking = true; requestAnimationFrame(() => { ticking = false; readScroll(); }); } }, { passive: true });
@@ -517,6 +532,58 @@ async function buildScene() {
   if (document.fonts) document.fonts.ready.then(() => boards.forEach(({ bt }) => { const u = bt.userData; u.draw(u.c.getContext("2d"), u.c.width, u.c.height); bt.needsUpdate = true; }));
   const faceCam = new THREE.Object3D(), qCam = new THREE.Quaternion();
 
+  /* 旅程小遊戲：路中央的金幣（要跳才吃得到）、成長幣（越早吃越大）、地上的消費陷阱（要跳過） */
+  const growMat = new THREE.MeshStandardMaterial({ color: "#5BE3B0", emissive: "#1E8F68", emissiveIntensity: .7, metalness: .3, roughness: .35 });
+  const coinMat = new THREE.MeshStandardMaterial({ color: "#F5C842", emissive: "#8A6410", emissiveIntensity: .8, metalness: .4, roughness: .3 });   // 比站牌金幣亮，遠處也看得到
+  const trapMat = std("#E0524F"), trapStripe = std("#2A1416");
+  const TRAP_NAMES = ["衝動購物", "卡債循環利息"], items = [];
+  function addItem(kind, pos, name = "") {
+    const { p, t } = frame(uOf(pos)), g = new THREE.Group();
+    if (kind === "trap") {   // 一張躺在路上的紅色卡片＋名牌
+      const card = new THREE.Group(); card.add(box(1.1, .1, .7, trapMat, 0, .25), box(1.1, .03, .14, trapStripe, 0, .31, -.18)); card.rotation.y = .3; g.add(card);
+      const lb = label(name, .32); lb.position.y = .55; g.add(lb);
+      g.position.copy(p);
+    } else {
+      const spin = new THREE.Group(), m = new THREE.Mesh(coinGeo, kind === "grow" ? growMat : coinMat); m.rotation.x = Math.PI / 2; m.scale.setScalar(kind === "grow" ? 1 : .85); spin.add(m); g.add(spin); g.userData.spin = spin;
+      g.position.copy(p).setY(2.75);
+    }
+    g.lookAt(g.position.clone().add(t)); sc.add(g); items.push({ kind, pos, g, name, done: false });
+  }
+  [-.55, -.5, -.45].forEach((q) => addItem("coin", q));   // 起點前的練習金幣
+  for (let i = 0; i < N - 1; i++) {
+    [.2, .25, .3].forEach((q) => addItem("coin", i + q));
+    addItem("trap", i + .52, TRAP_NAMES[i % TRAP_NAMES.length]);
+    addItem("grow", i + .74);
+  }
+  function resetItems() { items.forEach((it) => { it.done = false; it.g.visible = true; it.g.scale.setScalar(1); }); }
+  const pops = [];   // 吃到或踩到時跳出的字
+  function pop(text, color, at2) {
+    const t = canvasTex(640, 110, (g, w, h) => { g.font = "800 64px " + FONT; g.textAlign = "center"; g.textBaseline = "middle"; g.lineJoin = "round";
+      g.lineWidth = 12; g.strokeStyle = "rgba(7,11,13,.85)"; g.strokeText(text, w / 2, h / 2); g.fillStyle = color; g.fillText(text, w / 2, h / 2); });
+    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false }));
+    s.center.set(.5, 0); s.scale.set(.55 * 640 / 110, .55, 1); s.position.copy(at2); s.renderOrder = 20; sc.add(s); pops.push({ s, life: 1 });
+  }
+  let jumpY = 0, jumpV = 0;
+  function jump() { if (jumpY === 0 && jumpV === 0) jumpV = 7; }   // 跳高約 1 公尺、滯空約 0.6 秒
+  function checkItems(prev, now2, heroPos) {
+    for (const it of items) {
+      if (it.done) continue;
+      const crossed = (prev < it.pos && now2 >= it.pos) || (prev > it.pos && now2 <= it.pos);
+      if (!crossed && !(it.kind !== "trap" && jumpY > .4 && Math.abs(now2 - it.pos) < .035)) continue;   // 金幣寬容一點：跳起時在金幣附近也算吃到
+      const at2 = heroPos.clone().setY(3.2);
+      if (it.kind === "trap") {
+        it.done = true;
+        if (jumpY > .3) { GAME.dodge++; pop("閃過" + it.name, "#7FE0CF", at2); it.g.scale.setScalar(.6); }
+        else { GAME.hit++; GAME.score += TRAP_PTS; pop(TRAP_PTS + " " + it.name, "#F2A65A", at2); it.g.visible = false; }
+      } else if (jumpY > .4) {
+        it.done = true; it.g.visible = false;
+        const v = it.kind === "grow" ? growPts(ageAtPos(it.pos)) : COIN_PTS;
+        GAME.score += v; GAME[it.kind]++; pop("+" + v + (it.kind === "grow" ? " 複利成長" : ""), it.kind === "grow" ? "#7FE0CF" : "#F5D76E", at2);
+      } else continue;
+      updateScore();
+    }
+  }
+
   /* 每格畫面 */
   let disp = target, dwell = 0, last = performance.now(), running = true, stepPh = 0, frameOn = 0, lastStep = 0;
   const camPos = new THREE.Vector3(), look = new THREE.Vector3(), curLook = new THREE.Vector3(); let first = true;
@@ -533,6 +600,12 @@ async function buildScene() {
     sky.position.copy(cam.position);
     const { p, t, s } = frame(uOf(disp));
     hero.position.copy(p);
+    // 跳躍（空白鍵／點畫面）與撿金幣
+    if (jumpV !== 0 || jumpY > 0) { jumpV -= 24 * dt; jumpY = Math.max(0, jumpY + jumpV * dt); if (jumpY === 0) jumpV = 0; }
+    checkItems(prev, disp, p);
+    items.forEach((it, j) => { if (it.kind !== "trap" && it.g.visible && !reduce) { it.g.userData.spin.rotation.y += dt * 3; it.g.position.y = 2.75 + Math.sin(tt * 2.4 + j) * .08; } });
+    for (let j = pops.length - 1; j >= 0; j--) { const q = pops[j]; q.life -= dt / 1.1; q.s.position.y += dt * 1.2; q.s.material.opacity = Math.min(1, q.life * 2);
+      if (q.life <= 0) { sc.remove(q.s); q.s.material.map.dispose(); q.s.material.dispose(); pops.splice(j, 1); } }
     if (heroSprite) {   // 步伐跟著走過的距離，捲快走快、捲慢走慢
       stepPh += walking ? moved * STEPS_PER_STOP : 0;
       const step = Math.floor(stepPh), ph = stepPh - step, sw = Math.sin(ph * Math.PI);
@@ -541,9 +614,9 @@ async function buildScene() {
       fit(heroSprite);
       const k = walking ? 1 : 0, rot = (step % 2 ? 1 : -1) * sw * .07 * k;
       heroSprite.material.rotation += (rot - heroSprite.material.rotation) * Math.min(1, dt * 12);
-      heroSprite.position.y = sw * .16 * k;
+      heroSprite.position.y = sw * .16 * k + jumpY;
       const squash = 1 - (1 - sw) * .05 * k; heroSprite.scale.y *= squash; heroSprite.scale.x /= Math.sqrt(squash);
-      heroShadow.scale.setScalar(1 - sw * .12 * k);
+      heroShadow.scale.setScalar((1 - sw * .12 * k) / (1 + jumpY * .6));
       if (walking && step !== lastStep) puff(p, s, step % 2 ? 1 : -1);
       lastStep = step;
     }
@@ -551,8 +624,8 @@ async function buildScene() {
     // 累積存款光球：大小依金額（平方根），負數時變小變橘
     const w = wealthAt(ageAtPos(disp)), r = clamp(.25 + Math.sqrt(Math.max(0, w) / 1e6) * .35, .18, 1.1);
     orb.material.color.set(w < 0 ? "#F2A65A" : "#FFFFFF"); orb.scale.setScalar(r * 2);
-    orb.position.copy(p).addScaledVector(s, 1.05).setY(1.7 + (reduce ? 0 : Math.sin(tt * 2) * .12));
-    orbLabel.position.copy(orb.position).setY(orb.position.y + r + .05); orbLabel.material.opacity = 1 - dwell;
+    orb.position.copy(p).addScaledVector(s, 1.5).setY(1.7 + (reduce ? 0 : Math.sin(tt * 2) * .12));
+    orbLabel.position.copy(orb.position).setY(Math.max(.15, orb.position.y - r - .5));   // 名牌放光球下方，不擋路中央的金幣 orbLabel.material.opacity = 1 - dwell;
     const nt = "累積存款 " + fmtW(w); if (nt !== orbText) { orbText = nt; orbLabel.userData.redraw(); }
     // 鏡頭：走路時在背後跟拍；到站時退後拉高，看向角色與路旁物件的中間
     camPos.copy(p).addScaledVector(t, -(6.5 + 2.5 * dwell)).addScaledVector(s, -1.6 * dwell).addScaledVector(UP, 3.3 + 1.6 * dwell);
@@ -604,5 +677,5 @@ async function buildScene() {
   cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); running = false; document.body.classList.add("no-gl"); });
   function resize() { renderer.setSize(innerWidth, innerHeight, false); cam.aspect = innerWidth / innerHeight; cam.fov = narrow() ? 62 : 52; cam.updateProjectionMatrix(); }
   setChar(); requestAnimationFrame(tick);
-  return { refresh, setChar, resize };
+  return { refresh, setChar, resize, jump, resetItems };
 }
