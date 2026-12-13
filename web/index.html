@@ -258,6 +258,16 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
 .intro-gl { position: sticky; top: 0; height: 100vh; height: 100svh; margin-bottom: -100vh; margin-bottom: -100svh; z-index: 0; pointer-events: none; opacity: 0; transition: opacity .9s ease; }
 .intro-gl canvas { width: 100%; height: 100%; display: block; }
 .intro.is-3d .intro-gl { opacity: 1; }
+/* 首頁頂端示意行情跑馬燈（intro-3d.js 產生；紅漲綠跌） */
+.intro-ticker { position: absolute; left: 0; right: 0; top: 0; height: 34px; display: flex; align-items: center; overflow: hidden; background: rgba(4,8,10,.82); border-bottom: 1px solid rgba(91,227,176,.25); font-size: .82rem; color: #CFE0DC; white-space: nowrap; }
+.intro-ticker-tag { flex: none; position: relative; z-index: 1; height: 100%; display: flex; align-items: center; padding: 0 12px; background: #0B1A1E; color: #5BE3B0; font-weight: 600; letter-spacing: .04em; border-right: 1px solid rgba(91,227,176,.3); }
+.intro-ticker-track { display: flex; animation: intro-tape 60s linear infinite; }
+.intro-ticker .tk { padding: 0 18px; border-right: 1px solid rgba(143,163,166,.18); font-variant-numeric: tabular-nums; }
+.intro-ticker .tk b { color: #fff; font-weight: 600; }
+.intro-ticker .up { color: #FF5C61; font-style: normal; }
+.intro-ticker .dn { color: #3BD68F; font-style: normal; }
+@keyframes intro-tape { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.intro.is-3d .intro-skip { top: 44px; }
 .intro.is-3d #orb, .intro.is-3d .intro-viz, .intro.is-3d #vizAlloc { display: none; }
 .intro.is-3d .alloc-viz { display: block; max-width: 300px; }
 .intro.is-3d .intro-copy { background: rgba(5,8,10,.52); border: 1px solid rgba(52,69,76,.6); border-radius: 14px; padding: 22px 24px; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
@@ -381,6 +391,8 @@ html.j3d-open, html.j3d-open body { overflow: hidden; }
 .j3d .g3-talkhint { position: fixed; z-index: 12; left: 50%; top: 96px; transform: translate(-50%, -6px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
   background: var(--panel); border: 1px solid var(--accent); border-radius: 99px; padding: 6px 14px; font-size: .9rem; color: var(--ink); white-space: nowrap; }
 .j3d .g3-talkhint.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.j3d .g3-talkhint.on.talking { opacity: 0; pointer-events: none; }   /* 電腦版說話時收起提示 */
+@media (hover: none) and (pointer: coarse) { .j3d .g3-talkhint.on.talking { opacity: 1; pointer-events: auto; } }
 .j3d .g3-talkhint .btn { min-height: 40px; padding: 6px 14px; }
 .j3d .g3-talk { position: fixed; z-index: 13; left: 50%; top: 146px; transform: translateX(-50%); width: min(520px, calc(100vw - 32px));
   background: #0D1518; border: 1px solid var(--accent); border-radius: 16px; padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
@@ -395,6 +407,7 @@ html.j3d-open, html.j3d-open body { overflow: hidden; }
   width: max-content; max-width: min(340px, calc(100vw - 24px)); background: #fff; color: #0F2942; border: 2.5px solid #0F2942; border-radius: 14px;
   padding: 8px 12px; font-size: .92rem; line-height: 1.5; font-weight: 500; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
 .j3d .g3-bubble[hidden] { display: none; }
+.j3d .g3-bubble .more { display: block; margin-top: 4px; font-size: .74rem; color: #6B7F86; text-align: right; }
 .j3d .g3-bubble b { display: block; font-size: .78rem; color: #2F7D6B; margin-bottom: 2px; }
 .j3d .g3-bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 14px; height: 14px; background: #fff;
   border-right: 2.5px solid #0F2942; border-bottom: 2.5px solid #0F2942; transform: translateX(-50%) rotate(45deg); }

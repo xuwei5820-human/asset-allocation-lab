@@ -51,9 +51,17 @@ const BOARDS = [
 // 路邊揮手的角色：真人 Q 版大頭小人（D-2026-12-13-07；圖由使用者以 Gemini 產生，提示詞見 03_參考資料/路邊真人角色Q版_Gemini提示詞_v0.1.md）
 // 靠近按 K 對話（2026-12-13 使用者指定台詞，畫面不標出處；出處依使用者說明：謝孟恭《灰階思考》、游庭澔本人 YouTube 頻道、Trump 競選口號）
 const NPCS = [
-  { name: "謝孟恭", img: "xie-menggong", pos: .72, line: "爆掉的往往不是韭菜，而是那個報酬破 1000% 的天才；槓桿開太大，績效再神照樣被抬出場。" },
-  { name: "游庭澔", img: "you-tinghao", pos: 5.72, line: "AI 泡沫總不可能被一根老二戳破吧。" },
-  { name: "Trump", img: "trump", pos: 6.72, line: "Make America Great Again" }
+  { name: "謝孟恭", img: "xie-menggong", pos: .72, lines: ["爆掉的往往不是韭菜，而是那個報酬破 1000% 的天才；槓桿開太大，績效再神照樣被抬出場。"] },
+  { name: "游庭澔", img: "you-tinghao", pos: 5.72, lines: ["AI 泡沫總不可能被一根老二戳破吧。"] },
+  { name: "Trump", img: "trump", pos: 6.72, lines: ["Make America Great Again"] },
+  // 虛構路人（2026-12-13 使用者：NPC 再多一點，台詞由 Claude 寫）：插圖以 Hugging Face Z-Image-Turbo 產生，按 K 依序說下一句
+  { name: "看報紙的阿公", img: "grandpa", h: 2.2, blob: 1.1, move: "idle", pos: 1.3, lines: ["少年仔，報紙頭條天天喊崩盤，我看了五十年，日子還是照樣過。", "我年輕時聽人報明牌，存的錢都繳了學費。雞蛋分幾個籃子放，晚上比較好睡。"] },
+  { name: "8+9", model: "bro", pos: 2.25, lines: ["兄弟！借錢開槓桿？母湯喔，翻車比我騎車還快啦！", "我阿母說：賺快錢的都上新聞，慢慢存的都在家吃飯。"] },
+  { name: "菜籃族阿姨", img: "auntie", move: "wave", pos: 3.25, lines: ["隔壁說她那支股票賺翻了！……她賠掉的那三支都沒講啦。", "買菜一把蔥都會比價，買基金怎麼不先看手續費？"] },
+  { name: "外送小哥", img: "courier", move: "idle", pos: 4.3, lines: ["車子壞掉那個月我才懂：預備金先存好，收入停了才不會慌。", "一天跑幾十單，收入不固定，所以我每個月先存再花。"] },
+  { name: "算命仙", img: "fortune", h: 2.3, blob: 1.2, move: "idle", pos: 5.25, lines: ["我算得出你的桃花，算不出明天的股價——沒有人算得出來啦。", "想轉運？定期定額、長期持有、少看盤，比安太歲有效。"] },
+  { name: "理專", img: "banker", move: "bow", pos: 7.4, lines: ["市場剛跌完，正是……咳，先別急著簽，問清楚費用一年多少。", "簽約前問三件事：費用多少、最壞賠多少、多久才能拿回錢。高配息也可能是從本金配出來的。"] },
+  { name: "跳舞的阿嬤", img: "granny", move: "dance", pos: 8.35, lines: ["退休不是錢越多越好，是要夠用到最後一天。", "錢要顧，膝蓋也要顧！醫療費是退休後很大的一筆開銷喔。"] }
 ];
 
 function main() {
@@ -122,24 +130,28 @@ const talkHint = document.createElement("div"), talkBox = document.createElement
 talkHint.className = "g3-talkhint"; talkHint.setAttribute("aria-live", "polite");
 talkBox.className = "g3-talk"; talkBox.setAttribute("role", "dialog"); talkBox.setAttribute("aria-label", "角色對話"); talkBox.hidden = true;
 root.append(talkHint, talkBox);
-let talkNear = -1, talkOpen = -1;
+let talkNear = -1, talkOpen = -1, talkLine = 0;
 function updateTalk() {
   // 角色在前方一小段（還在畫面中間）時就能說話，走過去一點點後結束
-  const near = at < 0 ? NPCS.findIndex((n) => n.pos - target < TALK_R * 1.6 && target - n.pos < TALK_R * .4) : -1;
+  // 另外要已經離開角色前一站（target 大於該站），避免快抵達站牌的一瞬間閃出提示
+  const near = at < 0 ? NPCS.findIndex((n) => n.pos - target < TALK_R * 1.6 && target - n.pos < TALK_R * .4 && target > Math.floor(n.pos) + .02) : -1;
   if (near === talkNear) return;
   talkNear = near;
   if (near >= 0) talkHint.innerHTML = '<span class="kb-only">按 <kbd>K</kbd> 和' + NPCS[near].name + '說話</span><button type="button" class="btn touch-only" data-talk>和' + NPCS[near].name + "說話</button>";
   talkHint.classList.toggle("on", near >= 0);
   if (talkOpen >= 0 && near !== talkOpen) closeTalk();
 }
-function openTalk(i) {
-  talkOpen = i;
-  if (scene) { scene.say(i); return; }   // 有 3D：泡泡出現在角色頭上；沒有 WebGL 才用下面的文字框
-  talkBox.innerHTML = '<b class="who">' + NPCS[i].name + '</b><p class="line">' + NPCS[i].line + '</p><button type="button" class="btn" data-talk-close>關閉</button>';
+function openTalk(i, k = 0) {
+  talkOpen = i; talkLine = k; talkHint.classList.add("talking");   // 說話時收起電腦版提示，避免和泡泡重疊（手機版留著當「下一句」按鈕）
+  const tb = talkHint.querySelector("[data-talk]"); if (tb) tb.textContent = k < NPCS[i].lines.length - 1 ? "下一句" : "結束對話";
+  const n = NPCS[i], more = k < n.lines.length - 1;
+  if (scene) { scene.say(i, k, more); return; }   // 有 3D：泡泡出現在角色頭上；沒有 WebGL 才用下面的文字框
+  talkBox.innerHTML = '<b class="who">' + n.name + '</b><p class="line">' + n.lines[k] + '</p><button type="button" class="btn" data-talk-close>關閉</button>';
   talkBox.hidden = false;
 }
-function closeTalk() { talkOpen = -1; talkBox.hidden = true; if (scene) scene.say(-1); }
-talkHint.addEventListener("click", (e) => { if (e.target.closest("[data-talk]") && talkNear >= 0) openTalk(talkNear); });
+function closeTalk() { talkOpen = -1; talkBox.hidden = true; talkHint.classList.remove("talking"); const tb = talkHint.querySelector("[data-talk]"); if (tb && talkNear >= 0) tb.textContent = "和" + NPCS[talkNear].name + "說話"; if (scene) scene.say(-1); }
+function talkNext() { if (talkOpen < 0) openTalk(talkNear); else if (talkLine < NPCS[talkOpen].lines.length - 1) openTalk(talkOpen, talkLine + 1); else closeTalk(); }
+talkHint.addEventListener("click", (e) => { if (e.target.closest("[data-talk]") && talkNear >= 0) talkNext(); });
 talkBox.addEventListener("click", (e) => { if (e.target.closest("[data-talk-close]")) closeTalk(); });
 
 function updateUI() {
@@ -307,7 +319,7 @@ addEventListener("keydown", (e) => {
   if (e.code === "Escape") { e.preventDefault(); if (talkOpen >= 0) closeTalk(); else close(); return; }
   if (e.code === "KeyK" && !e.repeat && talkNear >= 0) {   // K＝和旁邊的角色說話（再按一次關閉）
     const t = e.target; if (t && t.tagName === "INPUT" && t.type !== "range") return;
-    e.preventDefault(); if (talkOpen >= 0) closeTalk(); else openTalk(talkNear); return;
+    e.preventDefault(); talkNext(); return;
   }
   if (e.code === "Tab") {   // 焦點留在疊層內
     const list = [...root.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
@@ -613,23 +625,120 @@ async function buildScene() {
   const tanks = [tank(), tank()]; tanks.forEach((k) => sc.add(k));
 
   /* 路邊：虛構角色（佔位）與小知識看板 */
-  const npcs = NPCS.map((n) => { const { p, s } = frame(uOf(n.pos)), g = new THREE.Group(); g.position.copy(p).addScaledVector(s, 3.8);
-    const spr = makeSprite("img/characters/npc/" + n.img + ".webp", 2.3); const tag = label(n.name, .34); tag.position.y = 2.55; g.add(spr, tag, blob(.7)); sc.add(g); return { g, spr, s }; });
+  // 路邊角色：全部用插圖（真人三位由使用者以 Gemini 產生；虛構路人七位以 Hugging Face Z-Image-Turbo 產生），各自有小動作
+  const MOVES = {
+    wave: (spr, tt, i) => { spr.material.rotation = Math.sin(tt * 3 + i) * .07; spr.position.y = Math.abs(Math.sin(tt * 3 + i)) * .06; },
+    idle: (spr, tt, i) => { spr.position.y = Math.abs(Math.sin(tt * 1.6 + i)) * .04; spr.material.rotation = Math.sin(tt * .8 + i) * .02; },
+    engine: (spr, tt) => { spr.position.y = Math.abs(Math.sin(tt * 38)) * .025; spr.material.rotation = Math.sin(tt * 2) * .015; },   // 機車怠速抖動
+    dance: (spr, tt) => { spr.material.rotation = Math.sin(tt * 2.4) * .16; spr.position.y = Math.abs(Math.sin(tt * 2.4)) * .18; },
+    bow: (spr, tt) => { const k = Math.max(0, Math.sin(tt * .9)) ** 6; spr.material.rotation = -k * .12; spr.position.y = -k * .05; }
+  };
+  /* 8+9：真正的 3D 模型（2026-12-13 使用者：要會動、不要 2D），卡通著色＋黑色描邊，在路旁草地騎機車亂跑；玩家走近時停車、轉頭面向玩家 */
+  const toonGrad = (() => { const d = new Uint8Array([90, 170, 255]), t = new THREE.DataTexture(d, 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; })();
+  const toon = (color, extra = {}) => new THREE.MeshToonMaterial(Object.assign({ color, gradientMap: toonGrad }, extra));
+  const inkMat = new THREE.MeshBasicMaterial({ color: "#1B1416", side: THREE.BackSide });
+  function inked(geo, mat, w = .022) {   // 描邊：沿法線往外推一層、只畫背面的黑色外殼
+    const m = new THREE.Mesh(geo, mat), og = geo.clone(), p = og.attributes.position, n = og.attributes.normal;
+    for (let k = 0; k < p.count; k++) p.setXYZ(k, p.getX(k) + n.getX(k) * w, p.getY(k) + n.getY(k) * w, p.getZ(k) + n.getZ(k) * w);
+    m.add(new THREE.Mesh(og, inkMat)); return m;
+  }
+  const at3 = (m, x, y, z, rx = 0, ry = 0, rz = 0) => { m.position.set(x, y, z); m.rotation.set(rx, ry, rz); return m; };
+  const cap = (r, len) => new THREE.CapsuleGeometry(r, len, 6, 14);
+  const ball = (r, sx = 1, sy = 1, sz = 1) => new THREE.SphereGeometry(r, 28, 20).scale(sx, sy, sz);
+  function broModel() {
+    const root = new THREE.Group(), bike = new THREE.Group(), rider = new THREE.Group(); root.add(bike); bike.add(rider);
+    const purple = toon("#8B5CF6"), purpleD = toon("#6D3FD6"), black = toon("#232027"), grey = toon("#9AA0A8"), seatM = toon("#5A3A2E");
+    const skin = toon("#F6CDA8"), white = toon("#FAFAFA"), blue = toon("#3F5F95"), flip = toon("#3B82F6"), gold = new THREE.MeshStandardMaterial({ color: "#F2C94C", metalness: .8, roughness: .25 });
+    // 車身：後車殼（壓扁的球）、踏板、前擋板、龍頭
+    bike.add(at3(inked(ball(.5, .85, .62, 1.25), purple), 0, .78, -.42));
+    bike.add(at3(inked(new THREE.BoxGeometry(.5, .12, .95, 1, 1, 1), purpleD, .02), 0, .42, .2));
+    bike.add(at3(inked(cap(.2, .55), purple), 0, .82, .62, -.35));
+    bike.add(at3(inked(cap(.05, .5), grey, .015), 0, 1.25, .74, -.35));
+    bike.add(at3(inked(cap(.035, .72), black, .012), 0, 1.5, .84, 0, 0, Math.PI / 2));
+    bike.add(at3(new THREE.Mesh(ball(.1), new THREE.MeshBasicMaterial({ color: "#FFF6C8" })), 0, 1.18, .92));   // 大燈
+    bike.add(at3(new THREE.Mesh(ball(.07), new THREE.MeshBasicMaterial({ color: "#FF3B4E" })), 0, .86, -.98));  // 尾燈
+    bike.add(at3(inked(cap(.17, .55), seatM), 0, 1.12, -.36, Math.PI / 2));
+    // 輪子：黑胎＋發光的青色輪框
+    const wheels = [.68, -.66].map((z) => { const w = new THREE.Group(); w.position.set(0, .3, z);
+      w.add(inked(new THREE.TorusGeometry(.24, .09, 12, 28).rotateY(Math.PI / 2), black, .015));
+      w.add(new THREE.Mesh(new THREE.TorusGeometry(.17, .025, 8, 24).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#3BF0FF" })));
+      w.add(new THREE.Mesh(new THREE.CylinderGeometry(.09, .09, .14, 12).rotateZ(Math.PI / 2), grey));
+      for (let k = 0; k < 4; k++) w.add(at3(new THREE.Mesh(new THREE.BoxGeometry(.03, .3, .03), grey), 0, 0, 0, k * Math.PI / 4));
+      bike.add(w); return w; });
+    const glow = new THREE.Mesh(new THREE.PlaneGeometry(.9, 2).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: "#3BF0FF", transparent: true, opacity: .45, depthWrite: false, blending: THREE.AdditiveBlending }));
+    glow.position.y = .04; bike.add(glow);
+    // 騎士：坐在座墊上，手握龍頭
+    rider.position.set(0, 1.12, -.25);
+    rider.add(at3(inked(cap(.27, .32), white), 0, .42, 0));                       // 白色背心
+    [-1, 1].forEach((sg) => {
+      rider.add(at3(inked(cap(.13, .22), blue), sg * .14, .04, .2, Math.PI / 2 - .2));   // 大腿（短褲）
+      rider.add(at3(inked(cap(.085, .35), skin), sg * .15, -.3, .42, .15));              // 小腿
+      rider.add(at3(inked(new THREE.BoxGeometry(.16, .05, .3), flip, .015), sg * .15, -.62, .5));   // 藍白拖
+      const arm = new THREE.Group(); arm.position.set(sg * .3, .66, .02); arm.rotation.set(-1.05, 0, sg * -.28);
+      arm.add(at3(inked(cap(.075, .5), skin), 0, -.3, 0)); arm.add(at3(inked(ball(.09), skin), 0, -.6, 0)); rider.add(arm);
+    });
+    const head = new THREE.Group(); head.position.set(0, 1.12, .02); rider.add(head);
+    head.add(inked(ball(.46, 1.05, .95, 1), skin, .025));
+    [-1, 1].forEach((sg) => { head.add(at3(inked(ball(.1, .6, 1, 1), skin, .015), sg * .47, -.02, 0));
+      head.add(at3(new THREE.Mesh(new THREE.CircleGeometry(.08, 16), new THREE.MeshBasicMaterial({ color: "#F4A3A3", transparent: true, opacity: .6 })), sg * .26, -.16, .42, 0, sg * .45));
+      head.add(at3(inked(new THREE.BoxGeometry(.22, .14, .05), new THREE.MeshStandardMaterial({ color: "#121216", metalness: .6, roughness: .15 }), .015), sg * .15, .04, .44, 0, sg * .25));   // 墨鏡
+      head.add(at3(new THREE.Mesh(new THREE.BoxGeometry(.16, .035, .03), black), sg * .15, .17, .44, 0, 0, sg * -.3)); });   // 挑眉
+    head.add(at3(new THREE.Mesh(new THREE.BoxGeometry(.1, .025, .03), black), 0, .07, .46));
+    head.add(at3(new THREE.Mesh(new THREE.TorusGeometry(.06, .014, 6, 12, Math.PI), toon("#C0392B")), .05, -.2, .44, 0, 0, Math.PI + .2));   // 嘴角上揚
+    head.add(at3(inked(new THREE.SphereGeometry(.49, 28, 14, 0, Math.PI * 2, 0, Math.PI * .45), black, .02), 0, .05, 0, -.15));   // 反戴棒球帽
+    head.add(at3(inked(new THREE.CylinderGeometry(.3, .3, .04, 20, 1, false, 0, Math.PI).scale(1, 1, 1.3), black, .015), 0, .18, -.42, .2, Math.PI / 2, 0));
+    rider.add(at3(new THREE.Mesh(new THREE.TorusGeometry(.2, .025, 8, 24), gold), 0, .78, .12, Math.PI / 2.3));   // 金項鍊
+    root.traverse((m) => { if (m.isMesh) m.castShadow = false; });
+    return { root, bike, rider, head, wheels, glow };
+  }
+  function makeBro(n, i) {
+    const M = broModel(), g = new THREE.Group(); g.add(M.root); M.root.scale.setScalar(1.05);
+    const shadow = blob(1.1); g.add(shadow);
+    const tag = label(n.name, .34); tag.position.y = 2.75; g.add(tag); sc.add(g);
+    const u0 = uOf(n.pos - .45), u1 = uOf(n.pos + .4), rr = rnd;
+    const pick = () => { const { p, s } = frame(u0 + (u1 - u0) * rr()); return p.clone().addScaledVector(s, 4.5 + rr() * 6.5); };
+    let goal = pick(), heading = 0, speed = 0, lean = 0, last = -1, spin = 0;
+    { const st = frame(uOf(n.pos)); g.position.copy(st.p).addScaledVector(st.s, 6); heading = Math.atan2(st.t.x, st.t.z); }
+    const tmp = new THREE.Vector3();
+    return { g, s: frame(uOf(n.pos)).s, headY: 2.6, anim(tt) {
+      const dt = last < 0 ? 0 : Math.min(.1, tt - last); last = tt;
+      const stop = talkNear === i;
+      let want;
+      if (stop) { tmp.copy(cam.position).sub(g.position); want = Math.atan2(tmp.x, tmp.z); }   // 停車、車頭轉向玩家
+      else { tmp.copy(goal).sub(g.position); tmp.y = 0; if (tmp.length() < 1.2) { goal = pick(); tmp.copy(goal).sub(g.position); } want = Math.atan2(tmp.x, tmp.z); }
+      let d = Math.atan2(Math.sin(want - heading), Math.cos(want - heading));
+      const turn = clamp(d, -dt * 2.2, dt * 2.2); heading += turn;
+      speed += ((stop ? 0 : (Math.abs(d) > 1.2 ? 2.5 : 5.2)) - speed) * Math.min(1, dt * 2.5);
+      g.position.x += Math.sin(heading) * speed * dt; g.position.z += Math.cos(heading) * speed * dt; g.position.y = H(g.position.x, g.position.z);
+      M.root.rotation.y = heading;
+      lean += ((dt > 0 ? -turn / dt * .12 * Math.min(1, speed / 4) : 0) - lean) * Math.min(1, dt * 5); M.bike.rotation.z = clamp(lean, -.35, .35);
+      spin += speed * dt / .33; M.wheels.forEach((w) => { w.rotation.x = spin; });
+      const idle = Math.abs(Math.sin(tt * 40)) * .012; M.bike.position.y = idle + (speed > .5 ? Math.abs(Math.sin(tt * 9)) * .02 : 0);
+      M.head.rotation.x = stop ? 0 : Math.max(0, Math.sin(tt * 4)) * .1;   // 跟著音樂點頭
+      M.head.rotation.y = stop ? 0 : Math.sin(tt * .7) * .25;
+      M.glow.material.opacity = .35 + Math.sin(tt * 3) * .12;
+    } };
+  }
+  const npcs = NPCS.map((n, i) => { if (n.model === "bro") return makeBro(n, i);
+    const { p, s } = frame(uOf(n.pos)), g = new THREE.Group(); g.position.copy(p).addScaledVector(s, n.side || 3.8);
+    const h = n.h || 2.3, spr = makeSprite("img/characters/npc/" + n.img + ".webp", h); const tag = label(n.name, .34); tag.position.y = h + .25;
+    g.add(spr, tag, blob(n.blob || .7)); sc.add(g); const mv = MOVES[n.move || "wave"];
+    return { g, s, headY: h + .25, anim: (tt) => mv(spr, tt, i) }; });
   const wrap = (c, text, maxW) => { const lines = [""]; for (const ch of text) { const l = lines[lines.length - 1]; if (c.measureText(l + ch).width > maxW && l) lines.push(ch); else lines[lines.length - 1] = l + ch; } return lines; };
   // 對話泡泡（2026-12-13 使用者：放在角色頭上、不擋畫面；3D 貼圖的字太糊，改用網頁文字，每格畫面對齊到角色頭頂）
   const bubEl = document.createElement("div"); bubEl.className = "g3-bubble"; bubEl.hidden = true; bubEl.setAttribute("aria-live", "polite");
   root.appendChild(bubEl);
-  let sayIdx = -1; const headPos = new THREE.Vector3();
-  function say(i) {
+  let sayIdx = -1; const headPos = new THREE.Vector3(), coarse = matchMedia("(hover: none) and (pointer: coarse)");
+  function say(i, k = 0, more = false) {
     sayIdx = i; bubEl.hidden = i < 0;
-    if (i >= 0) bubEl.innerHTML = '<b>' + NPCS[i].name + '</b>' + NPCS[i].line;
+    if (i >= 0) bubEl.innerHTML = '<b>' + NPCS[i].name + '</b>' + NPCS[i].lines[k] + (more ? '<small class="more">按 K 繼續 ▸</small>' : "");
   }
   function placeBubble() {   // 角色頭頂（名牌上方）投影到螢幕；在鏡頭後面時先藏起來
     if (sayIdx < 0) return;
-    headPos.copy(npcs[sayIdx].g.position).setY(3.05).project(cam);
+    headPos.copy(npcs[sayIdx].g.position).setY(npcs[sayIdx].headY + .5).project(cam);
     if (headPos.z > 1) { bubEl.style.visibility = "hidden"; return; }
     const W = innerWidth, Hh = innerHeight, half = bubEl.offsetWidth / 2 || 150;
-    const x = Math.min(W - half - 10, Math.max(half + 10, (headPos.x + 1) / 2 * W)), y = Math.max(bubEl.offsetHeight + 112, (1 - headPos.y) / 2 * Hh);   // 不蓋到上方狀態列
+    const x = Math.min(W - half - 10, Math.max(half + 10, (headPos.x + 1) / 2 * W)), y = Math.max(bubEl.offsetHeight + (talkHint.classList.contains("on") && coarse.matches ? 160 : 112), (1 - headPos.y) / 2 * Hh);   // 不蓋到上方狀態列
     bubEl.style.visibility = ""; bubEl.style.left = x + "px"; bubEl.style.top = y + "px";
   }
   // 看板材質用 2 倍解析度（1536×672）畫，並開非等向過濾，斜看時字才不糊；網頁字型載入後重畫一次
@@ -813,7 +922,7 @@ async function buildScene() {
       if (k > 0) { faceCam.position.copy(b.g.position); faceCam.lookAt(cam.position.x, b.g.position.y, cam.position.z); qCam.copy(faceCam.quaternion); b.g.quaternion.copy(b.q0).slerp(qCam, k); }
       else b.g.quaternion.copy(b.q0); });
     // 路邊角色揮手
-    npcs.forEach((n, j) => { n.spr.material.rotation = reduce ? 0 : Math.sin(tt * 3 + j) * .07; n.spr.position.y = reduce ? 0 : Math.abs(Math.sin(tt * 3 + j)) * .06; });
+    if (!reduce) npcs.forEach((n) => { if (Math.abs(disp - NPCS[npcs.indexOf(n)].pos) < 2.5) n.anim(tt); });   // 只動附近的角色
     // 市場風暴附近才動：雨、雲、跑馬燈、戰機、坦克
     const near7 = Math.abs(disp - 7) < .9;
     rain.visible = clouds.visible = near7;
