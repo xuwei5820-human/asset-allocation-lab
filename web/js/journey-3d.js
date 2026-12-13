@@ -100,7 +100,8 @@ function ageAtPos(pos) { if (pos <= 0) return ageAt(0); const i = Math.floor(pos
 const wealthAt = (age) => G.cash + G.calc.fcf * 12 * Math.max(0, age - G.age);
 
 /* ---------- 捲軸與題目面板（不需要 WebGL）；捲動容器是 #j3d 本身 ---------- */
-const SEG_VH = STOPS.map((_, i) => i === 0 ? 1.4 : 3.1), DWELL_VH = .6;
+// 第 1 段加長：前段被起始說明卡蓋住，說明卡捲走後還要留一段路放練習金幣
+const SEG_VH = STOPS.map((_, i) => i === 0 ? 2.8 : 3.1), DWELL_VH = .6;
 const segBox = $("segs");
 for (let i = 0; i < N; i++) { const d = document.createElement("div"); d.className = "seg"; segBox.appendChild(d); }
 const segEls = [...segBox.children], segOff = [], segLen = [];
@@ -255,7 +256,9 @@ root.querySelectorAll(".chars button").forEach((b) => b.addEventListener("click"
   G = AAL.setProfile({ gender: b.dataset.g, age: G.age }); syncStart(); scene && scene.setChar(); updateUI();
 }));
 $("age").addEventListener("input", (e) => { G = AAL.setProfile({ gender: G.gender, age: +e.target.value }); $("ageOut").textContent = G.age + " 歲"; updateUI(); });
-$("go").addEventListener("click", () => goStop(0));
+// 出發：只捲到起始說明卡剛好離開畫面，練習金幣在前方，由玩家自己按 W 走過去吃
+// （2026-12-13 使用者：原本自動滑到第 1 站，金幣都在身後吃不到）
+$("go").addEventListener("click", () => { layout(); root.scrollTo({ top: root.querySelector(".start").offsetHeight + 8, behavior: reduce ? "auto" : "smooth" }); });
 
 // 拖曳：滑鼠左右拖曳＝環顧（上下用滾輪或 W／S）。
 // 手指（2026-12-13 使用者指定）：往下拉（往自己拉）＝前進、往上推＝後退、左右滑＝環顧；放開後依速度再滑行一小段。
@@ -305,12 +308,13 @@ function syncKeys() {
   MOVE = (KEYS.has("F") ? 1 : 0) - (KEYS.has("B") ? 1 : 0);
   if (MOVE && !moving) { moving = true; lastM = performance.now(); requestAnimationFrame(moveStep); }
 }
-function moveStep(now) {   // 速度：每一段路（不含停站區）按住 W 約 1 秒走完（2026-12-13 使用者要求）；各段長度不同，所以依目前這段換算
+const WALK_SEC = 1.8;   // 每一段路（不含停站區）按住 W 約 1.8 秒走完（2026-12-13 使用者先要 1 秒，後來覺得太快再放慢）
+function moveStep(now) {   // 各段長度不同，所以依目前這段換算
   if (!MOVE || !isOpen) { moving = false; return; }
   const dt = Math.min(.5, (now - lastM) / 1000); lastM = now;   // 掉幀時照實際時間補足距離
   let i = 0; while (i < segOff.length - 1 && root.scrollTop >= segOff[i] + segLen[i]) i++;
   const walkLen = Math.max(innerHeight * .5, (segLen[i] || innerHeight) - DWELL_VH * innerHeight);
-  root.scrollBy(0, MOVE * walkLen * dt);
+  root.scrollBy(0, MOVE * walkLen * dt / WALK_SEC);
   requestAnimationFrame(moveStep);
 }
 const FOCUSABLE = "button, input, a[href], [tabindex]:not([tabindex='-1'])";
@@ -815,7 +819,7 @@ async function buildScene() {
     }
     g.lookAt(g.position.clone().add(t)); sc.add(g); items.push({ kind, pos, g, name, done: false });
   }
-  [-.55, -.5, -.45].forEach((q) => addItem("coin", q));   // 起點前的練習金幣
+  [-.22, -.17, -.12].forEach((q) => addItem("coin", q));   // 起點前的練習金幣：放在起始說明卡捲走之後看得到的路段
   for (let i = 0; i < N - 1; i++) {
     [.2, .25, .3].forEach((q) => addItem("coin", i + q));
     addItem("trap", i + .52, TRAP_NAMES[i % TRAP_NAMES.length]);
