@@ -167,7 +167,8 @@ async function start3D() {
     if (!running) return;
     const dt = Math.min(.1, (now - last) / 1000); last = now; t += dt;
     stage += (targetStage() - stage) * (1 - Math.exp(-dt * 4.5));
-    const k = Math.min(SHAPES.length - 2, Math.floor(stage));
+    if (!isFinite(stage)) stage = targetStage();   // 防呆：旅程層關閉後恢復繪製時，避免幕進度變成無效值
+    const k = Math.max(0, Math.min(SHAPES.length - 2, Math.floor(stage)));
     if (k !== pairK) setPair(k);
     mat.uniforms.uMix.value = clamp01(stage - k); mat.uniforms.uTime.value = t;
     camX += (mouseX * .7 - camX) * (1 - Math.exp(-dt * 3)); camY += (-mouseY * .45 - camY) * (1 - Math.exp(-dt * 3));
@@ -176,10 +177,15 @@ async function start3D() {
     if (!shown) { shown = true; intro.classList.add("is-3d"); }   // 第一格畫好才換掉 2D
     requestAnimationFrame(frame);
   }
-  // 展示區在畫面上才繪製
-  new IntersectionObserver(([en]) => {
-    if (en.isIntersecting && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
-    else if (!en.isIntersecting) running = false;
-  }).observe(intro);
+  // 展示區在畫面上、且人生旅程全螢幕層沒有開著（html.j3d-open）時才繪製，避免兩個 3D 場景同時跑
+  let inView = false;
+  const journeyOpen = () => document.documentElement.classList.contains("j3d-open");
+  const sync = () => {
+    const want = inView && !journeyOpen();
+    if (want && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    else if (!want) running = false;
+  };
+  new IntersectionObserver(([en]) => { inView = en.isIntersecting; sync(); }).observe(intro);
+  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); running = false; intro.classList.remove("is-3d"); });
 }

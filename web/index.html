@@ -360,13 +360,137 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
   .j-sum { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .j-head { flex-direction: column; }
 }
+
+/* ===== 人生旅程 3D 全螢幕疊層（#j3d）：由 prototypes/journey-3d.html 的樣式整合，全部限定在 .j3d 之內 =====
+   疊層本身是捲動容器；深色主題自帶變數，不吃上面頁面的淺色變數。 */
+html.j3d-open, html.j3d-open body { overflow: hidden; }
+.j3d { --bg: #070B0D; --ink: #E8F0EE; --muted: #8FA3A6; --line: #22313A; --accent: #5BE3B0; --warn: #F2A65A; --panel: rgba(10,16,19,.88);
+  position: fixed; inset: 0; z-index: 1000; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.5; color-scheme: dark; }
+.j3d[hidden] { display: none; }
+.j3d, .j3d * { box-sizing: border-box; }
+.j3d:focus, .j3d [tabindex="-1"]:focus { outline: none; }
+.j3d h1, .j3d h2 { margin: 0; letter-spacing: 0; }
+.j3d p { margin: 0; }
+.j3d #g3Gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100svh; display: block; z-index: 0; }
+.j3d.no-gl #g3Gl { display: none; }
+.j3d .j3d-exit { position: fixed; z-index: 20; top: max(10px, env(safe-area-inset-top, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); min-width: 44px; min-height: 44px; padding: 8px 16px;
+  font: inherit; font-size: .9rem; font-weight: 500; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 22px; cursor: pointer; backdrop-filter: blur(6px); }
+.j3d .j3d-exit:hover { border-color: var(--accent); }
+/* 路邊角色對話：靠近時的提示（按 K／手機按鈕）與對話框，放在畫面上方，不和下方小知識字幕重疊 */
+.j3d .g3-talkhint { position: fixed; z-index: 12; left: 50%; top: 96px; transform: translate(-50%, -6px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
+  background: var(--panel); border: 1px solid var(--accent); border-radius: 99px; padding: 6px 14px; font-size: .9rem; color: var(--ink); white-space: nowrap; }
+.j3d .g3-talkhint.on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.j3d .g3-talkhint .btn { min-height: 40px; padding: 6px 14px; }
+.j3d .g3-talk { position: fixed; z-index: 13; left: 50%; top: 146px; transform: translateX(-50%); width: min(520px, calc(100vw - 32px));
+  background: #0D1518; border: 1px solid var(--accent); border-radius: 16px; padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0,0,0,.45); }
+.j3d .g3-talk[hidden] { display: none; }
+.j3d .g3-talk::before { content: ""; position: absolute; left: 50%; top: -9px; width: 16px; height: 16px; background: #0D1518; border-left: 1px solid var(--accent); border-top: 1px solid var(--accent); transform: translateX(-50%) rotate(45deg); }
+.j3d .g3-talk .who { color: var(--accent); font-size: .9rem; }
+.j3d .g3-talk .line { margin: 6px 0 10px; font-size: 1.05rem; line-height: 1.6; }
+.j3d .g3-talk .btn { min-height: 40px; padding: 6px 14px; }
+@media (max-width: 720px) { .j3d .g3-talkhint { top: 104px; } .j3d .g3-talk { top: 152px; } }
+/* 角色頭上的對話泡泡：網頁文字（清晰），位置由 journey-3d.js 每格對齊角色頭頂 */
+.j3d .g3-bubble { position: fixed; z-index: 11; left: 0; top: 0; transform: translate(-50%, calc(-100% - 12px)); pointer-events: none;
+  width: max-content; max-width: min(340px, calc(100vw - 24px)); background: #fff; color: #0F2942; border: 2.5px solid #0F2942; border-radius: 14px;
+  padding: 8px 12px; font-size: .92rem; line-height: 1.5; font-weight: 500; box-shadow: 0 4px 14px rgba(0,0,0,.25); }
+.j3d .g3-bubble[hidden] { display: none; }
+.j3d .g3-bubble b { display: block; font-size: .78rem; color: #2F7D6B; margin-bottom: 2px; }
+.j3d .g3-bubble::after { content: ""; position: absolute; left: 50%; bottom: -9px; width: 14px; height: 14px; background: #fff;
+  border-right: 2.5px solid #0F2942; border-bottom: 2.5px solid #0F2942; transform: translateX(-50%) rotate(45deg); }
+/* 結算站「將我的結果寄給我」視窗 */
+.j3d .g3-modal { position: fixed; inset: 0; z-index: 30; display: grid; place-items: center; padding: 20px; background: rgba(3,6,8,.66); }
+.j3d .g3-modal[hidden] { display: none; }
+.j3d .g3-modal-box { width: min(460px, 100%); max-height: 90vh; overflow: auto; background: #0D1518; border: 1px solid var(--line); border-radius: 18px; padding: 20px; }
+.j3d .g3-modal-box h2 { font-size: 1.2rem; }
+.j3d .mail-form label { display: block; color: var(--ink); font-size: .9rem; margin-bottom: 6px; }
+.j3d .mail-form .mail-row { display: flex; gap: 8px; }
+.j3d .mail-form input[type="email"] { flex: 1; min-width: 0; min-height: 44px; padding: 8px 12px; border-radius: 12px; border: 1px solid var(--line); background: #070B0D; color: var(--ink); font: inherit; }
+.j3d .mail-form .mail-consent { display: flex; gap: 8px; align-items: flex-start; margin-top: 10px; color: var(--muted); font-size: .82rem; line-height: 1.5; }
+.j3d .mail-form .mail-msg .callout { margin-top: 10px; padding: 8px 12px; border-radius: 10px; font-size: .85rem; background: rgba(255,255,255,.06); color: var(--ink); }
+
+/* 頂部資訊列：第幾站、示意數字、進度 */
+.j3d .hud { position: fixed; top: 0; left: 0; right: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px;
+  padding: 12px max(120px, env(safe-area-inset-right, 0px)) 14px max(16px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(to bottom, rgba(7,11,13,.9), rgba(7,11,13,0)); pointer-events: none; transition: opacity .3s; }
+.j3d .hud .stop { font-weight: 700; } .j3d .hud .stop small { font-family: var(--font-num); color: var(--muted); font-weight: 500; margin-left: 6px; }
+.j3d .hud .stat { font-size: .82rem; color: var(--muted); } .j3d .hud .stat b { font-family: var(--font-num); color: var(--ink); font-weight: 600; }
+.j3d .hud .stat b.neg { color: var(--warn); }
+.j3d .hud .bar { flex: 1 0 100%; height: 3px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.j3d .hud .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+.j3d .hud.hide { opacity: 0; }
+
+/* 捲軸：開場一屏＋每站一段；未回答的站後面不延伸，答完才變長 */
+.j3d #g3Track { position: relative; z-index: 1; cursor: grab; touch-action: none; }   /* 觸控手勢全部交給程式：往下拉前進、往上推後退、左右環顧 */
+.j3d .start { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 80px 20px 40px; text-align: center; }
+.j3d .start-box { max-width: 560px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 26px 22px; backdrop-filter: blur(6px); cursor: auto; }
+.j3d .start h1 { margin: 0 0 6px; font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 700; }
+.j3d .start p { color: var(--muted); margin: 0 0 16px; line-height: 1.6; }
+.j3d .chars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 14px; }
+.j3d .chars button { font: inherit; color: var(--ink); background: #0D1518; border: 1px solid var(--line); border-radius: 14px; padding: 10px 6px 8px; cursor: pointer; min-height: 44px; }
+.j3d .chars button img { width: 100%; height: 120px; object-fit: contain; display: block; }
+.j3d .chars button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,227,176,.25); }
+.j3d .chars small { display: block; color: var(--muted); font-size: .75rem; }
+.j3d .seg { height: 150vh; }
+.j3d .end-pad { height: 40vh; }
+.j3d .cont { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 11; font-size: .85rem; color: var(--muted); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; pointer-events: none; transition: opacity .3s; }
+
+/* 題目面板：到站時出現；桌機在右側，手機在底部 */
+.j3d .panel { position: fixed; z-index: 12; right: max(20px, env(safe-area-inset-right, 0px)); top: 50%; width: min(380px, calc(100vw - 40px)); min-width: 0;
+  transform: translateY(-50%) translateX(24px); opacity: 0; visibility: hidden; transition: opacity .35s, transform .35s, visibility .35s;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 18px 16px; backdrop-filter: blur(8px); max-height: 80vh; overflow: auto; cursor: auto; }
+.j3d .panel.on { opacity: 1; visibility: visible; transform: translateY(-50%); }
+.j3d .panel .k { font-family: var(--font-num); font-size: .74rem; letter-spacing: .18em; color: var(--accent); text-transform: uppercase; }
+.j3d .panel h2 { margin: 2px 0 10px; font-size: 1.3rem; font-weight: 700; }
+.j3d .panel .ql { display: block; font-weight: 500; margin-bottom: 10px; line-height: 1.5; }
+.j3d .panel .range + .ql { margin-top: 14px; }
+.j3d .opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.j3d .opts button, .j3d .btn { font: inherit; font-size: .9rem; font-weight: 400; min-height: 44px; padding: 8px 14px; border-radius: 22px; border: 1px solid var(--line); background: #0D1518; color: var(--ink); cursor: pointer; }
+.j3d .opts button[aria-pressed="true"] { border-color: var(--accent); background: rgba(91,227,176,.14); color: var(--accent); font-weight: 600; }
+.j3d .btn.main { background: var(--accent); border-color: var(--accent); color: #04140E; font-weight: 600; }
+.j3d .btn:focus-visible, .j3d .opts button:focus-visible, .j3d .chars button:focus-visible, .j3d .j3d-exit:focus-visible, .j3d input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.j3d .range { display: flex; align-items: center; gap: 12px; } .j3d .range input { flex: 1; width: auto; min-height: 44px; accent-color: var(--accent); }
+.j3d .range output { font-family: var(--font-num); font-size: 1.15rem; min-width: 96px; text-align: right; }
+.j3d .note { font-size: .8rem; color: var(--muted); margin: 10px 0 0; line-height: 1.55; }
+.j3d .res { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); font-size: .88rem; line-height: 1.6; }
+.j3d .res b { font-family: var(--font-num); }
+.j3d .acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.j3d .alloc { display: flex; height: 18px; border-radius: 6px; overflow: hidden; margin: 8px 0 6px; }
+.j3d .legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .78rem; color: var(--muted); }
+.j3d .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+/* 鍵盤操作說明（左下）；觸控裝置改顯示捲動提示 */
+.j3d kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; margin-right: 3px; border: 1px solid #3C4C52; border-bottom-width: 3px; border-radius: 6px; background: #0D1518;
+  font-family: var(--font-num); font-size: .8rem; text-align: center; color: var(--ink); }
+.j3d .keys { position: fixed; left: max(14px, env(safe-area-inset-left, 0px)); bottom: 32px; z-index: 9; display: grid; gap: 6px; font-size: .82rem; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; pointer-events: none; }
+.j3d .keys .small { font-size: .72rem; color: var(--muted); }
+.j3d .touch-only { display: none; }
+@media (hover: none) and (pointer: coarse) { .j3d .keys, .j3d .kb-only { display: none; } .j3d .touch-only { display: inline; } }
+.j3d .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+/* 拖曳環顧：畫面空白處顯示可抓取游標；手指一律交給程式 */
+html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+/* 經過小知識看板時的字幕 */
+.j3d .tip { position: fixed; left: 50%; bottom: 64px; transform: translate(-50%, 10px); z-index: 11; width: min(640px, calc(100vw - 32px)); max-width: calc(100vw - 32px); font-size: .9rem; line-height: 1.6; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line); border-left: 4px solid #2E9C8E; border-radius: 10px; padding: 8px 14px; opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; }
+.j3d .tip.on { opacity: 1; transform: translate(-50%, 0); }
+.j3d .tip b { color: #7FE0CF; } .j3d .tip .src { color: var(--muted); font-size: .8rem; margin-left: 4px; }
+@media (max-width: 720px) {
+  .j3d .panel { top: auto; bottom: 0; right: 0; left: 0; width: 100%; border-radius: 18px 18px 0 0; max-height: 46vh; transform: translateY(24px);
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
+  .j3d .panel.on { transform: none; }
+  .j3d .cont { bottom: auto; top: 64px; }
+  .j3d .chars button img { height: 92px; }
+  .j3d .hud { padding-right: 110px; }
+}
+@media (prefers-reduced-motion: reduce) { .j3d * { transition: none !important; } }
 </style>
 </head>
 <body>
 
 <!-- ===== 動態展示首頁（固定深色；數字為預設範例，由下方計算程式即時算出） ===== -->
 <section class="intro" id="intro" aria-label="資產配置實驗室介紹">
-  <a class="intro-skip" id="introSkip" href="#journey">略過介紹 ↓</a>
+  <a class="intro-skip" id="introSkip" href="#sc5">略過介紹 ↓</a>
   <div class="intro-gl" aria-hidden="true"><canvas id="gl3d"></canvas></div>
 
   <div class="intro-scene hero" id="sc0">
@@ -440,8 +564,8 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
       <div class="intro-copy">
         <div class="intro-kicker">開始</div>
         <h2>換成你自己的數字</h2>
-        <p class="intro-lead">以上都是範例。接下來沿著人生道路走一趟：收入、開銷、預備金、結婚、孩子、買房、退休，最後看配置建議。不想玩也可以直接填表。</p>
-        <div class="intro-actions"><button class="btn" type="button" data-intro-go="journey">開始人生旅程</button><button class="btn ghost" type="button" data-intro-go="tool">直接填表</button></div>
+        <p class="intro-lead">以上都是範例。接下來沿著人生道路走一趟：收入、開銷、預備金、結婚、孩子、買房、退休，最後看配置建議。走完旅程就會看到你的結果，也能再自己調整細節。</p>
+        <div class="intro-actions"><button class="btn" type="button" data-intro-go="journey">開始人生旅程</button></div>
       </div>
     </div>
   </div>
@@ -458,10 +582,50 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
   <section class="j-card panel" id="jCard" aria-live="polite"></section>
 </div>
 
-<div class="wrap" id="tool">
+<!-- ===== 人生旅程 3D 全螢幕疊層（由「開始人生旅程」按鈕開啟；js/journey-3d.js 控制；id 一律 g3 前綴） ===== -->
+<div id="j3d" class="j3d" hidden role="dialog" aria-modal="true" aria-label="人生旅程" tabindex="-1">
+  <canvas id="g3Gl" aria-hidden="true"></canvas>
+  <button type="button" class="j3d-exit" id="g3Exit">離開旅程</button>
+
+  <header class="hud hide" id="g3Hud" aria-hidden="true">
+    <span class="stop" id="g3HudStop">出發<small>1／10</small></span>
+    <span class="stat">每月可存 <b id="g3HudFcf">—</b></span>
+    <span class="stat">年齡 <b id="g3HudAge">—</b></span>
+    <span class="stat">累積存款（示意） <b id="g3HudWealth">—</b></span>
+    <span class="stat">旅程得分 <b id="g3HudScore">0</b></span>
+    <span class="bar"><i id="g3HudBar"></i></span>
+  </header>
+
+  <main id="g3Track">
+    <section class="start" aria-labelledby="g3StartTitle">
+      <div class="start-box">
+        <h1 id="g3StartTitle" tabindex="-1">人生旅程</h1>
+        <p>往下捲動，沿著道路走過人生的幾個關卡。每一站只問一題，答完再繼續往前走。答案會寫進下方的試算；報酬率、通膨等數字是教學假設，不是預測。</p>
+        <div class="chars" role="group" aria-label="選擇角色">
+          <button type="button" data-char="william" data-g="m" aria-pressed="false"><img src="img/characters/william/01-first-job.webp" alt="">William<small>男</small></button>
+          <button type="button" data-char="vivian" data-g="f" aria-pressed="false"><img src="img/characters/vivian/01-first-job.webp" alt="">Vivian<small>女</small></button>
+          <button type="button" data-char="alex" data-g="x" aria-pressed="true"><img src="img/characters/alex/01-first-job.webp" alt="">Alex<small>不想透露</small></button>
+        </div>
+        <div class="range" style="margin-bottom:6px"><label for="g3Age" style="white-space:nowrap">現在幾歲</label><input id="g3Age" type="range" min="20" max="60" step="1" value="30"><output id="g3AgeOut" for="g3Age">30 歲</output></div>
+        <p class="note" style="margin:0 0 14px">角色只用來挑預設年齡與造型，不影響任何金額。</p>
+        <button type="button" class="btn main" id="g3Go">出發 ↓</button><p class="note" style="margin:10px 0 0"><span class="kb-only">按住 <kbd>W</kbd> 或往下捲動前進，<kbd>A</kbd><kbd>D</kbd> 或左右拖曳畫面環顧四周，<kbd>空白鍵</kbd> 跳起來吃金幣、跳過紅色消費陷阱。<kbd>Esc</kbd> 離開旅程。</span><span class="touch-only">手指在畫面上往下拉前進、往上推後退，左右滑動環顧四周，點一下畫面跳起來吃金幣、跳過紅色消費陷阱。</span></p>
+      </div>
+    </section>
+    <div id="g3Segs"></div>
+    <div class="end-pad"></div>
+  </main>
+
+  <aside class="panel" id="g3Panel" aria-live="polite" aria-labelledby="g3PTitle"></aside>
+  <div class="cont" id="g3Cont" aria-hidden="true"><span class="kb-only">按住 <kbd>W</kbd> 前往下一站</span><span class="touch-only">手指往下拉，前往下一站</span></div>
+  <div class="tip" id="g3Tip" aria-live="polite"></div>
+  <div class="keys" aria-label="操作說明"><div><kbd>W</kbd><kbd>S</kbd> 前進／後退</div><div><kbd>A</kbd><kbd>D</kbd> 左右環顧</div><div><kbd>空白鍵</kbd> 跳起來吃金幣</div><div class="small">也可以捲動、拖曳畫面</div></div>
+  <p class="sr" id="g3SrStop" aria-live="polite"></p>
+</div>
+
+<div class="wrap" id="tool" hidden><!-- 走完人生旅程才顯示（D-2026-12-13-06），由 app.js syncGate() 控制 -->
   <header class="top">
     <div class="brand">
-      <h1>資產配置實驗室<span class="muted small" style="font-weight:400;margin-left:8px">細節調整</span></h1>
+      <h1>資產配置實驗室<span class="muted small" style="font-weight:400;margin-left:8px">進階調整</span></h1>
       <p>給 25–40 歲的台灣上班族：同時準備買房、育兒與退休，先看現金流和預備金夠不夠，再決定股票、債券、黃金、REITs 與現金的比例。<span class="example-chip">預設為範例數字，請換成你的</span></p>
     </div>
     <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="jOpen" type="button" hidden>玩人生旅程</button><button class="btn ghost" id="resetBtn" type="button">恢復範例數字</button></div>
@@ -759,6 +923,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
 <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/animejs/5.0.1/anime.umd.min.js"></script>
 <script src="js/app.js"></script>
+<script type="module" src="js/journey-3d.js"></script>
 <script type="module" src="js/intro-3d.js"></script>
 </body>
 </html>

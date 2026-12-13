@@ -11,7 +11,8 @@ const OPTIONAL = ["monthlyRate", "n1CashFlow", "n2Balance", "n3Goals", "n4Emerge
   "n6Willingness", "n7Level", "n8Investable", "n9Allocation", "n10aShock", "n10bProjection",
   "n10cGoalFunding", "n10dHousing", "HOUSING_DEFAULTS", "PROJ_DEFAULTS", "normalize", "RANGES",
   "COUNTY_DATA", "countyOf", "RATE_PLANS", "CHILD_TIERS", "childCost",
-  "GOAL_KINDS", "kindFromName", "goalIndexOf", "LIFE_STATS", "lifeDefaults", "normalizeJourney", "JOURNEY_DEFAULTS"];
+  "GOAL_KINDS", "kindFromName", "goalIndexOf", "LIFE_STATS", "lifeDefaults", "normalizeJourney", "JOURNEY_DEFAULTS",
+  "GAME_KEYS", "splitEssential", "gameValues", "gameDefaults", "gameApplyBasic", "gameMark"];
 
 /** @param {string} rel 相對於 tests/ 的程式檔（.js 或含內嵌程式的舊 .html）路徑 */
 export function loadApp(rel = "../web/js/app.js") {
