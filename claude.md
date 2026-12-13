@@ -36,7 +36,7 @@
 - Wiki 頁面檔名：英文小寫 kebab-case（如 `emergency-fund.md`），H1 用繁體中文，必要時括號附英文。
 - 來源摘要頁：`sources/web-YYYY-MM-DD-短題.md`；研究資料夾：`research/YYYY-MM-DD-短題/`。
 - 文件：`名稱_v版本.md`（如 `產品計畫書_v0.2.md`），依用途放進 `01_計畫書/`、`02_工程文件/`、`03_參考資料/`，不放第一層；改版不覆蓋，出新版後把舊版移到同資料夾的 `舊版/`。
-- 日期一律 `YYYY-MM-DD`。網頁程式碼放 `web/`（單一 `index.html`，Chart.js 由 CDN 載入）。
+- 日期一律 `YYYY-MM-DD`。網頁放 `web/`：`index.html` 只放版面與樣式，程式放 `web/js/`（`app.js` 主程式、`intro-3d.js` 3D 展示），Chart.js、anime.js、Three.js 由 CDN 載入；測試讀 `web/js/app.js` 的計算區段（「參數」到「圖表」標記，不可刪改標記）。
 
 ## 6. 工作規則
 1. **每次變動都要記到 `log.md`**（新增、修改、刪除、搬移檔案皆算），依日期記錄，每筆 1–3 行，只能往下追加。

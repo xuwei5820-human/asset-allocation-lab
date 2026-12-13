@@ -1,4 +1,4 @@
-// 唯讀載入 web/index.html 裡的計算程式碼（不修改原檔）。
+// 唯讀載入 web/js/app.js 裡的計算程式碼（不修改原檔；2026-12-12 前程式內嵌在 web/index.html，舊 fixture 仍是 HTML，同樣可讀）。
 // 取「參數」到「圖表」之間的程式片段，在 Node 的 vm 沙盒中執行，
 // 並把 compute()、各計算節點、工具函式與常數交出來給測試使用。
 import { readFileSync } from "node:fs";
@@ -13,11 +13,11 @@ const OPTIONAL = ["monthlyRate", "n1CashFlow", "n2Balance", "n3Goals", "n4Emerge
   "COUNTY_DATA", "countyOf", "RATE_PLANS", "CHILD_TIERS", "childCost",
   "GOAL_KINDS", "kindFromName", "goalIndexOf", "LIFE_STATS", "lifeDefaults", "normalizeJourney", "JOURNEY_DEFAULTS"];
 
-/** @param {string} rel 相對於 tests/ 的 HTML 路徑 */
-export function loadApp(rel = "../web/index.html") {
+/** @param {string} rel 相對於 tests/ 的程式檔（.js 或含內嵌程式的舊 .html）路徑 */
+export function loadApp(rel = "../web/js/app.js") {
   const html = readFileSync(fileURLToPath(new URL(rel, import.meta.url)), "utf8");
   const i = html.indexOf(START), j = html.indexOf(END);
-  if (i < 0 || j < 0 || j < i) throw new Error("index.html 結構改變，找不到計算區段標記");
+  if (i < 0 || j < 0 || j < i) throw new Error(rel + " 結構改變，找不到計算區段標記");
   const body = html.slice(i, j);
   const opt = OPTIONAL.map((n) => `${n}: typeof ${n} === "undefined" ? undefined : ${n}`).join(",\n  ");
   const code = `(function () { "use strict";
