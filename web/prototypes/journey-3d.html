@@ -112,6 +112,7 @@ html.dragging, html.dragging * { cursor: grabbing !important; user-select: none;
   <span class="stat">每月可存 <b id="hudFcf">—</b></span>
   <span class="stat">年齡 <b id="hudAge">—</b></span>
   <span class="stat">累積存款（示意） <b id="hudWealth">—</b></span>
+  <span class="stat">旅程得分 <b id="hudScore">0</b></span>
   <span class="bar"><i id="hudBar"></i></span>
 </header>
 
@@ -127,7 +128,7 @@ html.dragging, html.dragging * { cursor: grabbing !important; user-select: none;
       </div>
       <div class="range" style="margin-bottom:6px"><label for="age" style="white-space:nowrap">現在幾歲</label><input id="age" type="range" min="22" max="45" step="1" value="30"><output id="ageOut" for="age">30 歲</output></div>
       <p class="note" style="margin:0 0 14px">角色只用來挑預設年齡與造型，不影響任何金額。</p>
-      <button type="button" class="btn main" id="go">出發 ↓</button><p class="note" style="margin:10px 0 0"><span class="kb-only">按住 <kbd>W</kbd> 或往下捲動前進，<kbd>A</kbd><kbd>D</kbd> 或左右拖曳畫面環顧四周。</span><span class="touch-only">手指在畫面上往下拉前進、往上推後退，左右滑動環顧四周。</span></p>
+      <button type="button" class="btn main" id="go">出發 ↓</button><p class="note" style="margin:10px 0 0"><span class="kb-only">按住 <kbd>W</kbd> 或往下捲動前進，<kbd>A</kbd><kbd>D</kbd> 或左右拖曳畫面環顧四周，<kbd>空白鍵</kbd> 跳起來吃金幣、跳過紅色消費陷阱。</span><span class="touch-only">手指在畫面上往下拉前進、往上推後退，左右滑動環顧四周，點一下畫面跳起來吃金幣、跳過紅色消費陷阱。</span></p>
     </div>
   </section>
   <div id="segs"></div>
@@ -137,7 +138,7 @@ html.dragging, html.dragging * { cursor: grabbing !important; user-select: none;
 <aside class="panel" id="panel" aria-live="polite" aria-labelledby="pTitle"></aside>
 <div class="cont" id="cont" aria-hidden="true"><span class="kb-only">按住 <kbd>W</kbd> 前往下一站</span><span class="touch-only">手指往下拉，前往下一站</span></div>
 <div class="tip" id="tip" aria-live="polite"></div>
-<div class="keys" aria-label="操作說明"><div><kbd>W</kbd><kbd>S</kbd> 前進／後退</div><div><kbd>A</kbd><kbd>D</kbd> 左右環顧</div><div class="small">也可以捲動、拖曳畫面</div></div>
+<div class="keys" aria-label="操作說明"><div><kbd>W</kbd><kbd>S</kbd> 前進／後退</div><div><kbd>A</kbd><kbd>D</kbd> 左右環顧</div><div><kbd>空白鍵</kbd> 跳起來吃金幣</div><div class="small">也可以捲動、拖曳畫面</div></div>
 <div class="proto">原型 · 數字為簡化示意</div>
 <p class="sr" id="srStop" aria-live="polite"></p>
 
