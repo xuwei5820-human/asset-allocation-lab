@@ -46,7 +46,9 @@
   const PROJ_DEFAULTS = { inflation: LIFE_STATS.cpi5, minYears: 10 };   // 通膨預設＝近五年 CPI 平均；目標成本成長率也用這個值（§8.1）；沒有目標時預測 10 年
   // 人生旅程模式（§8.2、8.4–8.6）：遊戲專用狀態，compute() 不讀
   const JOURNEY_DEFAULTS = { marry: null, marryAge: null, child: null, childAge: null, childNow: null, house: null, houseAge: null, retireAge: null,
-    seed: 0, eventCount: 2, events: [], prev: null, step: 0 };
+    seed: 0, eventCount: 2, events: [], prev: null, step: 0, answered: [] };
+  // 3D 人生旅程（D-2026-12-13-05）：每站主問題對應的欄位；answered 記錄玩家答過哪些（存檔用）
+  const GAME_KEYS = ["income", "cash", "essential", "flexible", "efMonths", "marry", "child", "house", "w1", "retireAge"];
   const JOURNEY_LAST_STEP = 10;                                     // 卡片 0–10
   const GOAL_SRCS = ["marry", "child", "house", "retire"];          // 遊戲建立的目標記錄是哪一關建的（§8.6）
   const EVENT_IDS = ["E1", "E2", "E3", "E4", "E5", "E6"];
@@ -188,8 +190,45 @@
     // 上一局：保留當時的旅程選擇（回到上一局要用），但其中的 prev 一律清空，不會一層層巢狀
     if (isObj(j.prev)) { const pj = isObj(j.prev.journey) ? Object.assign({}, j.prev.journey, { prev: null }) : null; out.prev = normalize(Object.assign({}, j.prev, { journey: pj })); }
     out.step = j.step === "skipped" ? "skipped" : Math.round(clampNum(j.step, [0, JOURNEY_LAST_STEP], 0));
+    out.answered = Array.isArray(j.answered) ? GAME_KEYS.filter((k) => j.answered.includes(k)) : [];   // 只留合法代號、去重、固定順序
     return out;
   }
+
+  /* ---- 3D 人生旅程：主問題與正式資料的對應（純函式，測試用；寫目標的部分在旅程區段） ---- */
+  const ESS_PARTS = ["food", "fixed", "medical"];   // 必要開銷＝伙食＋固定成本＋醫藥（劉玉皙老師口徑，與預備金計算一致）
+  /** 必要開銷總額依範例比例（10,000：16,000：2,500）拆成三項，三項加總恰好等於總額 */
+  function splitEssential(total) {
+    const t = Math.max(0, Math.round(total)), base = ESS_PARTS.reduce((a, k) => a + DEFAULTS[k], 0), out = {};
+    let left = t;
+    ESS_PARTS.forEach((k, i) => { out[k] = i === ESS_PARTS.length - 1 ? left : Math.round(t * DEFAULTS[k] / base); left -= out[k]; });
+    return out;
+  }
+  /** 從狀態讀出 10 個主問題目前的值 */
+  function gameValues(s) {
+    const J = s.journey;
+    return { income: s.income, cash: s.a_cash, essential: ESS_PARTS.reduce((a, k) => a + s[k], 0), flexible: s.flexible, efMonths: s.efMonths,
+      marry: J.marry, child: J.child, house: J.house, w1: s.answers.w1, retireAge: J.retireAge };
+  }
+  /** 各主問題的範例值（「先用範例」）；退休年齡依性別取勞保平均請領年齡 */
+  function gameDefaults(gender) {
+    const d = DEFAULTS;
+    return { income: d.income, cash: d.a_cash, essential: ESS_PARTS.reduce((a, k) => a + d[k], 0), flexible: d.flexible, efMonths: d.efMonths,
+      marry: "yes", child: "yes", house: "buy", w1: d.answers.w1, retireAge: lifeDefaults(gender).retire };
+  }
+  /** 把數字、問卷類的主問題寫進狀態 s（就地修改）；不合法的值不寫入，回傳是否寫入。結婚、孩子、買房、退休由旅程區段處理目標。 */
+  function gameApplyBasic(s, key, v) {
+    const n = typeof v === "number" && isFinite(v) ? v : NaN;
+    if (key === "income") { if (!(n >= 0)) return false; s.income = Math.round(n); }
+    else if (key === "cash") { if (!(n >= 0)) return false; s.a_cash = Math.round(n); }
+    else if (key === "essential") { if (!(n >= 0)) return false; Object.assign(s, splitEssential(n)); }
+    else if (key === "flexible") { if (!(n >= 0)) return false; s.flexible = Math.round(n); }
+    else if (key === "efMonths") { if (!(n >= RANGES.efMonths[0] && n <= RANGES.efMonths[1])) return false; s.efMonths = Math.round(n); }
+    else if (key === "w1") { if (!(Number.isInteger(n) && n >= 0 && n <= 4)) return false; s.answers.w1 = n; s.pick = null; }
+    else return false;
+    return true;
+  }
+  /** 記下答過的主問題（固定順序、不重複） */
+  function gameMark(s, key) { if (GAME_KEYS.includes(key) && !s.journey.answered.includes(key)) s.journey.answered = GAME_KEYS.filter((k) => k === key || s.journey.answered.includes(k)); }
 
   let S = clone(DEFAULTS);
   try { localStorage.removeItem("aal-mvp-v1"); } catch (e) {}   // 舊版存檔不再使用，避免財務資料殘留（審查 L-3）
@@ -1293,7 +1332,7 @@
     else if (t.id === "addGoal") { S.goals.push({ name: "新目標", cost: 500000, years: 5, assigned: 0, kind: "custom" }); renderGoals(); enterLastGoal(); update(); }
     else if (t.dataset.level != null) { const lv = +t.dataset.level; S.pick = lv === compute().rec ? null : lv; update(); }
     else if (t.dataset.step || t.dataset.go) { go(+(t.dataset.step || t.dataset.go)); }
-    else if (t.id === "resetBtn") { S = clone(DEFAULTS); fillInputs(); update(); }
+    else if (t.id === "resetBtn") { const done = S.journey.answered; S = clone(DEFAULTS); S.journey.answered = done; fillInputs(); update(); }   // 保留「已玩完旅程」，進階調整不會被鎖回去
   });
 
   function go(n, fromHash) {
@@ -1913,7 +1952,68 @@
     jCommit(); renderJourney();
   }
 
+  /* ---- 3D 人生旅程橋接（D-2026-12-13-05）：web/js/journey-3d.js 透過 window.AAL_GAME 讀寫正式資料 ---- */
+  // 結婚、孩子、買房、退休沿用上面的 jSync*／jEnter 建立目標；旅程沒問的細節（婚禮花費、縣市坪數、育兒程度等）用範例值，可在進階調整修改。
+  const LIFE_KEYS = ["marry", "child", "house", "retireAge"];
+  function gameGet() {
+    const R = compute(), d = lifeDefaults(S.gender), J = S.journey, m = MODELS[R.level];
+    return Object.assign(gameValues(S), {
+      gender: S.gender, age: S.age, answered: J.answered.slice(),
+      ages: { marry: J.marryAge, child: J.childAge, house: J.houseAge, retire: J.retireAge },   // 已寫入的事件年齡（沒有時為 null）
+      life: { marry: d.marry, child: d.child, retire: d.retire, lifeExp: d.lifeExp },
+      defaults: gameDefaults(S.gender),
+      calc: { fcf: R.FCF, efNeed: R.EFt, efGap: R.efGap, level: R.level, model: { name: m.name, w: Object.assign({}, m.w) } }
+    });
+  }
+  function gameSet(key, v) {
+    if (!GAME_KEYS.includes(key)) return gameGet();
+    const J = S.journey;
+    if (LIFE_KEYS.includes(key)) jBegin();   // 第一次回答人生事件時，移除範例裡同類型的目標，避免重複
+    if (key === "marry" && ["yes", "no", "done"].includes(v)) {
+      J.marry = v;
+      if (v === "yes") jEnter(4); else { J.marryAge = null; jRemove((g) => g.src === "marry"); }
+    } else if (key === "child" && ["yes", "no", "done"].includes(v)) {
+      J.child = v; if (v !== "done") J.childNow = null; if (v === "no") S.answers.c5 = 4;
+      jEnter(5); jSyncChild();
+    } else if (key === "house" && ["buy", "rent", "own"].includes(v)) {
+      J.house = v;
+      if (v === "buy") J.houseAge = J.houseAge || Math.min(S.age + 5, jHouseMaxAge());   // 旅程不問幾歲買：預設 5 年後，可在進階調整改
+      else J.houseAge = null;
+      jSyncHouse();
+    } else if (key === "retireAge" && typeof v === "number" && isFinite(v)) jSyncRetire(Math.round(v));
+    else if (!gameApplyBasic(S, key, v)) return gameGet();
+    gameMark(S, key);
+    jCommit();   // 重畫目標與表單、重算並存檔
+    return gameGet();
+  }
+  function gameSetProfile(p) {
+    if (p && GENDERS.includes(p.gender)) S.gender = p.gender;
+    if (p && typeof p.age === "number" && isFinite(p.age)) jSetField("age", Math.min(RANGES.age[1], Math.max(RANGES.age[0], Math.round(p.age))));
+    jCommit(); return gameGet();
+  }
+  // 重玩：清掉答過的紀錄，主問題欄位回到範例值，移除遊戲建立的目標（表單裡自己加的目標不動）
+  function gameReset() {
+    const J = S.journey;
+    ["income", "a_cash", "food", "fixed", "medical", "flexible", "efMonths"].forEach((k) => { S[k] = DEFAULTS[k]; });
+    S.answers.w1 = DEFAULTS.answers.w1; S.pick = null;
+    Object.assign(J, { marry: null, marryAge: null, child: null, childAge: null, childNow: null, house: null, houseAge: null, retireAge: null, answered: [] });
+    jRemove((g) => g.src);
+    jCommit(); return gameGet();
+  }
+  // 一定要走完旅程（D-2026-12-13-06）：每次開啟頁面，進階調整（#tool）都先隱藏；
+  // 只有在結算站按「查看詳細結果」才顯示（不看存檔，重新整理後要再從旅程結算站進來）
+  function showResults() {
+    const t = $("tool"); if (!t) return;
+    const was = t.hidden; t.hidden = false;
+    // 圖表在隱藏時建立的尺寸是 0，顯示後要重新量一次
+    if (was && typeof Chart !== "undefined") requestAnimationFrame(() => Object.values(Chart.instances || {}).forEach((c) => c.resize()));
+    t.scrollIntoView({ behavior: "auto" });
+  }
+  window.AAL_GAME = Object.freeze({ get: gameGet, set: gameSet, setProfile: gameSetProfile, reset: gameReset, showResults, mailForm: (ctx) => mailFormHTML(ctx) });
+
   function initJourney() {
+    // D-2026-12-13-05：舊卡片式旅程改由 3D 旅程（全螢幕）取代，M3 再移除舊程式；這裡先隱藏舊介面
+    const box0 = $("journey"); if (box0) { box0.hidden = true; $("jOpen").hidden = false; $("introSkip").setAttribute("href", "#sc5"); return; }
     const box = $("journey"); if (!box) return;
     box.addEventListener("click", (e) => {
       const b = e.target.closest("[data-jact]"); if (!b || b.disabled) return;

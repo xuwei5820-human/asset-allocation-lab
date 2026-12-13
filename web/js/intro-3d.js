@@ -132,6 +132,63 @@ async function start3D() {
   const bloom = new UnrealBloomPass(new THREE.Vector2(1, 1), .75, .5, 0); composer.addPass(bloom);
   composer.addPass(new OutputPass());
 
+  /* ---------- 華爾街氛圍：背景漂浮的各國指數看板＋頂端跑馬燈（2026-12-13 使用者：首頁太空）----------
+     數字是隨機漫步的示意值，不是即時或歷史行情；畫面標「示意行情」。顏色用台灣習慣：紅漲、綠跌。 */
+  const MARKETS = [
+    ["台股加權", "TAIEX", 22000], ["S&P 500", "SPX", 5800], ["那斯達克", "NASDAQ", 19000], ["道瓊工業", "DJIA", 42000],
+    ["日經 225", "N225", 38000], ["恆生指數", "HSI", 20000], ["上證綜合", "SSE", 3300], ["韓國綜合", "KOSPI", 2600],
+    ["英國富時", "FTSE 100", 8200], ["德國 DAX", "DAX", 19500], ["費城半導體", "SOX", 5000], ["歐洲 STOXX", "SX5E", 4900]
+  ].map(([name, code, base], i) => { const r = rng(300 + i), hist = []; let v = base; for (let k = 0; k < 60; k++) { v *= 1 + gauss(r) * .004; hist.push(v); } return { name, code, open: hist[0], hist, r }; });
+  const UP = "#FF5C61", DOWN = "#3BD68F", FONT = '"Noto Sans TC","Microsoft JhengHei",system-ui,sans-serif';
+  const fmtN = (v) => v.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function tickMarket(m) { const last = m.hist[m.hist.length - 1]; m.hist.push(last * (1 + gauss(m.r) * .0025 + (m.open - last) / m.open * .02)); if (m.hist.length > 60) m.hist.shift(); }
+  const chg = (m) => { const v = m.hist[m.hist.length - 1]; return { v, d: v - m.open, p: (v - m.open) / m.open * 100 }; };
+  function drawBoard(g, w, h, m) {
+    const { v, d, p } = chg(m), col = d >= 0 ? UP : DOWN;
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = "rgba(6,12,16,.86)"; g.strokeStyle = "rgba(91,227,176,.35)"; g.lineWidth = 3;
+    g.beginPath(); g.roundRect(3, 3, w - 6, h - 6, 18); g.fill(); g.stroke();
+    g.fillStyle = "#CFE0DC"; g.font = "600 34px " + FONT; g.textBaseline = "top"; g.fillText(m.name, 24, 20);
+    g.fillStyle = "#6F878B"; g.font = "500 22px " + FONT; g.textAlign = "right"; g.fillText(m.code + "・示意", w - 24, 27); g.textAlign = "left";
+    g.fillStyle = "#F2F7F5"; g.font = "700 52px " + FONT; g.fillText(fmtN(v), 24, 66);
+    g.fillStyle = col; g.font = "600 28px " + FONT; g.fillText((d >= 0 ? "▲ " : "▼ ") + fmtN(Math.abs(d)) + "  " + (d >= 0 ? "+" : "") + p.toFixed(2) + "%", 24, 128);
+    const lo = Math.min(...m.hist), hi = Math.max(...m.hist), x0 = 24, x1 = w - 24, y0 = 176, y1 = h - 22;
+    const X = (i) => x0 + (x1 - x0) * i / (m.hist.length - 1), Y = (val) => y1 - (y1 - y0) * (val - lo) / (hi - lo || 1);
+    g.beginPath(); m.hist.forEach((val, i) => (i ? g.lineTo(X(i), Y(val)) : g.moveTo(X(i), Y(val))));
+    g.strokeStyle = col; g.lineWidth = 4; g.lineJoin = "round"; g.stroke();
+    g.lineTo(x1, y1); g.lineTo(x0, y1); g.closePath(); const gr = g.createLinearGradient(0, y0, 0, y1); gr.addColorStop(0, col + "55"); gr.addColorStop(1, col + "00"); g.fillStyle = gr; g.fill();
+    g.setLineDash([6, 8]); g.strokeStyle = "rgba(200,220,215,.25)"; g.lineWidth = 2; g.beginPath(); g.moveTo(x0, Y(m.open)); g.lineTo(x1, Y(m.open)); g.stroke(); g.setLineDash([]);
+  }
+  const market = new THREE.Group(); scene.add(market);
+  const BW = 512, BH = 300, boards = MARKETS.map((m, i) => {
+    const c = document.createElement("canvas"); c.width = BW; c.height = BH; const g = c.getContext("2d"); drawBoard(g, BW, BH, m);
+    const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2 * BH / BW), new THREE.MeshBasicMaterial({ map: tex, transparent: true, opacity: .55, depthWrite: false, color: 0xB8C4C2 }));
+    const r = rng(500 + i), lane = i % 3;
+    const b = { m, g, tex, mesh, x: -20 + (i / MARKETS.length) * 40 + r() * 2, y: [-4.6, .2, 4.8][lane] + (r() - .5) * 1.6, z: -9 - r() * 9, sp: (.18 + r() * .22) * (lane === 1 ? -1 : 1), ph: r() * 6, next: r() * 1.2 };
+    mesh.renderOrder = -1; market.add(mesh); return b;
+  });
+  // 頂端跑馬燈（DOM，字最清楚）：放在 sticky 的 .intro-gl 裡，跟 3D 背景一起固定在畫面上
+  const tape = document.createElement("div"); tape.className = "intro-ticker";
+  tape.innerHTML = '<span class="intro-ticker-tag">示意行情・非即時資料</span><div class="intro-ticker-track"></div>';
+  cv.parentElement.appendChild(tape);
+  const track = tape.querySelector(".intro-ticker-track");
+  function drawTape() {
+    const html = MARKETS.map((m) => { const { v, d, p } = chg(m); return '<span class="tk"><b>' + m.name + "</b> " + fmtN(v) + ' <i class="' + (d >= 0 ? "up" : "dn") + '">' + (d >= 0 ? "▲" : "▼") + " " + (d >= 0 ? "+" : "") + p.toFixed(2) + "%</i></span>"; }).join("");
+    track.innerHTML = html + html;   // 兩份接起來，捲到一半時無縫回到開頭
+  }
+  drawTape(); let tapeT = 0;
+  function updateMarket(dt, t, stage) {
+    const fade = stage < 1 ? 1 - stage * .55 : .45;   // 首屏最明顯，往下看其他幕時淡一點，不搶圖表
+    boards.forEach((b) => {
+      b.x += b.sp * dt; if (b.x > 22) b.x -= 44; if (b.x < -22) b.x += 44;
+      b.mesh.position.set(b.x, b.y + Math.sin(t * .4 + b.ph) * .25, b.z);
+      b.mesh.rotation.y = -b.x * .018; b.mesh.material.opacity = .55 * fade;
+      b.next -= dt; if (b.next <= 0) { b.next = .7 + b.m.r() * 1.1; tickMarket(b.m); drawBoard(b.g, BW, BH, b.m); b.tex.needsUpdate = true; }
+    });
+    tapeT += dt; if (tapeT > 1.2) { tapeT = 0; drawTape(); }
+  }
+
   let pairK = -1;
   function setPair(k) {
     const A = SHAPES[k], B = SHAPES[k + 1], a = geo.attributes;
@@ -167,19 +224,26 @@ async function start3D() {
     if (!running) return;
     const dt = Math.min(.1, (now - last) / 1000); last = now; t += dt;
     stage += (targetStage() - stage) * (1 - Math.exp(-dt * 4.5));
-    const k = Math.min(SHAPES.length - 2, Math.floor(stage));
+    if (!isFinite(stage)) stage = targetStage();   // 防呆：旅程層關閉後恢復繪製時，避免幕進度變成無效值
+    const k = Math.max(0, Math.min(SHAPES.length - 2, Math.floor(stage)));
     if (k !== pairK) setPair(k);
     mat.uniforms.uMix.value = clamp01(stage - k); mat.uniforms.uTime.value = t;
     camX += (mouseX * .7 - camX) * (1 - Math.exp(-dt * 3)); camY += (-mouseY * .45 - camY) * (1 - Math.exp(-dt * 3));
+    updateMarket(dt, t, stage);
     camera.position.x = camX; camera.position.y = camY; camera.lookAt(group.position.x * .4, group.position.y * .4, 0);
     composer.render();
     if (!shown) { shown = true; intro.classList.add("is-3d"); }   // 第一格畫好才換掉 2D
     requestAnimationFrame(frame);
   }
-  // 展示區在畫面上才繪製
-  new IntersectionObserver(([en]) => {
-    if (en.isIntersecting && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
-    else if (!en.isIntersecting) running = false;
-  }).observe(intro);
+  // 展示區在畫面上、且人生旅程全螢幕層沒有開著（html.j3d-open）時才繪製，避免兩個 3D 場景同時跑
+  let inView = false;
+  const journeyOpen = () => document.documentElement.classList.contains("j3d-open");
+  const sync = () => {
+    const want = inView && !journeyOpen();
+    if (want && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
+    else if (!want) running = false;
+  };
+  new IntersectionObserver(([en]) => { inView = en.isIntersecting; sync(); }).observe(intro);
+  new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
   cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); running = false; intro.classList.remove("is-3d"); });
 }

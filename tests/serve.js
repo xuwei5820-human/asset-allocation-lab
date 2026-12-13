@@ -8,6 +8,6 @@ const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", "
 createServer(async (req, res) => {
   const p = normalize(decodeURIComponent(new URL(req.url, "http://x").pathname)).replace(/^([\/])+/, "");
   if (p.startsWith("..")) { res.writeHead(403).end(); return; }
-  try { const b = await readFile(join(ROOT, p || "web/index.html")); res.writeHead(200, { "content-type": TYPES[extname(p)] || "application/octet-stream" }).end(b); }
+  try { const b = await readFile(join(ROOT, p && p !== "." ? p : "web/index.html")); res.writeHead(200, { "content-type": TYPES[extname(p)] || "application/octet-stream" }).end(b); }
   catch { res.writeHead(404).end("not found"); }
-}).listen(5178, () => console.log("http://localhost:5178/web/index.html"));
+}).listen(+process.env.PORT || 5178, function () { console.log("http://localhost:" + this.address().port + "/web/index.html"); });   // PORT 可覆寫（多個工作區同時預覽）

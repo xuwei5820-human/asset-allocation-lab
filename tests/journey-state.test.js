@@ -22,7 +22,7 @@ describe("gender 與 journey 驗證", () => {
   });
   test("合法的 journey 原樣保留", () => {
     const j = { marry: "done", marryAge: null, child: "done", childAge: null, childNow: 5, house: "buy", houseAge: 38, retireAge: 62,
-      seed: 123456, eventCount: 3, events: [{ id: "E1", age: 35, choice: "useEF", ok: false, applied: false }], prev: null, step: 7 };
+      seed: 123456, eventCount: 3, events: [{ id: "E1", age: 35, choice: "useEF", ok: false, applied: false }], prev: null, step: 7, answered: ["income", "w1"] };
     assert.equal(J(app.normalizeJourney(j)), J(j));
   });
   test("marryAge 只有在「打算結婚」時才保留，並夾在 18–70 的整數（B5）", () => {
