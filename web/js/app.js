@@ -852,15 +852,56 @@
   window.addEventListener("resize", () => { if (tipFor) hideTip(); });
 
   /* ---------- 把結果寄給自己 ---------- */
-  // 寄送方式集中在 RESULT_TRANSPORT：目前用 mailto（開啟使用者自己的郵件程式，不經過任何伺服器）。
-  // 之後若接後端（如 Firebase），只要換掉 send()，按鈕與 buildResultSummary() 不用改；換之前須先更新頁尾隱私說明與資料安全規則（見計畫書 D10）。
+  // 2026-12-13 起由網站寄出（取代計畫書 D10「不接後端」）：POST /api/send-result（Vercel function＋Gmail SMTP，見 web/api/）。
+  // 前端只送數字、選項代碼與目標名稱，信件由伺服器依固定格式組出；伺服器不保存信箱與內容。
+  // 伺服器寄送失敗時，可改用 mailto（開啟使用者自己的郵件程式，內容用 buildResultSummary()）。
   const RESULT_TRANSPORT = {
-    name: "mailto",
-    send(sum) {
-      window.location.href = "mailto:?subject=" + encodeURIComponent(sum.subject) + "&body=" + encodeURIComponent(sum.body);
-      return Promise.resolve("opened");
+    name: "api",
+    url: "/api/send-result",
+    async send(email, report, website) {
+      let res;
+      try {
+        res = await fetch(this.url, { method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ email, consent: true, report, website: website || "" }) });
+      } catch (e) { return "network"; }
+      const data = await res.json().catch(() => ({}));
+      return res.ok && data.ok ? null : (data.error || "send_failed");
     }
   };
+  const MAIL_ERR = {
+    email: "信箱格式不正確，請再檢查一次。",
+    consent: "請先勾選同意，網站才能幫你寄出。",
+    rate: "寄送太頻繁了，請 10 分鐘後再試。",
+    not_configured: "網站的寄信功能還沒設定完成。",
+    network: "連不上網站伺服器，可能是網路斷線，或是在本機預覽（沒有後端）。",
+    send_failed: "寄送失敗，請稍後再試。"
+  };
+  let mailAddr = "";   // 只留在這次開啟的頁面，不存進 localStorage
+  /** 輸入信箱的表單；ctx 用來產生不重複的 id（tool＝細節調整步驟 4、j＝人生結算） */
+  function mailFormHTML(ctx) {
+    return '<form class="mail-form" data-ctx="' + ctx + '" novalidate>' +
+      '<label for="mail-' + ctx + '">你的電子信箱</label>' +
+      '<div class="mail-row"><input type="email" id="mail-' + ctx + '" name="email" autocomplete="email" inputmode="email" maxlength="254" placeholder="name@example.com" value="' + esc(mailAddr) + '">' +
+      '<button class="btn" type="submit">寄給我</button></div>' +
+      '<label class="mail-consent"><input type="checkbox" name="consent"> 我同意把這次的試算摘要送到網站伺服器，寄到上面的信箱；寄出後不會保存。</label>' +
+      '<input type="text" name="website" class="mail-hp" tabindex="-1" autocomplete="off" aria-hidden="true">' +
+      '<div class="mail-msg" role="status" aria-live="polite"></div></form>';
+  }
+  /** 送給伺服器的資料：只有數字、選項代碼與目標名稱（伺服器會再驗證一次） */
+  function buildMailReport(R) {
+    const J = S.journey, played = J.step !== "skipped" && !!(J.marry || J.child || J.house || J.retireAge != null);
+    let prev = null;
+    if (played && J.prev) { const keep = S; S = clone(J.prev); const P = compute(); S = keep; prev = { goals: J.prev.goals.length, totalC: P.totalC, fcf: P.FCF, level: P.level }; }
+    return {
+      age: S.age, fcf: R.FCF, sr: R.SR, nw: R.NW, assetsTotal: R.assetsTotal, liabTotal: R.liabTotal,
+      efMonths: S.efMonths, efGap: R.efGap,
+      goals: R.goals.slice(0, 12).map((g, i) => { const f = R.funding.items[i] || {}; return { name: g.name || "未命名", age: S.age + g.years, gt: g.GT, need: f.need, give: f.give, rate: f.rate }; }),
+      totalC: R.totalC, rec: R.rec, level: R.level, investable: R.investable,
+      journey: played ? { marry: J.marry, marryAge: J.marryAge, child: J.child, childAge: J.childAge, childNow: J.childNow,
+        house: J.house, houseAge: J.houseAge, county: J.house === "buy" && S.housing.county ? S.housing.county : null, retireAge: J.retireAge } : null,
+      prev
+    };
+  }
   function buildResultSummary(R) {
     const d = new Date(), day = d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
     const M = MODELS[R.level], L = [];
@@ -880,15 +921,35 @@
       "※ 這封信由你自己的郵件程式寄出，資產配置實驗室不會收到內容。");
     return { subject: "資產配置實驗室試算摘要 " + day, body: L.join("\n") };
   }
-  async function sendResult() {
+  // 備用：開啟使用者自己的郵件程式（不經過伺服器）
+  async function mailtoSend(msg) {
     const sum = buildResultSummary(compute());
     let copied = false;
     try { if (navigator.clipboard) { await navigator.clipboard.writeText(sum.body); copied = true; } } catch (e) {}
-    try { await RESULT_TRANSPORT.send(sum); } catch (e) {}
-    $("mailMsg").innerHTML = `<div class="callout ok">已嘗試開啟你的郵件程式，收件人請填自己的信箱。` +
-      (copied ? "摘要也已複製到剪貼簿；如果郵件程式沒有開啟或內容被截斷，可以直接貼上。" : "如果郵件程式沒有開啟，可能是這台電腦沒有設定預設郵件程式。") + `</div>`;
+    try { window.location.href = "mailto:" + encodeURIComponent(mailAddr) + "?subject=" + encodeURIComponent(sum.subject) + "&body=" + encodeURIComponent(sum.body); } catch (e) {}
+    msg.innerHTML = '<div class="callout ok">已嘗試開啟你的郵件程式。' +
+      (copied ? "摘要也已複製到剪貼簿；如果郵件程式沒有開啟或內容被截斷，可以直接貼上。" : "如果郵件程式沒有開啟，可能是這台電腦沒有設定預設郵件程式。") + '</div>';
   }
-  $("mailBtn").addEventListener("click", sendResult);
+  document.addEventListener("submit", async (e) => {
+    const f = e.target.closest && e.target.closest("form.mail-form"); if (!f) return;
+    e.preventDefault();
+    const el = f.elements, msg = f.querySelector(".mail-msg"), btn = f.querySelector('button[type="submit"]');
+    const show = (cls, html) => { msg.innerHTML = '<div class="callout ' + cls + '">' + html + '</div>'; };
+    const email = el.email.value.trim(); mailAddr = email;
+    if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email) || email.length > 254) { show("warn", MAIL_ERR.email); el.email.focus(); return; }
+    if (!el.consent.checked) { show("warn", MAIL_ERR.consent); el.consent.focus(); return; }
+    btn.disabled = true; show("pending", "寄送中…");
+    const err = await RESULT_TRANSPORT.send(email, buildMailReport(compute()), el.website.value);
+    btn.disabled = false;
+    if (!err) { show("ok", "已寄出到 " + esc(email) + "。幾分鐘內沒收到的話，請看一下垃圾郵件匣。"); return; }
+    show("warn", esc(MAIL_ERR[err] || MAIL_ERR.send_failed) +
+      (["email", "consent", "rate"].includes(err) ? "" : ' <button type="button" class="icon-btn" data-mailto>改用我的郵件程式寄</button>'));
+  });
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-mailto]");
+    if (b) mailtoSend(b.closest(".mail-msg"));
+  });
+  $("mailSlot").innerHTML = mailFormHTML("tool");
 
   /* ---------- 更新畫面 ---------- */
   function update() {
@@ -1670,7 +1731,8 @@
         (f.rate == null ? "，已足" : "，達成率 " + pct(f.rate)) + '</span></li>').join("") : '<li>沒有目標</li>') + '</ul>' +
       '<h3 class="small" style="margin:14px 0 0">建議配置：' + esc(m.name) + '</h3><div class="j-alloc">' +
       ASSETS.map((a) => '<span style="width:' + m.w[a.key] + '%;background:var(' + a.color + ')" title="' + a.name + ' ' + m.w[a.key] + '%"></span>').join("") + '</div>' +
-      '<div class="j-legend">' + ASSETS.map((a) => '<span><span class="swatch" style="background:var(' + a.color + ')"></span>' + a.name + ' ' + m.w[a.key] + '%</span>').join("") + '</div>';
+      '<div class="j-legend">' + ASSETS.map((a) => '<span><span class="swatch" style="background:var(' + a.color + ')"></span>' + a.name + ' ' + m.w[a.key] + '%</span>').join("") + '</div>' +
+      '<h3 class="small" style="margin:16px 0 0">把這次的旅程紀錄寄給自己</h3><p class="j-note">內容包含各站的選擇、上面的數字與目標達成率。</p>' + mailFormHTML("j");
     return h;
   }
 

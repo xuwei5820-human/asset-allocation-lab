@@ -81,7 +81,15 @@ nav.steps button:focus-visible, button:focus-visible, input:focus-visible, selec
 .field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .field label { font-size: .84rem; color: var(--muted); }
 .field.full { grid-column: 1 / -1; }
-input[type="number"], input[type="text"], select { font: inherit; font-family: var(--font-num); width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--ink); min-width: 0; }
+.mail-form { margin-top: 8px; max-width: 560px; }
+.mail-form > label:first-child { display: block; font-size: .86rem; color: var(--muted); margin-bottom: 4px; }
+.mail-row { display: flex; gap: 8px; }
+.mail-row input { flex: 1; }
+.mail-row .btn { white-space: nowrap; }
+.mail-consent { display: flex; gap: 6px; align-items: flex-start; font-size: .84rem; color: var(--muted); margin-top: 8px; cursor: pointer; }
+.mail-consent input { margin-top: 3px; }
+.mail-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+input[type="number"], input[type="text"], input[type="email"], select { font: inherit; font-family: var(--font-num); width: 100%; padding: 7px 10px; border: 1px solid var(--line); border-radius: 7px; background: var(--bg); color: var(--ink); min-width: 0; }
 input[type="text"] { font-family: var(--font-body); }
 input[aria-invalid="true"] { border-color: var(--warn); background: var(--warn-soft); }
 input[type="range"] { width: 100%; accent-color: var(--accent); }
@@ -726,10 +734,9 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
       <div id="projMsg"></div>
     </div>
     <div class="panel wide" id="mailPanel">
-      <div class="panel-head"><h2>把結果寄給自己</h2><span class="small muted">會開啟你的郵件程式</span></div>
-      <p class="small muted" style="margin:0 0 10px">把這次試算的重點整理成一封信，收件人填自己的信箱；寄不寄出由你決定，本網站不會收到內容。</p>
-      <button class="btn" type="button" id="mailBtn">寄一封結果摘要給我</button>
-      <div id="mailMsg"></div>
+      <div class="panel-head"><h2>把結果寄給自己</h2><span class="small muted">由網站寄出，不保存</span></div>
+      <p class="small muted" style="margin:0 0 10px">把這次試算的重點（含人生旅程的選擇與目標達成率）整理成一封信，寄到你輸入的信箱。</p>
+      <div id="mailSlot"></div>
     </div>
     <div class="step-actions"><button class="btn ghost" type="button" data-go="3">上一步</button><span></span></div>
   </section>
@@ -742,7 +749,7 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
       <li>緊急預備金月數（預設 6 個月）與「必要生活費只算伙食、固定成本、醫藥雜支三項」的口徑，採劉玉皙老師的說法，頁面上標示「待確認」，查證後更新。</li>
       <li>計算口徑依專案 wiki：個人資產負債表、現金流與儲蓄率、緊急預備金、目標資金缺口、每月應存、風險承受度（能力與意願取低者，不以年齡換算股票比例）。</li>
       <li>未來資產累積的通膨率（預設 2%）、預備金缺口以 12 個月補足、房貸利率（預設 2.0%）與負擔率 30%／40% 參考線都是教學假設，待提供官方資料後更新。</li>
-      <li>輸入只存在你的瀏覽器裡，不會上傳。「把結果寄給自己」只會開啟你自己的郵件程式並帶入摘要，要不要寄出由你決定，本網站不會收到內容。</li>
+      <li>輸入只存在你的瀏覽器裡。只有在你按「寄給我」並勾選同意時，試算摘要（數字、旅程選擇與目標名稱）和你填的信箱才會送到網站伺服器，用來寄出這一封信；寄出後不保存，也不會用在其他用途。</li>
       <li>有虛線底線的詞，點一下（或滑鼠移上去）可以看白話說明。</li>
     </ul>
   </footer>

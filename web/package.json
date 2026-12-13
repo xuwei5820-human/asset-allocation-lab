@@ -1,0 +1,12 @@
+{
+  "name": "asset-allocation-lab-web",
+  "private": true,
+  "type": "module",
+  "description": "網頁本身是靜態檔；這裡只為 api/send-result.js（Vercel function）宣告寄信套件",
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.6"
+  }
+}
