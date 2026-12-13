@@ -6,6 +6,12 @@
       "runtimeExecutable": "node",
       "runtimeArgs": ["tests/serve.js"],
       "port": 5178
+    },
+    {
+      "name": "web-api-mock",
+      "runtimeExecutable": "node",
+      "runtimeArgs": ["tests/serve-api.js"],
+      "port": 5179
     }
   ]
 }
