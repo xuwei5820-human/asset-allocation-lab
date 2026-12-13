@@ -18,10 +18,13 @@ const PER_INSTANCE_HOUR = 60;           // 單一執行個體每小時上限（s
 
 /** 依環境變數建立 SMTP 寄送物件（預設 Brevo） */
 export function smtpTransport(env) {
-  const port = Number(env.SMTP_PORT) || 587;
+  const t = (v) => (typeof v === "string" ? v.trim() : v);
+  const port = Number(t(env.SMTP_PORT)) || 587;
   return nodemailer.createTransport({
-    host: env.SMTP_HOST || "smtp-relay.brevo.com", port, secure: port === 465,
-    auth: { user: env.SMTP_USER, pass: env.SMTP_PASS }
+    host: t(env.SMTP_HOST) || "smtp-relay.brevo.com", port, secure: port === 465,
+    // Gmail 應用程式密碼顯示時每 4 碼有空格，貼上時常一起帶入，這裡一律去掉
+    auth: { user: t(env.SMTP_USER), pass: typeof env.SMTP_PASS === "string" ? env.SMTP_PASS.replace(/\s+/g, "") : env.SMTP_PASS },
+    connectionTimeout: 10000, greetingTimeout: 10000, socketTimeout: 15000
   });
 }
 
@@ -34,6 +37,7 @@ export function createHandler({ getTransport, env = process.env, now = () => Dat
       res.setHeader("Content-Type", "application/json; charset=utf-8");
       res.setHeader("Cache-Control", "no-store");
       res.end(JSON.stringify(body));
+      console.log("send-result:", status, body.ok ? "ok" : body.error);   // 只記結果代碼，方便在 Vercel 查問題
     };
     if (req.method !== "POST") { res.setHeader("Allow", "POST"); return send(405, { ok: false, error: "method" }); }
     const ct = String(req.headers["content-type"] || "");
@@ -70,7 +74,8 @@ export function createHandler({ getTransport, env = process.env, now = () => Dat
       const tr = (getTransport || smtpTransport)(env);
       await tr.sendMail({ from: { name: "資產配置實驗室", address: env.MAIL_FROM.trim() }, to, subject: mail.subject, text: mail.text, html: mail.html });
     } catch (e) {
-      console.error("send-result: 寄送失敗", e && e.code ? e.code : "unknown");   // 只記錯誤代碼，不記信箱與內容
+      // 只記錯誤代碼（如 EAUTH 535、ETIMEDOUT），不記信箱、密碼與內容
+      console.error("send-result: 寄送失敗", [e && e.code, e && e.responseCode, e && e.command].filter(Boolean).join(" ") || "unknown");
       return send(502, { ok: false, error: "send_failed" });
     }
     list.push(t); hits.set(ip, list); hour.push(t);
