@@ -1,0 +1,146 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>人生旅程 3D 捲動原型</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=Space+Grotesk:wght@500;700&display=swap">
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js" } }
+</script>
+<style>
+/* 原型頁（2026-12-12）：人生旅程改成「捲動前進的 3D 道路」。不接正式頁的 S 與 compute()，數字是簡化示意；
+   定案後再整合進 web/index.html。每站只有 1 個主問題，其餘欄位用範例值。 */
+:root { --bg: #070B0D; --ink: #E8F0EE; --muted: #8FA3A6; --line: #22313A; --accent: #5BE3B0; --warn: #F2A65A; --panel: rgba(10,16,19,.88);
+  --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
+  --font-num: "Space Grotesk", "Noto Sans TC", ui-monospace, sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--font-body); }
+body { overflow-x: hidden; }
+#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100svh; display: block; z-index: 0; }
+.no-gl #gl { display: none; }
+
+/* 頂部資訊列：第幾站、示意數字、進度 */
+.hud { position: fixed; top: 0; left: 0; right: 0; z-index: 10; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 18px;
+  padding: 12px max(16px, env(safe-area-inset-right, 0px)) 14px max(16px, env(safe-area-inset-left, 0px));
+  background: linear-gradient(to bottom, rgba(7,11,13,.9), rgba(7,11,13,0)); pointer-events: none; }
+.hud .stop { font-weight: 700; } .hud .stop small { font-family: var(--font-num); color: var(--muted); font-weight: 500; margin-left: 6px; }
+.hud .stat { font-size: .82rem; color: var(--muted); } .hud .stat b { font-family: var(--font-num); color: var(--ink); font-weight: 600; }
+.hud .stat b.neg { color: var(--warn); }
+.hud .bar { flex: 1 0 100%; height: 3px; background: var(--line); border-radius: 99px; overflow: hidden; }
+.hud .bar i { display: block; height: 100%; width: 0; background: var(--accent); }
+.hud.hide { opacity: 0; } .hud { transition: opacity .3s; }
+
+/* 捲軸：開場一屏＋每站一段；未回答的站後面不延伸，答完才變長 */
+#track { position: relative; z-index: 1; }
+.start { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 80px 20px 40px; text-align: center; }
+.start-box { max-width: 560px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 26px 22px; backdrop-filter: blur(6px); }
+.start h1 { margin: 0 0 6px; font-size: clamp(1.7rem, 5vw, 2.4rem); }
+.start p { color: var(--muted); margin: 0 0 16px; line-height: 1.6; }
+.chars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 14px; }
+.chars button { font: inherit; color: var(--ink); background: #0D1518; border: 1px solid var(--line); border-radius: 14px; padding: 10px 6px 8px; cursor: pointer; min-height: 44px; }
+.chars button img { width: 100%; height: 120px; object-fit: contain; display: block; }
+.chars button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,227,176,.25); }
+.chars small { display: block; color: var(--muted); font-size: .75rem; }
+.seg { height: 150vh; }
+.end-pad { height: 40vh; }
+.cont { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 11; font-size: .85rem; color: var(--muted); background: var(--panel);
+  border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; pointer-events: none; transition: opacity .3s; }
+
+/* 題目面板：到站時出現；桌機在右側，手機在底部 */
+.panel { position: fixed; z-index: 12; right: max(20px, env(safe-area-inset-right, 0px)); top: 50%; width: min(380px, calc(100vw - 40px));
+  transform: translateY(-50%) translateX(24px); opacity: 0; visibility: hidden; transition: opacity .35s, transform .35s, visibility .35s;
+  background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 18px 18px 16px; backdrop-filter: blur(8px); max-height: 80vh; overflow: auto; }
+.panel.on { opacity: 1; visibility: visible; transform: translateY(-50%); }
+.panel .k { font-family: var(--font-num); font-size: .74rem; letter-spacing: .18em; color: var(--accent); text-transform: uppercase; }
+.panel h2 { margin: 2px 0 10px; font-size: 1.3rem; }
+.panel .ql { display: block; font-weight: 500; margin-bottom: 10px; line-height: 1.5; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opts button, .btn { font: inherit; font-size: .9rem; min-height: 44px; padding: 8px 14px; border-radius: 22px; border: 1px solid var(--line); background: #0D1518; color: var(--ink); cursor: pointer; }
+.opts button[aria-pressed="true"] { border-color: var(--accent); background: rgba(91,227,176,.14); color: var(--accent); font-weight: 600; }
+.btn.main { background: var(--accent); border-color: var(--accent); color: #04140E; font-weight: 600; }
+.btn:focus-visible, .opts button:focus-visible, .chars button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.range { display: flex; align-items: center; gap: 12px; } .range input { flex: 1; min-height: 44px; accent-color: var(--accent); }
+.range output { font-family: var(--font-num); font-size: 1.15rem; min-width: 96px; text-align: right; }
+.note { font-size: .8rem; color: var(--muted); margin: 10px 0 0; line-height: 1.55; }
+.res { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.04); font-size: .88rem; line-height: 1.6; }
+.res b { font-family: var(--font-num); }
+.acts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 14px; }
+.alloc { display: flex; height: 18px; border-radius: 6px; overflow: hidden; margin: 8px 0 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 4px 12px; font-size: .78rem; color: var(--muted); }
+.legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.proto { position: fixed; left: 12px; bottom: 10px; z-index: 9; font-size: .7rem; color: var(--muted); opacity: .7; pointer-events: none; }
+/* 鍵盤操作說明（左下）；觸控裝置改顯示捲動提示 */
+kbd { display: inline-block; min-width: 1.7em; padding: 1px 6px; margin-right: 3px; border: 1px solid #3C4C52; border-bottom-width: 3px; border-radius: 6px; background: #0D1518;
+  font-family: var(--font-num); font-size: .8rem; text-align: center; color: var(--ink); }
+.keys { position: fixed; left: max(14px, env(safe-area-inset-left, 0px)); bottom: 32px; z-index: 9; display: grid; gap: 6px; font-size: .82rem; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; pointer-events: none; }
+.keys .small { font-size: .72rem; color: var(--muted); }
+.touch-only { display: none; }
+@media (hover: none) and (pointer: coarse) { .keys, .kb-only { display: none; } .touch-only { display: inline; } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* 拖曳環顧：畫面空白處顯示可抓取游標；手指只把橫向拖曳交給程式，上下仍是捲動 */
+#track { cursor: grab; touch-action: none; }   /* 觸控手勢全部交給程式：往下拉前進、往上推後退、左右環顧 */
+html.dragging, html.dragging * { cursor: grabbing !important; user-select: none; -webkit-user-select: none; }
+.start-box, .panel { cursor: auto; }
+/* 經過小知識看板時的字幕 */
+.tip { position: fixed; left: 50%; bottom: 64px; transform: translate(-50%, 10px); z-index: 11; max-width: calc(100vw - 32px); font-size: .9rem; color: var(--ink);
+  background: var(--panel); border: 1px solid var(--line); border-left: 4px solid #2E9C8E; border-radius: 10px; padding: 8px 14px; opacity: 0; transition: opacity .3s, transform .3s; pointer-events: none; }
+.tip.on { opacity: 1; transform: translate(-50%, 0); }
+.tip { width: min(640px, calc(100vw - 32px)); line-height: 1.6; }
+.tip b { color: #7FE0CF; } .tip .src { color: var(--muted); font-size: .8rem; margin-left: 4px; }
+
+@media (max-width: 720px) {
+  .panel { top: auto; bottom: 0; right: 0; left: 0; width: 100%; border-radius: 18px 18px 0 0; max-height: 46vh; transform: translateY(24px);
+    padding-bottom: max(16px, env(safe-area-inset-bottom, 0px)); }
+  .panel.on { transform: none; }
+  .cont { bottom: auto; top: 64px; }
+  .chars button img { height: 92px; }
+  .proto { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+<canvas id="gl" aria-hidden="true"></canvas>
+
+<header class="hud hide" id="hud" aria-hidden="true">
+  <span class="stop" id="hudStop">出發<small>1／10</small></span>
+  <span class="stat">每月可存 <b id="hudFcf">—</b></span>
+  <span class="stat">年齡 <b id="hudAge">—</b></span>
+  <span class="stat">累積存款（示意） <b id="hudWealth">—</b></span>
+  <span class="bar"><i id="hudBar"></i></span>
+</header>
+
+<main id="track">
+  <section class="start" aria-labelledby="startTitle">
+    <div class="start-box">
+      <h1 id="startTitle">人生旅程</h1>
+      <p>往下捲動，沿著道路走過人生的幾個關卡。每一站只問一題，答完再繼續往前走。數字是教學用的簡化示意。</p>
+      <div class="chars" role="group" aria-label="選擇角色">
+        <button type="button" data-char="william" data-g="m" aria-pressed="false"><img src="../img/characters/william/01-first-job.webp" alt="">William<small>男</small></button>
+        <button type="button" data-char="vivian" data-g="f" aria-pressed="false"><img src="../img/characters/vivian/01-first-job.webp" alt="">Vivian<small>女</small></button>
+        <button type="button" data-char="alex" data-g="x" aria-pressed="true"><img src="../img/characters/alex/01-first-job.webp" alt="">Alex<small>不想透露</small></button>
+      </div>
+      <div class="range" style="margin-bottom:6px"><label for="age" style="white-space:nowrap">現在幾歲</label><input id="age" type="range" min="22" max="45" step="1" value="30"><output id="ageOut" for="age">30 歲</output></div>
+      <p class="note" style="margin:0 0 14px">角色只用來挑預設年齡與造型，不影響任何金額。</p>
+      <button type="button" class="btn main" id="go">出發 ↓</button><p class="note" style="margin:10px 0 0"><span class="kb-only">按住 <kbd>W</kbd> 或往下捲動前進，<kbd>A</kbd><kbd>D</kbd> 或左右拖曳畫面環顧四周。</span><span class="touch-only">手指在畫面上往下拉前進、往上推後退，左右滑動環顧四周。</span></p>
+    </div>
+  </section>
+  <div id="segs"></div>
+  <div class="end-pad"></div>
+</main>
+
+<aside class="panel" id="panel" aria-live="polite" aria-labelledby="pTitle"></aside>
+<div class="cont" id="cont" aria-hidden="true"><span class="kb-only">按住 <kbd>W</kbd> 前往下一站</span><span class="touch-only">手指往下拉，前往下一站</span></div>
+<div class="tip" id="tip" aria-live="polite"></div>
+<div class="keys" aria-label="操作說明"><div><kbd>W</kbd><kbd>S</kbd> 前進／後退</div><div><kbd>A</kbd><kbd>D</kbd> 左右環顧</div><div class="small">也可以捲動、拖曳畫面</div></div>
+<div class="proto">原型 · 數字為簡化示意</div>
+<p class="sr" id="srStop" aria-live="polite"></p>
+
+<script type="module" src="journey-3d.js"></script>
+</body>
+</html>
