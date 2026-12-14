@@ -54,6 +54,12 @@ const NPCS = [
   { name: "謝孟恭", img: "xie-menggong", pos: .72, lines: ["爆掉的往往不是韭菜，而是那個報酬破 1000% 的天才；槓桿開太大，績效再神照樣被抬出場。"] },
   { name: "游庭澔", img: "you-tinghao", pos: 5.72, lines: ["AI 泡沫總不可能被一根老二戳破吧。"] },
   { name: "Trump", img: "trump", pos: 6.72, lines: ["Make America Great Again"] },
+  // 實況主（2026-12-14 使用者要求；圖由使用者以 Gemini 產生，提示詞見 03_參考資料/實況主角色Q版_Gemini提示詞_v0.1.md）
+  // 台詞用粉絲常留的梗（Claude 依 PTT 留言與新聞擬、使用者確認；超負荷第 1 句、國動第 1 句為使用者指定），不是本人原話
+  { name: "統神", img: "tongshen", pos: 6.25, lines: ["大盤一跌就認賠殺出？是你？", "聊天室刷 777 靠運氣，帳戶要到 7 位數，靠的是每個月定期定額。"] },
+  { name: "國動", img: "guodong", pos: 3.75, lines: ["可愛是裝的，但對弟弟的思念卻裝不出來。", "帳面虧損很大程度是一種感覺，越在意越想亂賣。先轉念，再回頭看你的配置。"] },
+  { name: "超負荷", img: "chaofuhe", pos: 1.75, lines: ["颱背↗️ 泰北↘️ 太伯↗️ 我的家，台北順起來，台北順起來，美感就會自然來。", "我跟 Faker 單挑雷茲 9：1，但跟市場對做，是市場 9 我 1。"] },
+  { name: "羅傑", img: "roger", pos: 7.85, lines: ["借錢 all in 還說穩賺？你是 2486 喔？", "異變魔術師把分數變不見，槓桿把你的本金變不見。"] },
   // 虛構路人（2026-12-13 使用者：NPC 再多一點，台詞由 Claude 寫）：插圖以 Hugging Face Z-Image-Turbo 產生，按 K 依序說下一句
   { name: "看報紙的阿公", img: "grandpa", h: 2.2, blob: 1.1, move: "idle", pos: 1.3, lines: ["少年仔，報紙頭條天天喊崩盤，我看了五十年，日子還是照樣過。", "我年輕時聽人報明牌，存的錢都繳了學費。雞蛋分幾個籃子放，晚上比較好睡。"] },
   { name: "8+9", model: "bro", pos: 2.25, lines: ["兄弟！借錢開槓桿？母湯喔，翻車比我騎車還快啦！", "我阿母說：賺快錢的都上新聞，慢慢存的都在家吃飯。"] },
@@ -111,6 +117,8 @@ function layout() {
 }
 
 let target = -1, at = -1, shownAt = -2, shownKey = "";
+// 玩家在某站明確按下答案（選項、就這樣、先用範例）後，收起該站題目視窗、繼續遊戲（2026-12-14 使用者要求）；離開該站後再回來會重新顯示，可以改答案
+let panelDone = -1;
 function readScroll() {
   const y = Math.max(0, root.scrollTop), g = gateIdx();
   let i = 0; while (i < N - 1 && y >= segOff[i] + segLen[i]) i++;
@@ -156,6 +164,7 @@ talkHint.addEventListener("click", (e) => { if (e.target.closest("[data-talk]") 
 talkBox.addEventListener("click", (e) => { if (e.target.closest("[data-talk-close]")) closeTalk(); });
 
 function updateUI() {
+  if (panelDone >= 0 && at !== panelDone) panelDone = -1;
   const c = calc(), hud = $("hud"), s = Math.max(0, Math.min(N - 1, at >= 0 ? at : Math.ceil(target)));
   const age = at >= 0 ? ageAt(at) : ageAtPos(target);
   hud.classList.toggle("hide", root.scrollTop < innerHeight * .25);
@@ -192,7 +201,7 @@ function resultHTML(i) {
 }
 function renderPanel(i) {
   const p = $("panel");
-  if (i < 0) { p.classList.remove("on"); return; }
+  if (i < 0 || i === panelDone) { p.classList.remove("on"); return; }
   const s = STOPS[i], q = s.q;
   let h = '<div class="k">第 ' + (i + 1) + " 站／共 " + N + " 站 · " + ageAt(i) + ' 歲</div><h2 id="g3PTitle">' + s.t + "</h2>";
   if (q && q.type === "choice") h += '<span class="ql">' + q.label + '</span><div class="opts" role="group" aria-label="' + q.label + '">' + q.opts.map(([v, l]) => optBtn(q.key, v, l)).join("") + "</div>";
@@ -226,13 +235,16 @@ function settleHTML() {
     "成長幣越早拿越大：同一筆錢越早投入，複利的時間越長。得分只是小遊戲，不影響上面的試算。</p>";
 }
 
-function answer(pairs) { pairs.forEach(([k, v]) => { G = AAL.set(k, v); }); layout(); scene && scene.refresh(); readScroll(); }
+function answer(pairs, done) {
+  if (done && at >= 0) { panelDone = at; const a = document.activeElement; if (a && $("panel").contains(a)) a.blur(); }   // 明確作答：收起視窗，焦點移出隱藏的按鈕，W 可直接前進
+  pairs.forEach(([k, v]) => { G = AAL.set(k, v); }); layout(); scene && scene.refresh(); readScroll();
+}
 $("panel").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.k) { const raw = b.dataset.v, v = isNaN(+raw) ? raw : +raw; return answer([[b.dataset.k, v]]); }
+  if (b.dataset.k) { const raw = b.dataset.v, v = isNaN(+raw) ? raw : +raw; return answer([[b.dataset.k, v]], true); }
   const i = at, q = i >= 0 && STOPS[i].q;
-  if (b.dataset.act === "ok" && q && q.type === "ranges") answer(q.fields.map((f) => [f.key, +document.getElementById("g3Qr_" + f.key).value]));
-  if (b.dataset.act === "def" && q) answer(keysOf(q).map((k) => [k, defOf(k)]));
+  if (b.dataset.act === "ok" && q && q.type === "ranges") answer(q.fields.map((f) => [f.key, +document.getElementById("g3Qr_" + f.key).value]), true);
+  if (b.dataset.act === "def" && q) answer(keysOf(q).map((k) => [k, defOf(k)]), true);
   if (b.dataset.act === "again") { G = AAL.reset(); resetGame(); syncStart(); layout(); scene && scene.refresh(); root.scrollTo({ top: 0, behavior: reduce ? "auto" : "smooth" }); }
   if (b.dataset.act === "result") { close(); AAL.showResults(); }   // 只有這個按鈕會打開下面的進階調整（D-2026-12-13-06）
   if (b.dataset.act === "mail") openMail(b);
