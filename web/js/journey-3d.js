@@ -52,14 +52,14 @@ const BOARDS = [
 // 靠近按 K 對話（2026-12-13 使用者指定台詞，畫面不標出處；出處依使用者說明：謝孟恭《灰階思考》、游庭澔本人 YouTube 頻道、Trump 競選口號）
 const NPCS = [
   { name: "謝孟恭", img: "xie-menggong", pos: .72, lines: ["爆掉的往往不是韭菜，而是那個報酬破 1000% 的天才；槓桿開太大，績效再神照樣被抬出場。"] },
-  { name: "游庭澔", img: "you-tinghao", pos: 5.72, lines: ["AI 泡沫總不可能被一根老二戳破吧。"] },
-  { name: "Trump", img: "trump", pos: 6.72, lines: ["Make America Great Again"] },
+  { name: "游庭澔", img: "you-tinghao", voice: "audio/you-tinghao.mp3", pos: 5.72, lines: ["AI 泡沫總不可能被一根老二戳破吧。"] },
+  { name: "Trump", img: "trump", voice: "audio/trump.mp3", pos: 6.72, lines: ["Make America Great Again"] },
   // 實況主（2026-12-14 使用者要求；圖由使用者以 Gemini 產生，提示詞見 03_參考資料/實況主角色Q版_Gemini提示詞_v0.1.md）
   // 台詞用粉絲常留的梗（Claude 依 PTT 留言與新聞擬、使用者確認；超負荷第 1 句、國動第 1 句為使用者指定），不是本人原話
-  { name: "統神", img: "tongshen", pos: 6.25, lines: ["大盤一跌就認賠殺出？是你？", "聊天室刷 777 靠運氣，帳戶要到 7 位數，靠的是每個月定期定額。"] },
-  { name: "國動", img: "guodong", pos: 3.75, lines: ["可愛是裝的，但對弟弟的思念卻裝不出來。", "帳面虧損很大程度是一種感覺，越在意越想亂賣。先轉念，再回頭看你的配置。"] },
-  { name: "超負荷", img: "chaofuhe", pos: 1.75, lines: ["颱背↗️ 泰北↘️ 太伯↗️ 我的家，台北順起來，台北順起來，美感就會自然來。", "我跟 Faker 單挑雷茲 9：1，但跟市場對做，是市場 9 我 1。"] },
-  { name: "羅傑", img: "roger", pos: 7.85, lines: ["借錢 all in 還說穩賺？你是 2486 喔？", "異變魔術師把分數變不見，槓桿把你的本金變不見。"] },
+  { name: "統神", img: "tongshen", voice: "audio/tongshen.mp3", pos: 6.25, lines: ["大盤一跌就認賠殺出？是你？", "聊天室刷 777 靠運氣，帳戶要到 7 位數，靠的是每個月定期定額。"] },
+  { name: "國動", img: "guodong", voice: "audio/guodong.mp3", pos: 3.75, lines: ["可愛是裝的，但對弟弟的思念卻裝不出來。", "帳面虧損很大程度是一種感覺，越在意越想亂賣。先轉念，再回頭看你的配置。"] },
+  { name: "超負荷", img: "chaofuhe", voice: "audio/chaofuhe.mp3", pos: 1.75, lines: ["颱背↗️ 泰北↘️ 太伯↗️ 我的家，台北順起來，台北順起來，美感就會自然來。", "我跟 Faker 單挑雷茲 9：1，但跟市場對做，是市場 9 我 1。"] },
+  { name: "羅傑", img: "roger", voice: "audio/roger.mp3", pos: 7.85, lines: ["借錢 all in 還說穩賺？你是 2486 喔？", "異變魔術師把分數變不見，槓桿把你的本金變不見。"] },
   // 虛構路人（2026-12-13 使用者：NPC 再多一點，台詞由 Claude 寫）：插圖以 Hugging Face Z-Image-Turbo 產生，按 K 依序說下一句
   { name: "看報紙的阿公", img: "grandpa", h: 2.2, blob: 1.1, move: "idle", pos: 1.3, lines: ["少年仔，報紙頭條天天喊崩盤，我看了五十年，日子還是照樣過。", "我年輕時聽人報明牌，存的錢都繳了學費。雞蛋分幾個籃子放，晚上比較好睡。"] },
   { name: "8+9", model: "bro", pos: 2.25, lines: ["兄弟！借錢開槓桿？母湯喔，翻車比我騎車還快啦！", "我阿母說：賺快錢的都上新聞，慢慢存的都在家吃飯。"] },
@@ -90,6 +90,69 @@ const stateKey = () => JSON.stringify([G.answered, G.gender, G.age, G.income, G.
 const GAME = { score: 0, coin: 0, grow: 0, dodge: 0, hit: 0 };
 const COIN_PTS = 10, TRAP_PTS = -20;
 const growPts = (age) => Math.round(COIN_PTS * Math.pow(1.05, Math.max(0, val("retireAge") - age)));   // 成長幣：離退休越久越大（示意複利 5%）
+/* ---------- 聲音（2026-12-15 使用者要求） ----------
+   真人角色：第一次按 K 打開對話時播本人原音（NPCS 的 voice 欄位；一個角色一個檔，和第幾句無關，換句或走開都繼續播完）。
+   不疊音：換別的角色說話就停掉前一段；同一個角色還在播時再打開對話不重播。
+   背景音樂 audio/bgm.mp3（Kevin MacLeod〈Bit Shift〉，CC BY 3.0，標示放在旅程起始卡）：打開旅程就播；
+   對話框打開時暫停（使用者要求），對話框關閉、語音也播完後從暫停處接著播。
+   金幣（成長幣同）與踩到陷阱用 Web Audio 合成，不用遊戲原版音效（版權）。
+   右上角喇叭按鈕或 M 鍵靜音，記在 localStorage。 */
+const SND = (() => {
+  const KEY = "aal-sound-off", VOL_BGM = .32;
+  let muted = false; try { muted = localStorage.getItem(KEY) === "1"; } catch (e) { /* 無痕模式等 */ }
+  let ctx = null, voice = null, voiceWho = -1, bgmOK = true, want = false, talking = false;
+  const cache = {};
+  const bgm = new Audio(); bgm.loop = true; bgm.preload = "none"; bgm.volume = VOL_BGM;
+  bgm.addEventListener("error", () => { bgmOK = false; });
+  const playing = () => voice && !voice.paused && !voice.ended;
+  function refresh() {   // 背景音樂只在：旅程開著、沒靜音、沒在對話、沒有語音在播、分頁在前景 時播放
+    const on = want && !muted && bgmOK && !talking && !playing() && document.visibilityState === "visible";
+    if (!on) { if (!bgm.paused) bgm.pause(); return; }
+    if (!bgm.src) bgm.src = "audio/bgm.mp3";
+    if (bgm.paused) bgm.play().catch(() => {});
+  }
+  function unlock() {   // 瀏覽器要在使用者操作後才允許出聲：第一次按鍵／點擊時建立 AudioContext
+    if (!ctx) { const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return; ctx = new AC(); }
+    if (ctx.state === "suspended") ctx.resume().catch(() => {});
+  }
+  function tone(type, f0, f1, t0, dur, vol) {
+    const o = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime + t0;
+    o.type = type; o.frequency.setValueAtTime(f0, t); if (f1 !== f0) o.frequency.exponentialRampToValueAtTime(f1, t + dur);
+    g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + .008); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    o.connect(g).connect(ctx.destination); o.start(t); o.stop(t + dur + .02);
+  }
+  function fx(kind) {
+    if (muted || !ctx || ctx.state !== "running") return;
+    if (kind === "coin") { tone("triangle", 988, 988, 0, .09, .22); tone("triangle", 1319, 1319, .07, .32, .22); }   // 叮—：兩個上升的音
+    else { tone("triangle", 180, 60, 0, .28, .4); tone("square", 90, 45, 0, .18, .08); }   // 咚：低沉下滑
+  }
+  function stopVoice() { if (voice) { voice.pause(); voice.currentTime = 0; } voice = null; voiceWho = -1; refresh(); }
+  function say(i, src) {
+    if (muted || !src) return;
+    if (voiceWho === i && playing()) return;   // 同一個角色還在播：繼續播，不重來
+    if (voice) { voice.pause(); voice.currentTime = 0; }
+    const a = cache[src] || (cache[src] = new Audio(src)); a.currentTime = 0;
+    voice = a; voiceWho = i;
+    const done = () => { if (voice === a) { voice = null; voiceWho = -1; refresh(); } };
+    a.onended = done;
+    a.play().catch(done);
+    refresh();
+  }
+  function talk(on) { talking = on; refresh(); }   // 對話框開／關
+  function music(on) { want = on; refresh(); }     // 旅程開／關
+  const btn = $("mute");
+  function sync() { if (!btn) return; btn.setAttribute("aria-pressed", String(muted)); btn.setAttribute("aria-label", muted ? "開啟聲音" : "關閉聲音"); btn.title = (muted ? "開啟聲音" : "關閉聲音") + "（M）"; btn.classList.toggle("off", muted); }
+  function toggle() {
+    muted = !muted; try { localStorage.setItem(KEY, muted ? "1" : "0"); } catch (e) { /* 忽略 */ }
+    if (muted) stopVoice(); else { unlock(); refresh(); }
+    sync();
+  }
+  if (btn) btn.addEventListener("click", toggle);
+  addEventListener("pointerdown", unlock, true); addEventListener("keydown", unlock, true);
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") stopVoice(); else refresh(); });
+  sync();
+  return { fx, say, stopVoice, music, talk, toggle };
+})();
 function updateScore() { $("hudScore").textContent = GAME.score; $("hudScore").classList.toggle("neg", GAME.score < 0); }
 function resetGame() { Object.keys(GAME).forEach((k) => { GAME[k] = 0; }); updateScore(); scene && scene.resetItems(); }
 const answered = (i) => keysOf(STOPS[i].q).every(isAns);
@@ -151,15 +214,15 @@ function updateTalk() {
   if (talkOpen >= 0 && near !== talkOpen) closeTalk();
 }
 function openTalk(i, k = 0) {
-  talkOpen = i; talkLine = k; talkHint.classList.add("talking");   // 說話時收起電腦版提示，避免和泡泡重疊（手機版留著當「下一句」按鈕）
+  talkOpen = i; talkLine = k; talkHint.classList.add("talking"); SND.talk(true);   // 說話時收起電腦版提示，避免和泡泡重疊（手機版留著當「下一句」按鈕）
   const tb = talkHint.querySelector("[data-talk]"); if (tb) tb.textContent = k < NPCS[i].lines.length - 1 ? "下一句" : "結束對話";
   const n = NPCS[i], more = k < n.lines.length - 1;
   if (scene) { scene.say(i, k, more); return; }   // 有 3D：泡泡出現在角色頭上；沒有 WebGL 才用下面的文字框
   talkBox.innerHTML = '<b class="who">' + n.name + '</b><p class="line">' + n.lines[k] + '</p><button type="button" class="btn" data-talk-close>關閉</button>';
   talkBox.hidden = false;
 }
-function closeTalk() { talkOpen = -1; talkBox.hidden = true; talkHint.classList.remove("talking"); const tb = talkHint.querySelector("[data-talk]"); if (tb && talkNear >= 0) tb.textContent = "和" + NPCS[talkNear].name + "說話"; if (scene) scene.say(-1); }
-function talkNext() { if (talkOpen < 0) openTalk(talkNear); else if (talkLine < NPCS[talkOpen].lines.length - 1) openTalk(talkOpen, talkLine + 1); else closeTalk(); }
+function closeTalk() { talkOpen = -1; talkBox.hidden = true; SND.talk(false); talkHint.classList.remove("talking"); const tb = talkHint.querySelector("[data-talk]"); if (tb && talkNear >= 0) tb.textContent = "和" + NPCS[talkNear].name + "說話"; if (scene) scene.say(-1); }
+function talkNext() { if (talkOpen < 0) { openTalk(talkNear); SND.say(talkNear, NPCS[talkNear].voice); } else if (talkLine < NPCS[talkOpen].lines.length - 1) openTalk(talkOpen, talkLine + 1); else closeTalk(); }
 talkHint.addEventListener("click", (e) => { if (e.target.closest("[data-talk]") && talkNear >= 0) talkNext(); });
 talkBox.addEventListener("click", (e) => { if (e.target.closest("[data-talk-close]")) closeTalk(); });
 
@@ -337,6 +400,10 @@ addEventListener("keydown", (e) => {
     const t = e.target; if (t && t.tagName === "INPUT" && t.type !== "range") return;
     e.preventDefault(); talkNext(); return;
   }
+  if (e.code === "KeyM" && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey) {   // M＝靜音／開聲音
+    const t = e.target; if (t && (t.tagName === "TEXTAREA" || (t.tagName === "INPUT" && t.type !== "range"))) return;
+    e.preventDefault(); SND.toggle(); return;
+  }
   if (e.code === "Tab") {   // 焦點留在疊層內
     const list = [...root.querySelectorAll(FOCUSABLE)].filter((el) => !el.disabled && el.getClientRects().length && getComputedStyle(el).visibility !== "hidden");
     if (!list.length) return;
@@ -378,6 +445,7 @@ function open() {
   root.scrollTop = savedTop; readScroll();
   if (!sceneStarted) startScene();
   else if (scene) { scene.setChar(); scene.resize(); scene.resume(); }
+  SND.music(true);   // 打開旅程（點按鈕＝使用者操作）就開始背景音樂
   (root.scrollTop < 10 ? $("startTitle") : root).focus({ preventScroll: true });
 }
 function close() {
@@ -387,6 +455,7 @@ function close() {
   document.documentElement.classList.remove("dragging", "j3d-open");
   root.hidden = true;
   scene && scene.pause();
+  SND.music(false); SND.stopVoice();
   if (opener && opener.isConnected) { try { opener.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ } }
 }
 $("exit").addEventListener("click", close);
@@ -857,11 +926,11 @@ async function buildScene() {
         it.done = true;
         // 只要在空中（剛起跳也算）就閃過，比原本要跳到 0.3 公尺寬容
         if (jumpY > .05 || jumpV > 0) { GAME.dodge++; pop("閃過" + it.name, "#7FE0CF", at2); it.g.scale.setScalar(.6); }
-        else { GAME.hit++; GAME.score += TRAP_PTS; pop(TRAP_PTS + " " + it.name, "#F2A65A", at2); it.g.visible = false; }
+        else { GAME.hit++; GAME.score += TRAP_PTS; SND.fx("trap"); pop(TRAP_PTS + " " + it.name, "#F2A65A", at2); it.g.visible = false; }
       } else if (jumpY > .4) {
         it.done = true; it.g.visible = false;
         const v = it.kind === "grow" ? growPts(ageAtPos(it.pos)) : COIN_PTS;
-        GAME.score += v; GAME[it.kind]++; pop("+" + v + (it.kind === "grow" ? " 複利成長" : ""), it.kind === "grow" ? "#7FE0CF" : "#F5D76E", at2);
+        GAME.score += v; GAME[it.kind]++; SND.fx("coin"); pop("+" + v + (it.kind === "grow" ? " 複利成長" : ""), it.kind === "grow" ? "#7FE0CF" : "#F5D76E", at2);
       } else continue;
       updateScore();
     }
