@@ -387,6 +387,12 @@ html.j3d-open, html.j3d-open body { overflow: hidden; }
 .j3d .j3d-exit { position: fixed; z-index: 20; top: max(10px, env(safe-area-inset-top, 0px)); right: max(14px, env(safe-area-inset-right, 0px)); min-width: 44px; min-height: 44px; padding: 8px 16px;
   font: inherit; font-size: .9rem; font-weight: 500; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 22px; cursor: pointer; backdrop-filter: blur(6px); }
 .j3d .j3d-exit:hover { border-color: var(--accent); }
+/* 聲音開關（2026-12-15）：放在「離開旅程」下方，M 鍵也可以切換 */
+.j3d .j3d-mute { position: fixed; z-index: 20; top: calc(max(10px, env(safe-area-inset-top, 0px)) + 52px); right: max(14px, env(safe-area-inset-right, 0px)); width: 44px; height: 44px; padding: 0;
+  display: grid; place-items: center; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 50%; cursor: pointer; backdrop-filter: blur(6px); }
+.j3d .j3d-mute:hover { border-color: var(--accent); }
+.j3d .start .credit { margin: 10px 0 0; font-size: .72rem; opacity: .8; } .j3d .start .credit a { color: inherit; }
+.j3d .j3d-mute .x { display: none; } .j3d .j3d-mute.off .x { display: inline; } .j3d .j3d-mute.off .on { display: none; } .j3d .j3d-mute.off { color: var(--muted); }
 /* 路邊角色對話：靠近時的提示（按 K／手機按鈕）與對話框，放在畫面上方，不和下方小知識字幕重疊 */
 .j3d .g3-talkhint { position: fixed; z-index: 12; left: 50%; top: 96px; transform: translate(-50%, -6px); opacity: 0; pointer-events: none; transition: opacity .25s, transform .25s;
   background: var(--panel); border: 1px solid var(--accent); border-radius: 99px; padding: 6px 14px; font-size: .9rem; color: var(--ink); white-space: nowrap; }
@@ -462,7 +468,7 @@ html.j3d-open, html.j3d-open body { overflow: hidden; }
 .j3d .opts button, .j3d .btn { font: inherit; font-size: .9rem; font-weight: 400; min-height: 44px; padding: 8px 14px; border-radius: 22px; border: 1px solid var(--line); background: #0D1518; color: var(--ink); cursor: pointer; }
 .j3d .opts button[aria-pressed="true"] { border-color: var(--accent); background: rgba(91,227,176,.14); color: var(--accent); font-weight: 600; }
 .j3d .btn.main { background: var(--accent); border-color: var(--accent); color: #04140E; font-weight: 600; }
-.j3d .btn:focus-visible, .j3d .opts button:focus-visible, .j3d .chars button:focus-visible, .j3d .j3d-exit:focus-visible, .j3d input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.j3d .btn:focus-visible, .j3d .opts button:focus-visible, .j3d .chars button:focus-visible, .j3d .j3d-exit:focus-visible, .j3d .j3d-mute:focus-visible, .j3d input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .j3d .range { display: flex; align-items: center; gap: 12px; } .j3d .range input { flex: 1; width: auto; min-height: 44px; accent-color: var(--accent); }
 .j3d .range output { font-family: var(--font-num); font-size: 1.15rem; min-width: 96px; text-align: right; }
 .j3d .note { font-size: .8rem; color: var(--muted); margin: 10px 0 0; line-height: 1.55; }
@@ -599,6 +605,7 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
 <div id="j3d" class="j3d" hidden role="dialog" aria-modal="true" aria-label="人生旅程" tabindex="-1">
   <canvas id="g3Gl" aria-hidden="true"></canvas>
   <button type="button" class="j3d-exit" id="g3Exit">離開旅程</button>
+  <button type="button" class="j3d-mute" id="g3Mute" aria-pressed="false" aria-label="關閉聲音"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z" fill="currentColor" stroke="none"/><path class="on" d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/><path class="x" d="M16 9l5 6M21 9l-5 6"/></svg></button>
 
   <header class="hud hide" id="g3Hud" aria-hidden="true">
     <span class="stop" id="g3HudStop">出發<small>1／10</small></span>
@@ -622,6 +629,7 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
         <div class="range" style="margin-bottom:6px"><label for="g3Age" style="white-space:nowrap">現在幾歲</label><input id="g3Age" type="range" min="20" max="60" step="1" value="30"><output id="g3AgeOut" for="g3Age">30 歲</output></div>
         <p class="note" style="margin:0 0 14px">角色只用來挑預設年齡與造型，不影響任何金額。</p>
         <button type="button" class="btn main" id="g3Go">出發 ↓</button><p class="note" style="margin:10px 0 0"><span class="kb-only">按住 <kbd>W</kbd> 或往下捲動前進，<kbd>A</kbd><kbd>D</kbd> 或左右拖曳畫面環顧四周，<kbd>空白鍵</kbd> 跳起來吃金幣、跳過紅色消費陷阱。<kbd>Esc</kbd> 離開旅程。</span><span class="touch-only">手指在畫面上往下拉前進、往上推後退，左右滑動環顧四周，點一下畫面跳起來吃金幣、跳過紅色消費陷阱。</span></p>
+        <p class="note credit">背景音樂：〈Bit Shift〉Kevin MacLeod（<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>），依 <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> 授權使用。</p>
       </div>
     </section>
     <div id="g3Segs"></div>
@@ -631,7 +639,7 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
   <aside class="panel" id="g3Panel" aria-live="polite" aria-labelledby="g3PTitle"></aside>
   <div class="cont" id="g3Cont" aria-hidden="true"><span class="kb-only">按住 <kbd>W</kbd> 前往下一站</span><span class="touch-only">手指往下拉，前往下一站</span></div>
   <div class="tip" id="g3Tip" aria-live="polite"></div>
-  <div class="keys" aria-label="操作說明"><div><kbd>W</kbd><kbd>S</kbd> 前進／後退</div><div><kbd>A</kbd><kbd>D</kbd> 左右環顧</div><div><kbd>空白鍵</kbd> 跳起來吃金幣</div><div class="small">也可以捲動、拖曳畫面</div></div>
+  <div class="keys" aria-label="操作說明"><div><kbd>W</kbd><kbd>S</kbd> 前進／後退</div><div><kbd>A</kbd><kbd>D</kbd> 左右環顧</div><div><kbd>空白鍵</kbd> 跳起來吃金幣</div><div class="kb-only"><kbd>M</kbd> 聲音開／關</div><div class="small">也可以捲動、拖曳畫面</div></div>
   <p class="sr" id="g3SrStop" aria-live="polite"></p>
 </div>
 
