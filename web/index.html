@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-Hant">
+<html lang="zh-Hant" data-theme="dark"><!-- 固定深色（2026-12-16，與介紹頁、遊戲一致；暫定） -->
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -18,30 +18,41 @@
 <style>
 /* 版面概念：上方即時摘要列＋四步驟導覽；每一步左側輸入、右側圖表，數值一改圖表立即動畫更新 */
 :root {
-  --bg: #F2F4F1; --surface: #FFFFFF; --ink: #17242A; --muted: #5A6A6F; --line: #D9E0DC;
-  --accent: #1F6F68; --accent-soft: #E0EEEA;
-  --warn: #B04E27; --warn-soft: #F7E5DB; --ok: #2C7A4C; --ok-soft: #E0F0E5;
-  --pending: #7D5F00; --pending-soft: #FAEFC6;
-  --c-stock: #2F5D8A; --c-bond: #4F8A5B; --c-gold: #C2961B; --c-reit: #B0603F; --c-cash: #7B9295;
-  --c-re: #6B5B8A; --c-other: #A0A69D;
+  /* Design System v1（2026-12-15）：主色深墨綠、霧白底、低飽和金點綴；正向綠、負向磚紅、中性灰 */
+  --bg: #F3F4F0; --surface: #FFFFFF; --surface-2: #F8F9F6; --ink: #13211F; --muted: #5A6966; --line: #E0E4DD; --line-strong: #CBD2CA;
+  --accent: #174A42; --accent-hover: #0F3A33; --accent-soft: #E2EDE9;
+  --brand: #0F2E2A; --brand-ink: #EEF3F0; --brand-muted: #A9BDB6; --brand-line: #24443E;
+  --gold: #A6864A; --gold-soft: #F3EDDF; --gold-bright: #CDB27A;
+  --warn: #A54A31; --warn-soft: #F6E7E0; --ok: #2E7A4F; --ok-soft: #E3F0E7;
+  --pending: #7D5F00; --pending-soft: #FAF0CF;
+  --c-stock: #2D5A78; --c-bond: #5C8B69; --c-gold: #B8944A; --c-reit: #A8644A; --c-cash: #8A9895;
+  --c-re: #6C6290; --c-other: #A3A89F;
+  --shadow-1: 0 1px 2px rgba(15,46,42,.05), 0 2px 10px rgba(15,46,42,.04);
+  --shadow-2: 0 2px 4px rgba(15,46,42,.06), 0 10px 28px rgba(15,46,42,.08);
   --font-body: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif;
   --font-num: "Space Grotesk", "Noto Sans TC", ui-monospace, sans-serif;
-  --radius: 10px;
+  --radius: 12px; --radius-s: 8px;
 }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #10181B; --surface: #172227; --ink: #E3EBE9; --muted: #93A4A8; --line: #2A3A40;
-  --accent: #52B5AA; --accent-soft: #1C3431;
-  --warn: #E68B63; --warn-soft: #3A2419; --ok: #6DC28F; --ok-soft: #1A3224;
+  --bg: #0A0E0D; --surface: #111715; --surface-2: #161E1B; --ink: #E7EDEA; --muted: #A2AFAA; --line: #1F2926; --line-strong: #2C3834;
+  --accent: #3DBB8C; --accent-hover: #55C99D; --accent-soft: #12291F;
+  --brand: #0C1A16; --brand-ink: #EEF3F0; --brand-muted: #93ABA3; --brand-line: #1F3832;
+  --gold: #CFAE6E; --gold-soft: #2A2418; --gold-bright: #DDC28C;
+  --warn: #E2775D; --warn-soft: #341D16; --ok: #4CC38A; --ok-soft: #12291D;
   --pending: #E5C85C; --pending-soft: #3A3217;
-  --c-stock: #6E9CD0; --c-bond: #7DBA88; --c-gold: #E0BC4E; --c-reit: #D98B68; --c-cash: #A0B3B6;
-  --c-re: #A593CA; --c-other: #8C9189; color-scheme: dark; } }
+  --c-stock: #7EA7C6; --c-bond: #8DBB99; --c-gold: #D7B76E; --c-reit: #D29272; --c-cash: #A6B3B0;
+  --c-re: #A699CB; --c-other: #8C9189;
+  --shadow-1: 0 1px 2px rgba(0,0,0,.25); --shadow-2: 0 2px 6px rgba(0,0,0,.3), 0 12px 30px rgba(0,0,0,.25); color-scheme: dark; } }
 :root[data-theme="dark"] {
-  --bg: #10181B; --surface: #172227; --ink: #E3EBE9; --muted: #93A4A8; --line: #2A3A40;
-  --accent: #52B5AA; --accent-soft: #1C3431;
-  --warn: #E68B63; --warn-soft: #3A2419; --ok: #6DC28F; --ok-soft: #1A3224;
+  --bg: #0A0E0D; --surface: #111715; --surface-2: #161E1B; --ink: #E7EDEA; --muted: #A2AFAA; --line: #1F2926; --line-strong: #2C3834;
+  --accent: #3DBB8C; --accent-hover: #55C99D; --accent-soft: #12291F;
+  --brand: #0C1A16; --brand-ink: #EEF3F0; --brand-muted: #93ABA3; --brand-line: #1F3832;
+  --gold: #CFAE6E; --gold-soft: #2A2418; --gold-bright: #DDC28C;
+  --warn: #E2775D; --warn-soft: #341D16; --ok: #4CC38A; --ok-soft: #12291D;
   --pending: #E5C85C; --pending-soft: #3A3217;
-  --c-stock: #6E9CD0; --c-bond: #7DBA88; --c-gold: #E0BC4E; --c-reit: #D98B68; --c-cash: #A0B3B6;
-  --c-re: #A593CA; --c-other: #8C9189; color-scheme: dark; }
+  --c-stock: #7EA7C6; --c-bond: #8DBB99; --c-gold: #D7B76E; --c-reit: #D29272; --c-cash: #A6B3B0;
+  --c-re: #A699CB; --c-other: #8C9189;
+  --shadow-1: 0 1px 2px rgba(0,0,0,.25); --shadow-2: 0 2px 6px rgba(0,0,0,.3), 0 12px 30px rgba(0,0,0,.25); color-scheme: dark; }
 
 * { box-sizing: border-box; }
 body { background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 15px; line-height: 1.6; }
@@ -201,6 +212,285 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
   .goal .goal-actions .icon-btn { padding: 6px 5px; font-size: .8rem; white-space: nowrap; }
   .ef-stats { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   .proj-controls { grid-template-columns: minmax(0, 1fr); }
+}
+/* ===== Design System v1：進階調整區（#tool）元件樣式（2026-12-15，Phase 2）=====
+   層級：深墨綠摘要列（最重要的 4 個數字）→ 步驟分頁 → 左側輸入卡 → 右側分析面（同一張底，用細線分段，不再一張張白卡）。
+   只改呈現，不改任何元素 id、計算或互動。 */
+#tool { padding-block: 28px 56px; }
+#tool h2 { font-size: 1.06rem; font-weight: 700; letter-spacing: .01em; }
+#tool h3 { font-size: .92rem; font-weight: 600; color: var(--ink); }
+#tool header.top { padding-bottom: 4px; }
+#tool h1 { font-size: 1.6rem; letter-spacing: .03em; }
+#tool h1 .muted { color: var(--gold) !important; font-weight: 600 !important; letter-spacing: .08em; margin-left: 8px; font-size: .74rem; }
+#tool .brand p { max-width: 62em; }
+#tool .example-chip { background: var(--gold-soft); color: var(--gold); }
+/* 卡片：輸入卡＝白底細框；分析面＝右欄合成一張底，用細線分段 */
+#tool .step-grid { gap: 20px; }
+#tool .panel { border-color: var(--line); border-radius: var(--radius); padding: 20px 22px; box-shadow: var(--shadow-1); }
+#tool .step-grid > .stack + .stack { gap: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow-1); overflow: hidden; }
+#tool .step-grid > .stack + .stack > .panel { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+#tool .step-grid > .stack + .stack > .panel + .panel { border-top: 1px solid var(--line); }
+#tool .step-grid > .stack + .stack > .chart-row { gap: 0; }
+#tool .step-grid > .stack + .stack > .chart-row > .panel { border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+#tool .step-grid > .stack + .stack > .chart-row > .panel + .panel { border-left: 1px solid var(--line); }
+#tool .step-grid > .stack + .stack > * + .chart-row, #tool .step-grid > .stack + .stack > .chart-row + * { border-top: 1px solid var(--line); }
+#tool .panel.wide { margin-top: 20px; }
+#tool .panel-head { margin-bottom: 14px; align-items: center; }
+/* 標籤降噪：教學假設改成細框灰字，待確認保留淡黃，wiki 連結改小字 */
+#tool .badge { font-size: .7rem; font-weight: 600; padding: 1px 7px; letter-spacing: .02em; }
+#tool .badge.assume { background: transparent; color: var(--muted); box-shadow: inset 0 0 0 1px var(--line-strong); }
+#tool .wiki-ref { color: var(--muted); border-bottom-color: var(--line-strong); font-size: .72rem; }
+#tool .wiki-ref:hover { color: var(--accent); border-bottom-color: var(--accent); }
+#tool .note { font-size: .8rem; line-height: 1.65; max-width: 72em; }
+#tool .group-title { color: var(--gold); letter-spacing: .1em; font-size: .74rem; margin: 18px 0 10px; display: flex; align-items: center; gap: 8px; }
+#tool .group-title::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+#tool .group-title:first-child { margin-top: 0; }
+/* 輸入元件 */
+#tool .fields { gap: 12px 16px; }
+#tool .field label { font-size: .8rem; line-height: 1.45; }
+#tool input[type="number"], #tool input[type="text"], #tool input[type="email"], #tool select { background: var(--surface-2); border-color: var(--line-strong); border-radius: var(--radius-s); padding: 8px 11px; transition: border-color .15s, box-shadow .15s, background .15s; }
+#tool input[type="number"]:hover, #tool input[type="text"]:hover, #tool select:hover { border-color: var(--muted); }
+#tool input[type="number"]:focus, #tool input[type="text"]:focus, #tool input[type="email"]:focus, #tool select:focus { outline: none; border-color: var(--accent); background: var(--surface); box-shadow: 0 0 0 3px var(--accent-soft); }
+#tool input[aria-invalid="true"] { border-color: var(--warn); background: var(--warn-soft); }
+#tool input[type="range"] { accent-color: var(--accent); height: 22px; }
+/* 按鈕與選項 */
+#tool .btn { border-radius: var(--radius-s); font-weight: 600; padding: 8px 16px; transition: background .15s, border-color .15s, color .15s, box-shadow .15s; }
+#tool .btn:hover { background: var(--accent-hover); border-color: var(--accent-hover); }
+#tool .btn.ghost { color: var(--ink); border-color: var(--line-strong); background: var(--surface); }
+#tool .btn.ghost:hover { border-color: var(--accent); color: var(--accent); background: var(--surface); }
+#tool .icon-btn { border-radius: var(--radius-s); border-color: var(--line-strong); }
+#tool .level-chips { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 4px; gap: 4px; }
+#tool .level-chips button { background: transparent; border-color: transparent; border-radius: 9px; padding: 6px 12px; color: var(--muted); transition: background .15s, color .15s; }
+#tool .level-chips button:hover { color: var(--ink); background: var(--surface); }
+#tool .level-chips button.on { background: var(--accent); color: var(--surface); border-color: var(--accent); box-shadow: var(--shadow-1); }
+#tool .level-chips button.rec::after { color: var(--gold); }
+#tool .level-chips button.rec.on::after { color: var(--gold-bright); }
+#tool .opts span { background: var(--surface-2); border-color: var(--line-strong); }
+#tool .opts label:hover span { border-color: var(--accent); }
+/* 表格：數字對齊、表頭小字、滑過高亮 */
+#tool table.alloc { font-size: .88rem; }
+#tool table.alloc th { font-size: .72rem; letter-spacing: .06em; color: var(--muted); border-bottom: 1px solid var(--line-strong); padding: 8px 8px; }
+#tool table.alloc td { padding: 9px 8px; font-variant-numeric: tabular-nums; }
+#tool table.alloc td.num, #tool table.alloc td + td { font-family: var(--font-num); }
+#tool table.alloc tbody tr { transition: background .15s; }
+#tool table.alloc tbody tr:hover { background: var(--surface-2); }
+#tool .swatch { width: 9px; height: 9px; border-radius: 2px; }
+/* 提示框、量表 */
+#tool .callout { border-radius: var(--radius-s); padding: 11px 14px; font-size: .85rem; line-height: 1.6; }
+#tool .meter, #tool .ef-meter .bar { height: 10px; background: var(--surface-2); border-color: var(--line); }
+#tool .meter .fill, #tool .ef-meter .fill { background: var(--accent); }
+#tool .ef-stats .value, #tool .house-out .value { font-size: 1.2rem; }
+#tool .result-big { font-size: 1.85rem; color: var(--accent); letter-spacing: .01em; }
+#tool .profile-scale div { background: var(--surface-2); border-radius: 8px; }
+#tool .profile-scale div.on { background: var(--accent); color: var(--surface); }
+#tool .goal { background: var(--surface-2); border-color: var(--line); border-radius: var(--radius-s); padding: 12px; }
+#tool .fund-list li { padding: 7px 0; }
+#tool .chart-box { height: 270px; } #tool .chart-box.tall { height: 310px; } #tool .chart-box.short { height: 170px; }
+#tool footer { border-top-color: var(--line); margin-top: 36px; padding-top: 18px; line-height: 1.7; }
+/* 微動畫：切換步驟時內容淡入（偏好減少動態時關閉） */
+@keyframes dsIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+#tool .step:not([hidden]) { animation: dsIn .35s cubic-bezier(.2,.8,.2,1); }
+@media (prefers-reduced-motion: reduce) { #tool .step:not([hidden]) { animation: none; } }
+@media (max-width: 640px) {
+  #tool { padding-block: 18px 40px; }
+  #tool h1 { font-size: 1.3rem; }
+  #tool .panel { padding: 16px; }
+  #tool .step-grid > .stack + .stack > .chart-row > .panel + .panel { border-left: 0; border-top: 1px solid var(--line); }
+}
+/* ===== 儀表板版面（2026-12-16）：頂部列（黏在上方）→ KPI 卡 → 可收合編輯面板 → 總覽 ===== */
+#tool { max-width: 1280px; }
+#tool .dash-top { position: sticky; top: 0; z-index: 30; display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 12px 20px;
+  margin: 0 -16px; padding: 12px 16px; background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); border-bottom: 1px solid var(--line); }
+#tool .dash-top .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+#tool .brand-mark { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
+#tool .brand-mark svg, #tool .kpi-ic svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+#tool .dash-top h1 { font-size: 1.08rem; white-space: nowrap; }
+#tool .dash-top .brand p { margin: 2px 0 0; }
+#tool .dash-top .example-chip { font-size: .68rem; }
+#tool nav.steps { display: flex; justify-content: center; gap: 4px; margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+#tool nav.steps::before, #tool nav.steps::after { display: none; }
+#tool nav.steps button { flex: none; background: transparent; border: 0; border-radius: 999px; padding: 7px 14px; gap: 7px; color: var(--muted); font-size: .88rem; }
+#tool nav.steps button .t { font-size: .88rem; }
+#tool nav.steps button .n { width: 20px; height: 20px; font-size: .72rem; background: var(--surface-2); box-shadow: inset 0 0 0 1px var(--line-strong); }
+#tool nav.steps button:hover { color: var(--ink); background: var(--surface); }
+/* 編輯面板收起時沒有「選中」分頁；展開時選中的分頁亮起 */
+#tool.editing nav.steps button[aria-selected="true"] { background: var(--accent-soft); color: var(--ink); box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent); }
+#tool.editing nav.steps button[aria-selected="true"] .n { background: var(--accent); color: var(--bg); box-shadow: none; }
+#tool:not(.editing) nav.steps button[aria-selected="true"] .n { background: var(--surface-2); color: var(--muted); }
+#tool nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft); color: var(--ok); }
+#tool .top-actions { display: flex; gap: 6px; justify-content: flex-end; }
+#tool .btn.sm, #tool .top-actions .btn { padding: 6px 12px; font-size: .82rem; }
+#tool .btn { color: var(--bg); }
+#tool .btn.ghost { color: var(--ink); }
+
+/* KPI 卡：四張獨立卡，右上圖示，可點開對應的編輯分頁 */
+#tool .summary { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; background: none; border: 0; border-radius: 0; overflow: visible; margin-top: 20px; }
+#tool .summary .kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px 18px; cursor: pointer; transition: border-color .15s, transform .15s, box-shadow .15s; }
+#tool .summary .kpi:hover { border-color: var(--line-strong); transform: translateY(-1px); box-shadow: var(--shadow-2); }
+#tool .kpi-ic { position: absolute; top: 14px; right: 14px; width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+#tool .kpi:nth-child(2) .kpi-ic { background: color-mix(in srgb, var(--c-stock) 18%, transparent); color: var(--c-stock); }
+#tool .kpi:nth-child(3) .kpi-ic { background: var(--gold-soft); color: var(--gold); }
+#tool .kpi:nth-child(4) .kpi-ic { background: color-mix(in srgb, var(--c-re) 20%, transparent); color: var(--c-re); }
+#tool .kpi .label { color: var(--muted); font-size: .8rem; letter-spacing: .02em; padding-right: 40px; }
+#tool .kpi .value { font-size: clamp(1.35rem, 2.2vw, 1.8rem); margin-top: 6px; color: var(--ink); letter-spacing: -.01em; }
+#tool .kpi .value.is-warn { color: var(--warn); } #tool .kpi .value.is-ok { color: var(--ok); }
+#tool .kpi .sub { font-size: .78rem; margin-top: 4px; }
+#tool .flip-check { top: auto; bottom: 12px; }
+
+/* 編輯面板：平常收起；展開時是一塊帶框的工作區 */
+#tool .editor { margin-top: 18px; border: 1px solid color-mix(in srgb, var(--accent) 35%, var(--line)); border-radius: 16px; background: color-mix(in srgb, var(--surface) 55%, var(--bg)); padding: 16px; }
+#tool .editor[hidden] { display: none; }
+#tool .editor-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: -2px 0 14px; }
+#tool .editor-head strong { margin-right: 10px; }
+#tool .editor .panel { background: var(--surface); }
+#tool .editor .step-grid > .stack + .stack { background: var(--surface); }
+
+#tool .editor, #tool .editor [id] { scroll-margin-top: calc(var(--barH, 80px) + 12px); }
+@media (max-width: 640px) { body:has(#tool.editing) { overflow: hidden; } #tool .editor [id] { scroll-margin-top: 64px; } }
+/* 總覽儀表板 */
+#tool .dash { margin-top: 20px; display: flex; flex-direction: column; gap: 16px; }
+#tool .dash-row { display: grid; gap: 16px; }
+#tool .dash-row-main { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); }
+#tool .dash-row-3 { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+#tool .dcard { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; min-width: 0; }
+#tool .dcard-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+#tool .dcard-head h2 { font-size: 1rem; }
+#tool .dcard-head p { margin: 2px 0 0; }
+#tool .seg { display: inline-flex; background: var(--surface-2); border: 1px solid var(--line); border-radius: 999px; padding: 3px; gap: 2px; flex: none; }
+#tool .seg button { font: inherit; font-size: .76rem; border: 0; background: transparent; color: var(--muted); border-radius: 999px; padding: 4px 10px; cursor: pointer; }
+#tool .seg button.on { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line-strong); }
+#tool .dproj-figs { display: flex; flex-wrap: wrap; gap: 8px 28px; margin-bottom: 8px; }
+#tool .dproj-figs .fig .k { font-size: .74rem; color: var(--muted); }
+#tool .dproj-figs .fig .v { font-family: var(--font-num); font-weight: 700; font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+#tool .dproj-figs .fig .v.small { font-size: 1rem; }
+#tool .dcard-proj .chart-box { height: 260px; }
+#tool .dnote { font-size: .74rem; color: var(--muted); margin: 8px 0 0; }
+#tool .link-btn { font: inherit; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0 0 0 6px; text-decoration: underline; text-underline-offset: 2px; }
+#tool .dalloc { display: grid; grid-template-columns: minmax(150px, 200px) minmax(0, 1fr); gap: 18px; align-items: center; }
+#tool .dalloc-ring { position: relative; aspect-ratio: 1; }
+#tool .dalloc-ring canvas { position: absolute; inset: 0; }
+#tool .dalloc-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
+#tool .dalloc-center strong { font-size: 1.12rem; }
+#tool .dalloc-list { width: 100%; border-collapse: collapse; font-size: .84rem; }
+#tool .dalloc-list th { font-size: .7rem; font-weight: 500; color: var(--muted); text-align: right; padding: 0 4px 6px; }
+#tool .dalloc-list th:first-child { text-align: left; }
+#tool .dalloc-list td { padding: 6px 4px; text-align: right; font-family: var(--font-num); font-variant-numeric: tabular-nums; border-top: 1px solid var(--line); white-space: nowrap; }
+#tool .dalloc-list td:first-child { text-align: left; font-family: var(--font-body); }
+#tool .dalloc-list .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 8px; vertical-align: middle; }
+#tool .dalloc-list .delta-up { color: var(--ok); } #tool .dalloc-list .delta-dn { color: var(--warn); }
+#tool .up { color: var(--ok); } #tool .dn { color: var(--warn); } #tool .flat { color: var(--muted); }
+#tool .dlist { list-style: none; margin: 0; padding: 0; }
+#tool .dlist li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); min-width: 0; }
+#tool .dlist li:first-child { border-top: 0; padding-top: 2px; }
+#tool .dlist .ic { width: 32px; height: 32px; border-radius: 10px; display: grid; place-items: center; flex: none; font-size: .8rem; font-weight: 700; }
+#tool .dlist .main { flex: 1; min-width: 0; }
+#tool .dlist .main .t { font-size: .86rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+#tool .dlist .main .s { font-size: .72rem; color: var(--muted); }
+#tool .dlist .v { font-family: var(--font-num); font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: .9rem; }
+#tool .dlist li.total { border-top: 1px solid var(--line-strong); }
+#tool .dlist li.total .t { font-weight: 700; }
+#tool .dlist .pbar { height: 5px; border-radius: 999px; background: var(--line); margin-top: 6px; overflow: hidden; }
+#tool .dlist .pbar i { display: block; height: 100%; border-radius: 999px; background: var(--accent); transition: width .5s cubic-bezier(.2,.8,.2,1); }
+#tool .dlist .empty { color: var(--muted); font-size: .84rem; }
+/* 自訂配置面板 */
+#tool .switch { display: inline-flex; align-items: center; gap: 6px; font-size: .84rem; cursor: pointer; }
+#tool .switch input { accent-color: var(--accent); width: 16px; height: 16px; }
+#tool .cw-list { display: grid; gap: 10px; }
+#tool .cw { display: grid; grid-template-columns: 64px minmax(0, 1fr) 58px; gap: 10px; align-items: center; }
+#tool .cw label { font-size: .86rem; display: flex; align-items: center; gap: 6px; }
+#tool .cw output { font-family: var(--font-num); font-weight: 700; text-align: right; }
+#tool .cw .ref { font-size: .7rem; color: var(--muted); font-weight: 400; display: block; }
+#tool #customPanel.off .cw-list, #tool #customPanel.off .cw-foot { opacity: .45; }
+#tool .cw-foot { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+#tool .cw-actions { display: flex; gap: 6px; flex-wrap: wrap; }
+/* ===== 精修（2026-12-16）：結論卡當主角、KPI 退到第二層、字放大留白加大、按鈕分主次 ===== */
+#tool .top-actions { align-items: center; gap: 4px; }
+#tool .btn.quiet { background: transparent; border-color: transparent; color: var(--muted); font-weight: 500; }
+#tool .btn.quiet:hover { background: var(--surface); border-color: transparent; color: var(--ink); }
+#tool .top-actions .btn:not(.quiet) { margin-left: 6px; }
+/* 結論卡 */
+#tool .verdict { --tone: var(--accent); position: relative; margin-top: 24px; padding: 26px 30px 26px 34px; border-radius: 20px; border: 1px solid var(--line);
+  background: linear-gradient(135deg, color-mix(in srgb, var(--tone) 12%, var(--surface)) 0%, var(--surface) 62%); overflow: hidden; }
+#tool .verdict::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 5px; background: var(--tone); }
+#tool .verdict.t-ok { --tone: var(--ok); } #tool .verdict.t-pending { --tone: var(--gold); } #tool .verdict.t-warn { --tone: var(--warn); }
+#tool .verdict-tag { display: inline-flex; align-items: center; gap: 8px; font-size: .875rem; font-weight: 700; color: var(--tone); letter-spacing: .04em; }
+#tool .verdict-tag::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--tone); box-shadow: 0 0 0 4px color-mix(in srgb, var(--tone) 22%, transparent); }
+#tool .verdict-title { font-size: clamp(1.35rem, 2.4vw, 1.85rem); line-height: 1.35; margin: 10px 0 8px; letter-spacing: -.005em; max-width: 30em; }
+#tool .verdict-sub { font-size: 1rem; line-height: 1.7; color: color-mix(in srgb, var(--ink) 78%, var(--muted)); margin: 0; max-width: 46em; }
+#tool .verdict-acts { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+#tool .verdict-acts .btn { padding: 9px 18px; font-size: .9375rem; }
+/* KPI：退到第二層（較小、較安靜） */
+#tool .summary { gap: 12px; margin-top: 14px; }
+#tool .summary .kpi { padding: 14px 16px; border-radius: 14px; }
+#tool .kpi-ic { width: 28px; height: 28px; top: 12px; right: 12px; border-radius: 8px; }
+#tool .kpi-ic svg { width: 15px; height: 15px; }
+#tool .kpi .label { font-size: .875rem; padding-right: 34px; }
+#tool .kpi .value { font-size: clamp(1.15rem, 1.7vw, 1.4rem); margin-top: 4px; }
+#tool .kpi .sub { font-size: .8125rem; }
+/* 字級與留白：內文 ≥ 14px、次要說明 ≥ 13px */
+#tool .dash { margin-top: 28px; gap: 20px; }
+#tool .dash-row { gap: 20px; }
+#tool .dcard { padding: 22px 24px; border-radius: 18px; }
+#tool .dcard-head { margin-bottom: 16px; }
+#tool .dcard-head h2 { font-size: 1.125rem; }
+#tool .dcard-head p.small { font-size: .875rem; margin-top: 4px; }
+#tool .seg button { font-size: .875rem; padding: 5px 12px; }
+#tool .dproj-figs { gap: 10px 36px; margin-bottom: 16px; align-items: flex-end; }
+#tool .dproj-figs .fig .k { font-size: .875rem; }
+#tool .dproj-figs .fig .v { font-size: 1.5rem; }
+#tool .dproj-figs .fig.sub .v { font-size: 1rem; font-weight: 600; }
+#tool .dproj-figs .fig.sub .v .muted { font-weight: 400; }
+#tool .dcard-proj .chart-box { height: 280px; }
+#tool .dnote { font-size: .875rem; margin-top: 12px; }
+#tool .dalloc { grid-template-columns: minmax(130px, 170px) minmax(0, 1fr); gap: 20px; }
+#tool .dalloc-center .small { font-size: .8125rem; }
+#tool .dalloc-center strong { font-size: 1.15rem; }
+#tool .dalloc-list { font-size: .9375rem; }
+#tool .dalloc-list th { font-size: .8125rem; padding-bottom: 8px; white-space: nowrap; }
+#tool .dalloc-list td { padding: 9px 4px; }
+#tool #dAllocMsg .dnote { margin-top: 14px; }
+#tool .dlist li { padding: 13px 0; gap: 14px; }
+#tool .dlist .ic { width: 36px; height: 36px; font-size: .875rem; }
+#tool .dlist .main .t { font-size: .9375rem; }
+#tool .dlist .main .s { font-size: .8125rem; margin-top: 2px; }
+#tool .dlist .v { font-size: 1rem; }
+#tool .dlist .pbar { height: 6px; margin-top: 8px; }
+#tool .dlist .empty { font-size: .9375rem; }
+#tool .btn.sm { font-size: .875rem; }
+@media (max-width: 1100px) {
+  #tool .dash-top { grid-template-columns: minmax(0, 1fr) auto; }
+  #tool .dash-top nav.steps { grid-column: 1 / -1; grid-row: 2; justify-content: flex-start; }
+}
+@media (max-width: 960px) {
+  #tool .dash-row-main, #tool .dash-row-3 { grid-template-columns: minmax(0, 1fr); }
+  #tool .summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 640px) {
+  #tool .dash-top { padding: 8px 12px; gap: 8px; }
+  #tool .dash-top .brand p, #tool .brand-mark { display: none; }
+  #tool .dash-top h1 .muted { display: none; }
+  #tool .top-actions .btn { padding: 5px 9px; font-size: .76rem; }
+  #tool #resetBtn { display: none; }
+  #tool nav.steps button { padding: 6px 10px; flex-direction: row; align-items: center; }
+  #tool .summary { gap: 10px; }
+  #tool .summary .kpi { padding: 12px 14px; }
+  #tool .kpi-ic { width: 28px; height: 28px; top: 10px; right: 10px; }
+  #tool .kpi-ic svg { width: 15px; height: 15px; }
+  #tool .kpi .label { padding-right: 30px; font-size: .74rem; }
+  #tool .verdict { margin-top: 16px; padding: 20px 18px 20px 22px; border-radius: 16px; }
+  #tool .verdict-sub { font-size: .9375rem; }
+  #tool .verdict-acts .btn { flex: 1 1 auto; }
+  #tool .dcard-proj .dcard-head { flex-wrap: wrap; }
+  #tool .dalloc-list { font-size: .875rem; }
+  #tool .dalloc-list th, #tool .dalloc-list td { padding-left: 2px; padding-right: 2px; }
+  #tool .dproj-figs { gap: 10px 24px; }
+  #tool .dcard { padding: 18px 16px; }
+  #tool .dalloc { grid-template-columns: minmax(0, 1fr); }
+  #tool .dalloc-ring { max-width: 200px; margin: 0 auto; width: 100%; }
+  /* 手機：編輯面板改成頂部列下方的全螢幕面板，分頁仍看得到 */
+  #tool .editor { position: fixed; z-index: 29; left: 0; right: 0; top: var(--barH, 96px); bottom: 0; margin: 0; border-radius: 16px 16px 0 0; overflow-y: auto; overscroll-behavior: contain; background: var(--bg); padding: 12px; }
+  #tool .editor-head { position: sticky; top: -12px; z-index: 2; background: var(--bg); margin: -12px -12px 10px; padding: 12px; border-bottom: 1px solid var(--line); }
+  #tool .cw { grid-template-columns: 56px minmax(0, 1fr) 50px; }
 }
 /* 術語浮動說明框：虛線底線＋ⓘ，滑鼠移上、點一下或 Tab 聚焦時顯示白話說明 */
 .term { border-bottom: 1px dotted currentColor; cursor: help; text-decoration: none; }
@@ -644,27 +934,39 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
 </div>
 
 <div class="wrap" id="tool" hidden><!-- 走完人生旅程才顯示（D-2026-12-13-06），由 app.js syncGate() 控制 -->
-  <header class="top">
+  <!-- 儀表板版面（2026-12-16）：頂部列＝品牌＋編輯分頁＋動作；編輯面板平常收起，點分頁或卡片才展開；下方是總覽儀表板 -->
+  <header class="top dash-top" id="dashTop">
     <div class="brand">
-      <h1>資產配置實驗室<span class="muted small" style="font-weight:400;margin-left:8px">進階調整</span></h1>
-      <p>給 25–40 歲的台灣上班族：同時準備買房、育兒與退休，先看現金流和預備金夠不夠，再決定股票、債券、黃金、REITs 與現金的比例。<span class="example-chip">預設為範例數字，請換成你的</span></p>
+      <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 18V11M10 18V6M16 18v-9M22 18H2"/></svg></span>
+      <div><h1>資產配置實驗室<span class="muted small">財務儀表板</span></h1>
+      <p><span class="example-chip">預設為範例數字，點上方分頁換成你的</span></p></div>
     </div>
-    <div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost" id="jOpen" type="button" hidden>玩人生旅程</button><button class="btn ghost" id="resetBtn" type="button">恢復範例數字</button></div>
+    <nav class="steps" role="tablist" aria-label="調整數字">
+      <button type="button" role="tab" data-step="1" aria-selected="true" aria-controls="editor"><span class="n">1</span><span class="t">收支與目標</span></button>
+      <button type="button" role="tab" data-step="2" aria-selected="false" aria-controls="editor"><span class="n">2</span><span class="t">資產負債</span></button>
+      <button type="button" role="tab" data-step="3" aria-selected="false" aria-controls="editor"><span class="n">3</span><span class="t">風險問卷</span></button>
+      <button type="button" role="tab" data-step="4" aria-selected="false" aria-controls="editor"><span class="n">4</span><span class="t">配置・自訂</span></button>
+    </nav>
+    <div class="top-actions"><button class="btn quiet" id="jOpen" type="button" hidden>玩人生旅程</button><button class="btn quiet" id="resetBtn" type="button">恢復範例數字</button><button class="btn" id="mailJump" type="button">寄給我</button></div>
   </header>
 
-  <section class="summary" aria-label="即時摘要">
-    <div class="kpi"><div class="label"><span class="term" data-term="fcf" tabindex="0" role="button" aria-haspopup="dialog">每月自由現金流</span></div><div class="value" id="kFcf">—</div><div class="sub muted" id="kSr">—</div></div>
-    <div class="kpi"><div class="label"><span class="term" data-term="nw" tabindex="0" role="button" aria-haspopup="dialog">淨資產</span></div><div class="value" id="kNw">—</div><div class="sub muted" id="kNwSub">—</div></div>
-    <div class="kpi"><div class="label"><span class="term" data-term="efGap" tabindex="0" role="button" aria-haspopup="dialog">緊急預備金缺口</span></div><div class="value" id="kEf">—</div><div class="sub muted" id="kEfSub">—</div></div>
-    <div class="kpi"><div class="label"><span class="term" data-term="riskProfile" tabindex="0" role="button" aria-haspopup="dialog">風險屬性</span></div><div class="value" id="kRisk">—</div><div class="sub muted" id="kRiskSub">—</div></div>
+  <!-- 結論卡（2026-12-16 精修）：一句話結論＋下一步按鈕，句子依 compute() 結果用固定規則組成，不另做計算 -->
+  <section class="verdict" id="verdict" aria-label="財務結論">
+    <span class="verdict-tag" id="vTag">—</span>
+    <h2 class="verdict-title" id="vTitle">—</h2>
+    <p class="verdict-sub" id="vSub"></p>
+    <div class="verdict-acts" id="vActs"></div>
   </section>
 
-  <nav class="steps" role="tablist" aria-label="步驟">
-    <button type="button" role="tab" data-step="1" aria-selected="true"><span class="n">1</span><span class="t">人生目標與每月收支</span></button>
-    <button type="button" role="tab" data-step="2" aria-selected="false"><span class="n">2</span><span class="t">資產負債與緊急預備金</span></button>
-    <button type="button" role="tab" data-step="3" aria-selected="false"><span class="n">3</span><span class="t">風險問卷</span></button>
-    <button type="button" role="tab" data-step="4" aria-selected="false"><span class="n">4</span><span class="t">建議配置</span></button>
-  </nav>
+  <section class="summary" aria-label="即時摘要">
+    <div class="kpi" data-open="1"><span class="kpi-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H18v3"/><path d="M3 7.5V17a2 2 0 0 0 2 2h14a1 1 0 0 0 1-1v-9a1 1 0 0 0-1-1H5.5A2.5 2.5 0 0 1 3 7.5Z"/><circle cx="16" cy="13.5" r="1.2"/></svg></span><div class="label"><span class="term" data-term="fcf" tabindex="0" role="button" aria-haspopup="dialog">每月自由現金流</span></div><div class="value" id="kFcf">—</div><div class="sub muted" id="kSr">—</div></div>
+    <div class="kpi" data-open="2"><span class="kpi-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg></span><div class="label"><span class="term" data-term="nw" tabindex="0" role="button" aria-haspopup="dialog">淨資產</span></div><div class="value" id="kNw">—</div><div class="sub muted" id="kNwSub">—</div></div>
+    <div class="kpi" data-open="2"><span class="kpi-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 3v6c0 4.5-3.4 8-8 9-4.6-1-8-4.5-8-9V6l8-3Z"/><path d="M9 12l2 2 4-4"/></svg></span><div class="label"><span class="term" data-term="efGap" tabindex="0" role="button" aria-haspopup="dialog">緊急預備金缺口</span></div><div class="value" id="kEf">—</div><div class="sub muted" id="kEfSub">—</div></div>
+    <div class="kpi" data-open="3"><span class="kpi-ic"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16a8 8 0 1 1 16 0"/><path d="M12 16l4-5"/><circle cx="12" cy="16" r="1.3"/></svg></span><div class="label"><span class="term" data-term="riskProfile" tabindex="0" role="button" aria-haspopup="dialog">風險屬性</span></div><div class="value" id="kRisk">—</div><div class="sub muted" id="kRiskSub">—</div></div>
+  </section>
+
+  <div class="editor" id="editor" hidden aria-label="調整數字">
+    <div class="editor-head"><div><strong>調整數字</strong><span class="small muted">改了數字，下方儀表板會即時更新</span></div><button type="button" class="icon-btn" id="editClose" aria-label="收起編輯面板">收起 ✕</button></div>
 
   <!-- ===== 步驟 1 ===== -->
   <section class="step" id="step1" role="tabpanel">
@@ -886,6 +1188,13 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
           </div>
           <div id="allocMsg"></div>
         </div>
+        <div class="panel" id="customPanel">
+          <div class="panel-head"><h2>自訂配置</h2><label class="switch"><input type="checkbox" id="customOn"> <span>使用自訂比例</span></label></div>
+          <p class="small muted" style="margin:0 0 10px">從建議組合出發，自己調整五種資產的比例；合計必須是 100% 才會套用到儀表板。只存在你的瀏覽器裡。</p>
+          <div class="cw-list" id="customSliders"></div>
+          <div class="cw-foot"><div id="customSum" aria-live="polite"></div><div class="cw-actions"><button type="button" class="btn ghost sm" id="customFill" title="不足的放進現金；超過的先從現金扣，再從比例最大的資產扣">自動調整成 100%</button><button type="button" class="btn ghost sm" id="customFromModel">從建議組合重來</button></div></div>
+          <div id="customCompare"></div>
+        </div>
         <div class="panel">
           <div class="panel-head"><h2><span class="term" data-term="shock" tabindex="0" role="button" aria-haspopup="dialog">市場衝擊情境</span></h2><span class="badge assume">情境假設，不是預測</span></div>
           <div class="shock-grid" id="shockGrid"></div>
@@ -924,6 +1233,34 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
       <div id="mailSlot"></div>
     </div>
     <div class="step-actions"><button class="btn ghost" type="button" data-go="3">上一步</button><span></span></div>
+  </section>
+
+  </div><!-- /#editor -->
+
+  <!-- ===== 總覽儀表板：全部讀 compute() 的結果，不另外計算 ===== -->
+  <section class="dash" id="dash" aria-label="財務總覽">
+    <div class="dash-row dash-row-main">
+      <div class="dcard dcard-proj">
+        <div class="dcard-head"><div><h2>未來資產累積</h2><p class="small muted" id="dProjSub">—</p></div>
+          <div class="seg" id="dProjRange" role="group" aria-label="時間範圍"><button type="button" data-range="10">10 年</button><button type="button" data-range="20">20 年</button><button type="button" data-range="0" class="on">全部</button></div></div>
+        <div class="dproj-figs" id="dProjFigs"></div>
+        <div class="chart-box" id="dProjBox"><canvas id="dProjChart" aria-label="未來資產累積折線圖"></canvas></div>
+        <p class="dnote">報酬、通膨為教學假設，不是預測。<button type="button" class="link-btn" data-open="4" data-scroll="projChart">調整假設</button></p>
+      </div>
+      <div class="dcard dcard-alloc">
+        <div class="dcard-head"><div><h2>資產配置</h2><p class="small muted" id="dAllocSub">—</p></div><button type="button" class="btn ghost sm" data-open="4" data-scroll="customPanel">自訂比例</button></div>
+        <div class="dalloc">
+          <div class="dalloc-ring"><canvas id="dAllocChart" aria-label="配置比例圓環圖"></canvas><div class="dalloc-center"><span class="small muted">可配置金額</span><strong class="num" id="dAllocTotal">—</strong></div></div>
+          <table class="dalloc-list" id="dAllocList"></table>
+        </div>
+        <div id="dAllocMsg"></div>
+      </div>
+    </div>
+    <div class="dash-row dash-row-3">
+      <div class="dcard"><div class="dcard-head"><h2>每月現金流明細</h2><button type="button" class="btn ghost sm" data-open="1">編輯</button></div><ul class="dlist" id="dFlow"></ul></div>
+      <div class="dcard"><div class="dcard-head"><h2>目前持有</h2><button type="button" class="btn ghost sm" data-open="2">編輯</button></div><ul class="dlist" id="dHold"></ul></div>
+      <div class="dcard"><div class="dcard-head"><div><h2>人生目標進度</h2><p class="small muted">每月應存的錢，有幾成已排進預算</p></div><button type="button" class="btn ghost sm" data-open="1">編輯</button></div><ul class="dlist" id="dGoals"></ul></div>
+    </div>
   </section>
 
   <footer>

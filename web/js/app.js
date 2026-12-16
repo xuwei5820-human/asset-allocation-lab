@@ -488,8 +488,15 @@
     // 用合併而非整個取代：取代會讓 Chart.js 讀不到 animation 的 type 等預設鍵，顏色動畫找不到內插函式而丟出「this._fn is not a function」
     if (reduce) Chart.defaults.animation = false;
     else Object.assign(Chart.defaults.animation, { duration: 700, easing: "easeOutQuart" });
-    Chart.defaults.plugins.legend.labels.boxWidth = 10;
-    Chart.defaults.plugins.legend.labels.boxHeight = 10;
+    Chart.defaults.font.size = 12;
+    Chart.defaults.plugins.legend.labels.boxWidth = 8;
+    Chart.defaults.plugins.legend.labels.boxHeight = 8;
+    Chart.defaults.plugins.legend.labels.usePointStyle = true;   // Design System v1：圖例用小圓點
+    Chart.defaults.plugins.legend.labels.padding = 14;
+    // 提示框：深墨綠底、數字等寬字（顏色讀 CSS 變數，深淺色一致）
+    Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: css("--brand"), titleColor: css("--brand-ink"), bodyColor: css("--brand-ink"),
+      borderColor: css("--brand-line"), borderWidth: 1, cornerRadius: 8, padding: 10, boxPadding: 4, usePointStyle: true,
+      bodyFont: { family: css("--font-num") }, titleFont: { family: css("--font-body"), weight: "600" } });
     Chart.defaults.plugins.tooltip.callbacks.label = function (ctx) {
       const v = ctx.parsed && typeof ctx.parsed === "object" ? (ctx.chart.config.type === "bar" && ctx.chart.options.indexAxis === "y" ? ctx.parsed.x : ctx.parsed.y) : ctx.parsed;
       return " " + (ctx.dataset.label || ctx.label) + "：" + (ctx.chart.$pct ? Number(v).toFixed(1) + "%" : fmt(v));
@@ -1250,8 +1257,248 @@
     pulseWarns();
     stateFlips({ fcf: R.FCF >= 0, ef: R.efGap <= 0, goal: R.goals.length ? feasible : undefined,
       house: H.loan > 0 && H.ratio != null ? H.ratio < AFFORD_LINES[1] : undefined, stress: !(myLoss < accept) });
+    renderDash(R);
     save();
     if ($("jCard") && $("jCard").innerHTML) renderJourneyLive(R);
+  }
+
+  /* ---------- 儀表板總覽與編輯面板（2026-12-16）：只讀 compute() 結果，不另做財務計算 ---------- */
+  // 自訂配置：另存一個 key，不動狀態 S 的結構；合計剛好 100% 才套用到儀表板
+  const CUSTOM_KEY = "aal-custom-alloc-v1";
+  let CUSTOM = { on: false, w: null };
+  const sumW = (w) => ASSETS.reduce((t, a) => t + w[a.key], 0);
+  function loadCustom() {
+    try {
+      const c = JSON.parse(localStorage.getItem(CUSTOM_KEY) || "null");
+      if (c && c.w && ASSETS.every((a) => isFinite(c.w[a.key]) && c.w[a.key] >= 0 && c.w[a.key] <= 100))
+        CUSTOM = { on: !!c.on, w: Object.fromEntries(ASSETS.map((a) => [a.key, Math.round(c.w[a.key])])) };
+    } catch (e) {}
+  }
+  const saveCustom = () => { try { localStorage.setItem(CUSTOM_KEY, JSON.stringify(CUSTOM)); } catch (e) {} };
+  function activeAlloc(R) {
+    const M = MODELS[R.level];
+    const valid = CUSTOM.on && CUSTOM.w && sumW(CUSTOM.w) === 100;
+    return { M, w: valid ? CUSTOM.w : M.w, custom: valid, draft: !!(CUSTOM.on && CUSTOM.w && !valid) };
+  }
+  const signFmt = (v) => (v < 0 ? "−" : "+") + fmt(Math.abs(v));
+  const pctSign = (v) => (v > 0 ? "+" : v < 0 ? "−" : "") + Math.abs(v).toFixed(1).replace(/\.0$/, "") + "%";
+  const toneOf = (v) => v > 0 ? "up" : v < 0 ? "dn" : "flat";
+  let dRange = 0;   // 0＝全部，否則顯示前 N 年
+
+  function initDash() {
+    loadCustom();
+    const C = (n) => css(n);
+    const grid = { color: css("--line") };
+    charts.dProj = new Chart($("dProjChart"), {
+      type: "line", data: { datasets: [] },
+      options: { maintainAspectRatio: false, responsive: true, parsing: false, normalized: true,
+        interaction: { mode: "nearest", axis: "x", intersect: false },
+        scales: { x: { type: "linear", min: 0, ticks: { precision: 0, callback: (v) => v + " 年" }, grid: { display: false } },
+          y: { beginAtZero: true, ticks: { callback: moneyTick, maxTicksLimit: 5 }, grid, border: { display: false } } },
+        elements: { point: { radius: 0, hoverRadius: 4 }, line: { tension: .25 } },
+        plugins: { legend: { position: "top", align: "end", labels: { boxWidth: 8 } }, tooltip: {
+          callbacks: { title: (items) => items.length ? "第 " + items[0].parsed.x.toFixed(1) + " 年（" + (S.age + Math.floor(items[0].parsed.x)) + " 歲）" : "", label: (c) => " " + c.dataset.label + "：" + fmt(c.parsed.y) } } } }
+    });
+    charts.dAlloc = new Chart($("dAllocChart"), {
+      type: "doughnut", data: { labels: ASSETS.map((a) => a.name), datasets: [{ data: [], backgroundColor: [], borderColor: C("--surface"), borderWidth: 3, hoverOffset: 6 }] },
+      options: { maintainAspectRatio: false, responsive: true, cutout: "74%", plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => " " + c.label + "：" + c.parsed + "%" } } } }
+    });
+    // 自訂配置滑桿
+    $("customSliders").innerHTML = ASSETS.map((a) => `<div class="cw"><label for="cw_${a.key}"><span class="swatch" style="background:var(${a.color})"></span>${a.name}</label>` +
+      `<input type="range" id="cw_${a.key}" data-cw="${a.key}" min="0" max="100" step="1"><output id="cw_out_${a.key}" for="cw_${a.key}"></output></div>`).join("");
+    const panel = $("customPanel");
+    const refresh = () => { saveCustom(); const R = compute(); renderCustom(R); renderDash(R); };
+    const ensureW = () => { if (!CUSTOM.w) CUSTOM.w = clone(MODELS[compute().level].w); };
+    panel.addEventListener("input", (e) => {
+      e.stopPropagation();   // 不交給全域的欄位處理（那是狀態 S 的欄位）
+      const k = e.target.dataset.cw; if (!k) return;
+      ensureW(); CUSTOM.on = true; CUSTOM.w[k] = Math.round(num(e.target.value)); refresh();
+    });
+    panel.addEventListener("change", (e) => {
+      e.stopPropagation();
+      if (e.target.id === "customOn") { ensureW(); CUSTOM.on = e.target.checked; refresh(); }
+    });
+    panel.addEventListener("click", (e) => {
+      const b = e.target.closest("button"); if (!b) return;
+      if (b.id === "customFromModel") { e.stopPropagation(); CUSTOM.w = clone(MODELS[compute().level].w); CUSTOM.on = true; refresh(); }
+      else if (b.id === "customFill") {   // 不足的放進現金；超過的先從現金扣，現金不夠再從比例最大的資產扣
+        e.stopPropagation(); ensureW(); let d = 100 - sumW(CUSTOM.w);
+        if (d > 0) CUSTOM.w.cash += d;
+        else { const order = ["cash"].concat(ASSETS.map((a) => a.key).filter((k) => k !== "cash").sort((x, y) => CUSTOM.w[y] - CUSTOM.w[x]));
+          for (const k of order) { if (d >= 0) break; const t = Math.min(CUSTOM.w[k], -d); CUSTOM.w[k] -= t; d += t; } }
+        CUSTOM.on = true; refresh();
+      }
+    });
+    // 編輯面板：分頁、KPI 卡、儀表板上的「編輯」都會打開它
+    const tool = $("tool");
+    tool.addEventListener("click", (e) => {
+      const r = e.target.closest("[data-range]");
+      if (r) { dRange = +r.dataset.range; $("dProjRange").querySelectorAll("button").forEach((b) => b.classList.toggle("on", b === r)); renderDash(compute()); return; }
+      if (e.target.closest(".term")) return;   // 點術語是看說明，不開面板
+      const o = e.target.closest("[data-open]");
+      if (o) { openEditor(+o.dataset.open, o.dataset.scroll); return; }
+      if (e.target.closest("#editClose")) { closeEditor(); return; }
+      if (e.target.closest("#mailJump")) openEditor(4, "mailPanel");
+    });
+    document.addEventListener("keydown", (e) => {
+      if (e.key !== "Escape" || $("editor").hidden || ($("j3d") && !$("j3d").hidden)) return;
+      closeEditor(); const sel = document.querySelector('nav.steps button[aria-selected="true"]'); if (sel) sel.focus();
+    });
+    // 頂部列高度（手機版編輯面板從這裡往下展開）
+    if (window.ResizeObserver) new ResizeObserver(() => tool.style.setProperty("--barH", $("dashTop").offsetHeight + "px")).observe($("dashTop"));
+  }
+  const isPhone = () => window.matchMedia && window.matchMedia("(max-width: 640px)").matches;
+  function openEditor(n, scrollId) {
+    const ed = $("editor");
+    ed.hidden = false; $("tool").classList.add("editing");
+    go(n, false, true);
+    requestAnimationFrame(() => {
+      const target = scrollId && $(scrollId);
+      if (isPhone()) { if (target) target.scrollIntoView({ block: "start" }); else ed.scrollTop = 0; return; }
+      (target || ed).scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+    });
+  }
+  function closeEditor() { $("editor").hidden = true; $("tool").classList.remove("editing"); }
+  function toggleEditor(n) {
+    const sel = document.querySelector('nav.steps button[aria-selected="true"]');
+    if (!$("editor").hidden && sel && +sel.dataset.step === n) closeEditor(); else openEditor(n);
+  }
+
+  function renderCustom(R) {
+    if (!$("customPanel")) return;
+    const M = MODELS[R.level], w = CUSTOM.w || M.w, total = sumW(w);
+    $("customOn").checked = !!CUSTOM.on;
+    $("customPanel").classList.toggle("off", !CUSTOM.on);
+    ASSETS.forEach((a) => {
+      const inp = $("cw_" + a.key); if (document.activeElement !== inp) inp.value = w[a.key];
+      $("cw_out_" + a.key).innerHTML = w[a.key] + "%<span class=\"ref\">建議 " + M.w[a.key] + "%</span>";
+    });
+    const d = 100 - total;
+    $("customSum").innerHTML = d === 0 ? badge("ok", "合計 100%，符合總資產限制") : badge("warn", "合計 " + total + "%，" + (d > 0 ? "還差 " + d : "超過 " + (-d)) + "%");
+    $("customFill").disabled = d === 0;
+    if (!CUSTOM.on || !CUSTOM.w) { $("customCompare").innerHTML = ""; return; }
+    const lossM = R.lossOf(M.w) * 100, lossC = R.lossOf(w) * 100, accept = -ACCEPT_LOSS[S.answers.w3];
+    $("customCompare").innerHTML = `<div class="table-scroll" style="margin-top:14px"><table class="alloc"><thead><tr><th>資產</th><th>建議（${M.name}）</th><th>自訂</th><th>差額</th><th>自訂金額</th></tr></thead><tbody>` +
+      ASSETS.map((a) => { const dd = w[a.key] - M.w[a.key]; return `<tr><td><span class="swatch" style="background:var(${a.color})"></span>${a.name}</td><td>${M.w[a.key]}%</td><td>${w[a.key]}%</td><td class="${toneOf(dd)}">${dd === 0 ? "—" : (dd > 0 ? "+" : "−") + Math.abs(dd) + "%"}</td><td>${fmt(R.investable * w[a.key] / 100)}</td></tr>`; }).join("") +
+      `</tbody></table></div><p class="note">市場衝擊情境下的組合損益（用上方「市場衝擊情境」的幅度）：建議 <strong class="num">${pctSign(+lossM.toFixed(1))}</strong>、自訂 <strong class="num ${lossC < accept ? "dn" : ""}">${pctSign(+lossC.toFixed(1))}</strong>；你可接受的最大虧損 ${accept}%。預期報酬與波動需要各資產的報酬假設，查到公開資料並確認後再加上。</p>`;
+  }
+
+  // 結論卡（2026-12-16）：依現有結果用固定規則組句，優先順序：收支 → 預備金 → 人生目標 → 狀態良好；不另做財務計算
+  function renderVerdict(R, A, shorts, loss, accept) {
+    if (!$("verdict")) return;
+    const M = A.M;
+    const efM = R.funding.efMonthly, efMonths = efM > 0 ? Math.ceil(R.efGap / efM - 1e-9) : null;
+    const plan = A.custom ? "自訂比例" : "「" + M.name + "」組合";
+    let tone, tag, title, sub;
+    if (R.FCF < 0) {
+      tone = "warn"; tag = "先處理收支";
+      title = "每月入不敷出 " + fmt(-R.FCF) + "，先把收支調回正數";
+      sub = "收支是負的時候，補預備金、存人生目標和投資都還沒辦法開始。可以先從彈性支出或債務還款下手。";
+    } else if (R.efGap > 0) {
+      tone = "pending"; tag = "先補預備金";
+      title = "每月可存 " + fmt(R.FCF) + "，先補緊急預備金，再開始投資";
+      sub = "預備金還差 " + fmt(R.efGap) + (efMonths ? "，每月撥 " + fmt(efM) + "，約 " + efMonths + " 個月補足" : "") + "。補足之後，可投資的錢照" + plan + "配置。";
+    } else if (shorts.length) {
+      tone = "pending"; tag = "人生目標要調整";
+      title = "預備金已足，但有 " + shorts.length + " 個人生目標到期時資金不夠";
+      sub = "「" + shorts.map((e) => e.name || "未命名").join("、") + "」到期時共還差 " + fmt(shorts.reduce((t, e) => t + e.shortfall, 0)) + "。可以延後目標、降低金額，或提高每月投入。";
+    } else {
+      tone = "ok"; tag = "狀態良好";
+      title = "收支、預備金與人生目標都在軌道上";
+      sub = "可投資的錢照" + plan + "配置，每月繼續定期投入。";
+    }
+    if (loss < accept) sub += "另外，目前配置在市場衝擊情境下約 " + pctSign(+loss.toFixed(1)) + "，超過你可接受的 " + pctSign(accept) + "。";
+    $("verdict").className = "verdict t-" + tone;
+    $("vTag").textContent = tag; $("vTitle").textContent = title; $("vSub").textContent = sub;
+    // 下一步：依狀態挑最多 3 個，第一個是主要按鈕；都是打開編輯面板的對應位置
+    const acts = [];
+    if (R.FCF < 0) acts.push([1, "", "調整收支"]);
+    if (R.efGap > 0) acts.push([2, "efMsg", "看預備金怎麼補"]);
+    if (shorts.length) acts.push([1, "goalMsg", "調整人生目標"]);
+    if (R.FCF >= 0) acts.push([4, "customPanel", A.custom ? "調整自訂比例" : "看配置、自訂比例"]);
+    if (acts.length < 3) acts.push([4, "mailPanel", "把結果寄給我"]);
+    $("vActs").innerHTML = acts.slice(0, 3).map(([o, sc, t], i) =>
+      `<button type="button" class="btn${i ? " ghost" : ""}" data-open="${o}"${sc ? ` data-scroll="${sc}"` : ""}>${t}</button>`).join("");
+  }
+
+  function renderDash(R) {
+    if (!charts.dProj) return;
+    const C = (n) => css(n), accent = C("--accent"), warn = C("--warn"), gold = C("--c-gold");
+    // 1. 未來資產累積
+    const P = R.proj, maxX = dRange ? Math.min(dRange, P.years) : P.years;
+    const pts = (k) => P.points.filter((p) => p.x <= maxX + 1e-9).map((p) => ({ x: p.x, y: p[k], short: p.short }));
+    const shorts = P.events.filter((e) => e.shortfall > 0);
+    $("dProjSub").textContent = "起始 " + fmtW(P.start) + "・每月投入 " + fmtW(P.contribution) + "・年報酬 " + S.annualReturn + "%・通膨 " + S.inflation + "%";
+    const inRange = P.points.filter((p) => p.x <= maxX + 1e-9);
+    const atEnd = inRange[inRange.length - 1] || { x: 0, nominal: 0, real: 0 };
+    const peak = inRange.reduce((b, p) => (p.nominal > b.nominal ? p : b), inRange[0] || atEnd);
+    // 頭條：人生目標能不能如期支付（全部期間）＋區間內最高累積；期末餘額退到次要
+    $("dProjFigs").innerHTML = `<div class="fig"><div class="k">人生目標</div><div class="v ${shorts.length ? "dn" : P.events.length ? "up" : ""}">${P.events.length ? (P.events.length - shorts.length) + " / " + P.events.length + " 筆可如期支付" : "沒有設定目標"}</div></div>` +
+      `<div class="fig"><div class="k">${dRange ? "前 " + maxX + " 年" : ""}最高累積（${S.age + Math.floor(peak.x)} 歲）</div><div class="v">${fmt(peak.nominal)}</div></div>` +
+      `<div class="fig sub"><div class="k">第 ${+maxX.toFixed(1)} 年餘額（扣通膨後）</div><div class="v small">${fmt(atEnd.nominal)}<span class="muted">（${fmt(atEnd.real)}）</span></div></div>`;
+    charts.dProj.options.scales.x.max = maxX;
+    charts.dProj.data.datasets = [
+      { label: "名目餘額", data: pts("nominal"), borderColor: accent, borderWidth: 2.2, fill: "origin", order: 1,
+        backgroundColor: (ctx) => { const a = ctx.chart.chartArea; if (!a) return accent + "22"; const g = ctx.chart.ctx.createLinearGradient(0, a.top, 0, a.bottom); g.addColorStop(0, accent + "55"); g.addColorStop(1, accent + "00"); return g; },
+        segment: { borderColor: (c) => c.p1.raw && c.p1.raw.short ? warn : undefined } },
+      { label: "實質餘額", data: pts("real"), borderColor: gold, backgroundColor: gold, borderWidth: 1.6, borderDash: [5, 4], fill: false, order: 2 }
+    ];
+    charts.dProj.update();
+
+    // 2. 資產配置（自訂合計 100% 時用自訂，否則用建議／所選組合）
+    const A = activeAlloc(R), M = A.M;
+    charts.dAlloc.data.datasets[0].data = ASSETS.map((a) => A.w[a.key]);
+    charts.dAlloc.data.datasets[0].backgroundColor = ASSETS.map((a) => C(a.color));
+    charts.dAlloc.data.datasets[0].borderColor = C("--surface");
+    charts.dAlloc.update();
+    $("dAllocTotal").textContent = fmt(R.investable);
+    $("dAllocSub").textContent = A.custom ? "自訂比例（對照建議：" + M.name + "）" : M.name + (R.level === R.rec ? "・依問卷建議" : "・你選的組合") + "・教學用範例";
+    // 表格多一欄「衝擊情境」（原本在五種資產卡片，2026-12-16 併進來）
+    $("dAllocList").innerHTML = `<thead><tr><th>資產</th><th>比例</th>${A.custom ? "<th>對照建議</th>" : ""}<th>金額</th><th title="市場衝擊情境的漲跌幅，是情境假設，不是預測">衝擊</th></tr></thead><tbody>` +
+      ASSETS.map((a) => { const dd = A.w[a.key] - M.w[a.key], sh = S.shocks[a.key];
+        return `<tr><td><span class="dot" style="background:var(${a.color})"></span>${a.name}</td><td>${A.w[a.key]}%</td>` +
+          (A.custom ? `<td class="${dd > 0 ? "delta-up" : dd < 0 ? "delta-dn" : ""}">${dd === 0 ? "—" : (dd > 0 ? "▲ " : "▼ ") + Math.abs(dd) + "%"}</td>` : "") +
+          `<td>${fmt(R.investable * A.w[a.key] / 100)}</td><td class="${toneOf(sh)}">${pctSign(sh)}</td></tr>`; }).join("") + `</tbody>`;
+    const loss = R.lossOf(A.w) * 100, accept = -ACCEPT_LOSS[S.answers.w3];
+    let am = `<p class="dnote">市場衝擊情境下組合損益 <strong class="num ${loss < accept ? "dn" : ""}">${pctSign(+loss.toFixed(1))}</strong>，你可接受 ${accept}%。</p>`;
+    if (A.draft) am = `<div class="callout pending">自訂比例合計 ${sumW(CUSTOM.w)}%，要剛好 100% 才會套用；目前先顯示「${M.name}」。</div>` + am;
+    if (R.investable <= 0) am += `<p class="dnote">扣掉目標已指派資金與已備妥的預備金後，目前沒有可配置金額；比例可作為之後每月投入的參考。</p>`;
+    $("dAllocMsg").innerHTML = am;
+
+    // 3. 結論卡
+    renderVerdict(R, A, shorts, loss, accept);
+
+    // 4. 每月現金流明細
+    const row = (ic, bg, t, s, v, cls) => `<li class="${cls || ""}"><span class="ic" style="background:${bg}">${ic}</span><div class="main"><div class="t">${t}</div>${s ? `<div class="s">${s}</div>` : ""}</div><span class="v">${v}</span></li>`;
+    const inBg = "color-mix(in srgb, var(--ok) 18%, transparent);color:var(--ok)", outBg = "color-mix(in srgb, var(--warn) 16%, transparent);color:var(--warn)";
+    $("dFlow").innerHTML =
+      row("＋", inBg, "稅後月薪", "已扣勞健保、勞退自提", `<span class="up">${signFmt(S.income)}</span>`) +
+      (S.otherIncome ? row("＋", inBg, "其他收入", "年終、獎金攤到每月、副業", `<span class="up">${signFmt(S.otherIncome)}</span>`) : "") +
+      row("−", outBg, "必要生活費", "伙食、固定成本、醫藥雜支", `<span class="dn">${signFmt(-R.essential3)}</span>`) +
+      row("−", outBg, "彈性支出", "娛樂、旅遊、購物", `<span class="dn">${signFmt(-S.flexible)}</span>`) +
+      (S.debtPay ? row("−", outBg, "債務還款", "房貸、車貸、學貸、信貸本息", `<span class="dn">${signFmt(-S.debtPay)}</span>`) : "") +
+      row("＝", "var(--accent-soft);color:var(--accent)", "每月自由現金流", R.SR == null ? "" : "儲蓄率 " + pct(R.SR, 1), `<span class="${R.FCF < 0 ? "dn" : ""}">${fmt(R.FCF)}</span>`, "total");
+
+    // 5. 目前持有（資產類別，占總資產）
+    const holds = [["現金與存款", S.a_cash, "--c-cash"], ["股票", S.a_stock, "--c-stock"], ["債券", S.a_bond, "--c-bond"], ["黃金", S.a_gold, "--c-gold"],
+      ["REITs", S.a_reit, "--c-reit"], ["不動產", S.a_re, "--c-re"], ["其他", S.a_other, "--c-other"]].filter((h) => h[1] > 0).sort((a, b) => b[1] - a[1]);
+    $("dHold").innerHTML = holds.length ? holds.map(([n, v, c]) => {
+      const p = R.assetsTotal > 0 ? v / R.assetsTotal : 0;
+      return `<li><span class="ic" style="background:color-mix(in srgb, var(${c}) 22%, transparent);color:var(${c})">${n.slice(0, 1)}</span><div class="main"><div class="t">${n}</div><div class="pbar"><i style="width:${(p * 100).toFixed(1)}%;background:var(${c})"></i></div></div><span class="v">${pct(p, 1)}<div class="s" style="text-align:right">${fmtW(v)}</div></span></li>`;
+    }).join("") + (R.liabTotal > 0 ? row("−", outBg, "負債合計", "淨資產 " + fmtW(R.NW), `<span class="dn">${signFmt(-R.liabTotal)}</span>`, "total") : "")
+      : `<li class="empty">還沒有填資產，點「編輯」輸入。</li>`;
+
+    // 6. 人生目標進度（每月可分配的錢能補到每月應存的幾成）
+    const gs = R.goals.map((g, i) => ({ g, f: R.funding.items[i] })).sort((a, b) => a.g.years - b.g.years);
+    $("dGoals").innerHTML = gs.length ? gs.map(({ g, f }) => {
+      const rate = f && f.rate != null ? f.rate : 1;
+      const tone = rate >= 1 ? "var(--ok)" : rate >= .5 ? "var(--gold)" : "var(--warn)";
+      return `<li><span class="ic" style="background:var(--gold-soft);color:var(--gold)">${+g.years.toFixed(1)}<small style="font-size:.6rem">年</small></span><div class="main"><div class="t">${esc(g.name)}</div>` +
+        `<div class="s">${S.age + Math.round(g.years)} 歲・需 ${fmtW(g.GT)}・每月應存 ${fmtW(g.c)}</div><div class="pbar"><i style="width:${Math.min(100, rate * 100).toFixed(0)}%;background:${tone}"></i></div></div>` +
+        `<span class="v">${f && f.rate == null ? "已足" : pct(rate)}</span></li>`;
+    }).join("") : `<li class="empty">還沒有人生目標，點「編輯」新增。</li>`;
+
+    renderCustom(R);
   }
 
   /* ---------- 事件 ---------- */
@@ -1331,11 +1578,12 @@
     }
     else if (t.id === "addGoal") { S.goals.push({ name: "新目標", cost: 500000, years: 5, assigned: 0, kind: "custom" }); renderGoals(); enterLastGoal(); update(); }
     else if (t.dataset.level != null) { const lv = +t.dataset.level; S.pick = lv === compute().rec ? null : lv; update(); }
-    else if (t.dataset.step || t.dataset.go) { go(+(t.dataset.step || t.dataset.go)); }
-    else if (t.id === "resetBtn") { const done = S.journey.answered; S = clone(DEFAULTS); S.journey.answered = done; fillInputs(); update(); }   // 保留「已玩完旅程」，進階調整不會被鎖回去
+    else if (t.dataset.step) { toggleEditor(+t.dataset.step); }   // 頂部分頁：展開／收起編輯面板
+    else if (t.dataset.go) { go(+t.dataset.go); }
+    else if (t.id === "resetBtn") { const done = S.journey.answered; S = clone(DEFAULTS); S.journey.answered = done; CUSTOM = { on: false, w: null }; saveCustom(); fillInputs(); update(); }   // 保留「已玩完旅程」，進階調整不會被鎖回去
   });
 
-  function go(n, fromHash) {
+  function go(n, fromHash, noScroll) {
     document.querySelectorAll("nav.steps button").forEach((b) => b.setAttribute("aria-selected", String(+b.dataset.step === n)));
     for (let i = 1; i <= 4; i++) $("step" + i).hidden = i !== n;
     enterPanels(n);
@@ -1346,7 +1594,7 @@
       const map = { 1: ["cf", "goal", "fund", "age"], 2: ["asset", "bs"], 3: ["riskBar", "radar"], 4: ["alloc", "compare", "stress", "proj"] };
       map[n].forEach((k) => { const c = charts[k]; c.resize(); if (!reduce) { c.reset(); c.update(); } });
     });
-    if (!fromHash) { const top = document.querySelector("nav.steps"); if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); }
+    if (!fromHash && !noScroll && !$("editor").hidden) { const ed = $("editor"); if (ed.getBoundingClientRect().top < 0 && !isPhone()) ed.scrollIntoView({ behavior: reduce ? "auto" : "smooth" }); }
   }
 
   // 主題切換時重新套色
@@ -2057,6 +2305,7 @@
       return;
     }
     initCharts();
+    try { initDash(); } catch (e) {}   // 儀表板出錯不影響原本的步驟功能
     try { fillInputs(); update(); initJourney(); }
     catch (e) {
       // 存檔造成畫面錯誤時：清掉存檔、改用範例數字，並告訴使用者（審查 H-1）
