@@ -166,7 +166,7 @@ const wealthAt = (age) => G.cash + G.calc.fcf * 12 * Math.max(0, age - G.age);
 /* ---------- 位置與到站：3D 場景每格回報（onFrame）；沒有 WebGL 時用「上一站／下一站」按鈕 ---------- */
 const dev = new URLSearchParams(location.search).has("dev");   // ?dev=1：數字鍵跳站、O 俯瞰、C 剖面（整合方案 #7）
 let target = 0, at = 0, blocked = -1, sceneNear = -1, started = false, shownAt = -2, shownKey = "";
-// 玩家在某站明確按下答案（選項、就這樣、先用範例）後，收起該站題目視窗、繼續遊戲（2026-12-14 使用者要求）；離開該站後再回來會重新顯示，可以改答案
+// 玩家在某站明確按下「確定」或「先用範例」後，收起該站題目視窗、繼續遊戲（2026-12-14 使用者要求）；離開該站後再回來會重新顯示，可以改答案
 let panelDone = -1;
 function onFrame(pos, cur, near, blk) {
   const changed = cur !== at || near !== sceneNear || blk !== blocked || Math.abs(pos - target) > .004;
@@ -211,6 +211,7 @@ const CONT_HTML = $("cont").innerHTML;
 function updateUI() {
   const here = started ? at : -1;   // 起始卡還開著時不出題
   if (panelDone >= 0 && here !== panelDone) panelDone = -1;
+  if (pend && pend.at !== here) pend = null;   // 離開這一站：沒按確定的選擇作廢
   const c = calc(), hud = $("hud"), s = Math.max(0, Math.min(N - 1, here >= 0 ? here : Math.ceil(target - 1e-3)));
   const age = here >= 0 ? ageAt(here) : ageAtPos(target);
   hud.classList.toggle("hide", !started);
@@ -233,7 +234,10 @@ function updateUI() {
   updateTalk();
 }
 
-function optBtn(k, v, label) { return '<button type="button" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + (isAns(k) && val(k) === v) + '">' + label + "</button>"; }
+// 選項先「選」、按「確定」才算作答（2026-12-17 使用者要求）；pend＝這一站還沒按確定的選擇
+let pend = null;
+const pendOf = (k) => pend && pend.at === at && pend.k === k ? pend.v : null;
+function optBtn(k, v, label) { const pv = pendOf(k), on = pv !== null ? pv === v : isAns(k) && val(k) === v; return '<button type="button" data-k="' + k + '" data-v="' + v + '" aria-pressed="' + on + '">' + label + "</button>"; }
 function resultHTML(i) {
   const c = calc(), J = val;
   switch (i) {
@@ -264,7 +268,7 @@ function renderPanel(i) {
   if (q && answered(i)) h += '<div class="res">' + resultHTML(i) + "</div>";
   if (!q) h += settleHTML();
   h += '<div class="acts">';
-  if (q && q.type === "ranges" && !answered(i)) h += '<button type="button" class="btn main" data-act="ok">就這樣</button>';
+  if (q) h += '<button type="button" class="btn main" data-act="ok"' + (q.type === "choice" && !answered(i) && pendOf(q.key) === null ? " disabled" : "") + ">確定</button>";
   if (q && !answered(i)) h += '<button type="button" class="btn" data-act="def">先用範例</button>';
   if (!q) h += '<button type="button" class="btn main" data-act="result">查看詳細結果</button><button type="button" class="btn main" data-act="mail">將我的結果寄給我</button><button type="button" class="btn" data-act="again">回到起點重玩</button>';
   h += "</div>";
@@ -289,15 +293,19 @@ function settleHTML() {
 }
 
 function answer(pairs, done) {
-  if (done && at >= 0) { panelDone = at; const a = document.activeElement; if (a && $("panel").contains(a)) a.blur(); }   // 明確作答：收起視窗，焦點移出隱藏的按鈕，W 可直接前進
+  if (done && at >= 0) { panelDone = at; shownKey = null; const a = document.activeElement; if (a && $("panel").contains(a)) a.blur(); }   // 明確作答：收起視窗，焦點移出隱藏的按鈕，W 可直接前進
   pairs.forEach(([k, v]) => { G = AAL.set(k, v); }); scene && scene.refresh(); updateUI();
 }
 $("panel").addEventListener("click", (e) => {
   const b = e.target.closest("button"); if (!b) return;
-  if (b.dataset.k) { const raw = b.dataset.v, v = isNaN(+raw) ? raw : +raw; return answer([[b.dataset.k, v]], true); }
+  if (b.dataset.k) {   // 選項：只標記選擇，按「確定」才寫入
+    const raw = b.dataset.v; pend = { at, k: b.dataset.k, v: isNaN(+raw) ? raw : +raw };
+    b.parentElement.querySelectorAll("button").forEach((x) => x.setAttribute("aria-pressed", String(x === b)));
+    const ok = $("panel").querySelector('[data-act="ok"]'); if (ok) ok.disabled = false; return; }
   const i = at, q = i >= 0 && STOPS[i].q;
   if (b.dataset.act === "ok" && q && q.type === "ranges") answer(q.fields.map((f) => [f.key, +document.getElementById("g3Qr_" + f.key).value]), true);
-  if (b.dataset.act === "def" && q) answer(keysOf(q).map((k) => [k, defOf(k)]), true);
+  if (b.dataset.act === "ok" && q && q.type === "choice") { const v = pendOf(q.key); pend = null; answer(v !== null ? [[q.key, v]] : [], true); }
+  if (b.dataset.act === "def" && q) pend = null, answer(keysOf(q).map((k) => [k, defOf(k)]), true);
   if (b.dataset.act === "again") { G = AAL.reset(); resetGame(); syncStart(); panelDone = -1; if (scene) { scene.refresh(); scene.goStop(0); } else { at = 0; target = 0; } showStart(true); $("startTitle").focus({ preventScroll: true }); }
   if (b.dataset.act === "result") { close(); AAL.showResults(); }   // 只有這個按鈕會打開下面的進階調整（D-2026-12-13-06）
   if (b.dataset.act === "mail") openMail(b);
@@ -325,26 +333,29 @@ $("age").addEventListener("input", (e) => { G = AAL.setProfile({ gender: G.gende
 $("go").addEventListener("click", () => { showStart(false); root.focus({ preventScroll: true }); });
 
 /* ---------- 操作（2026-12-17 改成自由走動；整合方案 #5） ----------
-   電腦：W／S 前進後退、A／D 左右平移、← → 或拖曳畫面轉向、Shift 加速、滾輪小段前進、空白鍵跳、K 對話、M 靜音、Esc 離開。
-   手機：左下搖桿走動、拖曳畫面轉向、點一下畫面或右下「跳」按鈕跳躍。用 e.code 判斷實體按鍵，開著中文輸入法也能用。 */
-const IN = { keys: new Set(), tap: new Set(), look: { dx: 0, dy: 0 }, wheel: 0, stick: { x: 0, y: 0 } };
+   電腦：W／S 前進後退、A／D 左右平移、← → 轉向、拖曳畫面暫時環顧（放開後回到前往下一站的方向）、Shift 加速、滾輪小段前進、空白鍵跳、K 對話、M 靜音、Esc 離開。
+   手機：左下搖桿走動、拖曳畫面環顧、點一下畫面或右下「跳」按鈕跳躍。用 e.code 判斷實體按鍵，開著中文輸入法也能用。 */
+const IN = { keys: new Set(), tap: new Set(), look: { dx: 0, dy: 0 }, dragging: false, wheel: 0, stick: { x: 0, y: 0 } };   // dragging：正在拖曳環顧（放開後場景把鏡頭轉回主視野）
 const MOVE_KEYS = new Set(["KeyW", "KeyA", "KeyS", "KeyD", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "ShiftLeft", "ShiftRight"]);
 const noDrag = (el) => el && el.closest && el.closest(".panel, .g3-modal, .g3-talk, .g3-talkhint, .g3-stick, .start, .g3-nav, button, input, select, a, label");
 let drag = null;   // { id, x, y, sx, sy, t0 }
 addEventListener("pointerdown", (e) => {
   if (!isOpen || !started || e.button !== 0 || noDrag(e.target) || !root.contains(e.target)) return;
-  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t0: performance.now() };
+  drag = { id: e.pointerId, x: e.clientX, y: e.clientY, sx: e.clientX, sy: e.clientY, t0: performance.now(), on: false };
   if (e.pointerType === "mouse") { e.preventDefault(); document.documentElement.classList.add("dragging"); }
 });
 addEventListener("pointermove", (e) => {
   if (!isOpen || !drag || e.pointerId !== drag.id) return;
+  if (!drag.on) {   // 移動超過 8 px 才算拖曳（2026-12-17 使用者：點一下或手抖就讓鏡頭偏掉）
+    if (Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8) return;
+    drag.on = true; IN.dragging = true; drag.x = e.clientX; drag.y = e.clientY; return; }
   const k = e.pointerType === "mouse" ? 1 : 1.3;   // 手指拖曳轉快一點
   IN.look.dx += (e.clientX - drag.x) * k; IN.look.dy += (e.clientY - drag.y) * k; drag.x = e.clientX; drag.y = e.clientY;
 });
 const endDrag = (e) => {
   if (!drag || e.pointerId !== drag.id) return;
   if (e.type === "pointerup" && e.pointerType !== "mouse" && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 8 && performance.now() - drag.t0 < 350) jump();   // 手機點一下畫面＝跳
-  drag = null; document.documentElement.classList.remove("dragging");
+  drag = null; IN.dragging = false; document.documentElement.classList.remove("dragging");
 };
 addEventListener("pointerup", endDrag); addEventListener("pointercancel", endDrag);
 // 滾輪：題目面板自己能捲時讓它捲，其他時候＝小段前進／後退
