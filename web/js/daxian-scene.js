@@ -168,13 +168,19 @@ boxMM(-90, -.05, ZSTREET - .5, 90, .05, ZSTREET + 8, M.tile, 1);
 boxMM(-90, -.05, ZSTREET + 8, 90, .15, ZSTREET + 8.3, M.white, 1);
 { const road = boxMM(-200, -.1, ZSTREET + 8.3, 200, .0, ZSTREET + 22, std({ color: "#15171A", roughness: .9 }), 4);
   for (let x = -196; x < 200; x += 6) inst(M.lamp, x, .01, ZSTREET + 15.2, 2.6, .01, .12); }
-// 2026-12-17 使用者要求：石碑不放「國立政治大學」字樣，改放政大圖標（img/nccu-logo.png，檔案由使用者提供；沒有檔案時石碑留素面）
+// 2026-12-17 使用者要求：石碑不放「國立政治大學」字樣，改放政大校徽（img/nccu-logo.svg，取自政大官網「關於政大 → 政大意象 → 校徽」；讀不到時石碑留素面）
 { const t = canvasTex(512, 256, (g, w, h) => { g.fillStyle = "#5A2E2A"; g.fillRect(0, 0, w, h); noise(g, w, h, 4000, .15); }, false);
   const stone = boxMM(PX - 13, 0, ZSTREET - 1.2, PX - 6, 2.4, ZSTREET - .5, std({ color: "#5A2E2A", roughness: .5 }), 1);
   const face = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 2.3), std({ map: t, roughness: .5, emissive: "#3A2A18", emissiveIntensity: .4 })); face.position.set(PX - 9.5, 1.2, ZSTREET - .45); sc.add(face); pool(PX - 9.5, 0, ZSTREET + .6, 3);
-  new THREE.TextureLoader().load("img/nccu-logo.png", (lt) => { lt.colorSpace = THREE.SRGBColorSpace; const s = 1.9, a = lt.image.width / lt.image.height;
-    const logo = new THREE.Mesh(new THREE.PlaneGeometry(s * a, s), new THREE.MeshBasicMaterial({ map: lt, transparent: true, toneMapped: false }));
-    logo.position.set(PX - 9.5, 1.2, ZSTREET - .43); sc.add(logo); }, undefined, () => {}); }
+  // SVG 先畫到 512 px 畫布再當貼圖（直接載 SVG 會用原始的 153 px 而糊掉）；底下墊米白圓牌，紅藍校徽在深紅石碑上才看得清楚
+  const im = new Image(); im.onload = () => { const cv2 = document.createElement("canvas"); cv2.width = cv2.height = 512; const g = cv2.getContext("2d");
+      g.fillStyle = "#EFE6D2"; g.beginPath(); g.arc(256, 256, 250, 0, Math.PI * 2); g.fill();
+      const a = im.naturalWidth / im.naturalHeight || 1, h = 360, w = h * a; g.drawImage(im, 256 - w / 2, 256 - h / 2, w, h);
+      const lt = new THREE.CanvasTexture(cv2); lt.colorSpace = THREE.SRGBColorSpace; lt.anisotropy = 4;
+      const logo = new THREE.Mesh(new THREE.PlaneGeometry(1.9, 1.9), new THREE.MeshBasicMaterial({ map: lt, transparent: true, toneMapped: false, color: "#CFC8BC" }));
+      logo.position.set(PX - 9.5, 1.2, ZSTREET - .43); sc.add(logo); };
+  // 先讀成文字再包成 image/svg+xml（有些伺服器把 .svg 當 octet-stream 回傳，<img> 會讀不出來）
+  fetch("img/nccu-logo.svg").then((r) => (r.ok ? r.text() : Promise.reject())).then((s) => { im.src = URL.createObjectURL(new Blob([s], { type: "image/svg+xml" })); }).catch(() => {}); }
 for (let x = -60; x <= 60; x += 20) { inst(M.darkSteel, x, 4, ZSTREET + 7.6, .14, 8, .14); const b = new THREE.Mesh(new THREE.SphereGeometry(.28, 12, 8), M.lamp); b.position.set(x, 8.1, ZSTREET + 7.6); sc.add(b); pool(x, 0, ZSTREET + 6, 6); }
 // 建築前：草地直接接到玻璃帷幕，沿牆有木座椅（使用者近照）；只有門廊前一小塊鋪面
 boxMM(PX1 - .5, 4.9, ZS, XE + .4, 5.03, ZS + 2.2, M.tile, 1);
@@ -607,7 +613,8 @@ function camFree(from, to) {
 
 /* ---------- 自動取景（2026-12-17）：距離、俯仰、視角依場地與螢幕比例自動調，並鎖在固定區間 ---------- */
 const VIEW = {
-  dist: [2.4, 4.8],        // 鏡頭離主角的水平距離（m）：走道窄時自動拉近，開闊處退到最遠
+  dist: [2.0, 3.6],        // 鏡頭離主角的水平距離（m）：走道窄時自動拉近，開闊處退到最遠（2026-12-17 使用者要求鏡頭再近一點：原 2.4–4.8）
+  height: 1.75,            // 鏡頭離地高度（m，原 2.0）；到站與拖曳俯仰會再往上加
   pitch: [-.35, .6],       // 拖曳畫面能調的俯仰（弧度，約 −20°～+34°）；停手 1.5 秒且在走動就慢慢回正
   hfov: 88,                // 目標水平視角（度），依螢幕寬高比換算成垂直視角
   vfov: [50, 70],          // 垂直視角上下限（度）
@@ -862,7 +869,7 @@ function tick(now) {
   if (!overview) {
     // 到站時鏡頭拉高、往前下方看（走道只有約 2.6 m 寬，鏡頭退不遠；拉高才看得到中庭與該站物件）
     if (moving && tt - lookT > 1.5) pitch *= 1 - (R0 ? 1 : Math.min(1, dt * 1.2));   // 走動時俯仰慢慢回正
-    const camH = 2.0 + 1.1 * dwell + pitch * 2.5;
+    const camH = VIEW.height + 1.1 * dwell + pitch * 2.5;
     headP.copy(p).addScaledVector(UP, 1.4);
     // 先看最遠位置被擋掉多少，再把距離平滑地收到區間內（拉近快、退後慢，避免鏡頭忽前忽後）
     camPos.copy(p).addScaledVector(fw, -VIEW.dist[1]).addScaledVector(UP, camH);
