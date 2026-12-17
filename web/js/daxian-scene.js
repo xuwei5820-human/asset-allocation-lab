@@ -168,9 +168,13 @@ boxMM(-90, -.05, ZSTREET - .5, 90, .05, ZSTREET + 8, M.tile, 1);
 boxMM(-90, -.05, ZSTREET + 8, 90, .15, ZSTREET + 8.3, M.white, 1);
 { const road = boxMM(-200, -.1, ZSTREET + 8.3, 200, .0, ZSTREET + 22, std({ color: "#15171A", roughness: .9 }), 4);
   for (let x = -196; x < 200; x += 6) inst(M.lamp, x, .01, ZSTREET + 15.2, 2.6, .01, .12); }
-{ const t = canvasTex(512, 256, (g, w, h) => { g.fillStyle = "#5A2E2A"; g.fillRect(0, 0, w, h); noise(g, w, h, 4000, .15); g.fillStyle = "#C9A55A"; g.font = "700 64px 'Noto Serif TC', serif"; g.textAlign = "center"; g.fillText("國立政治大學", w / 2, 100); g.font = "700 72px 'Noto Serif TC', serif"; g.fillText("指南校區", w / 2, 200); }, false);
+// 2026-12-17 使用者要求：石碑不放「國立政治大學」字樣，改放政大圖標（img/nccu-logo.png，檔案由使用者提供；沒有檔案時石碑留素面）
+{ const t = canvasTex(512, 256, (g, w, h) => { g.fillStyle = "#5A2E2A"; g.fillRect(0, 0, w, h); noise(g, w, h, 4000, .15); }, false);
   const stone = boxMM(PX - 13, 0, ZSTREET - 1.2, PX - 6, 2.4, ZSTREET - .5, std({ color: "#5A2E2A", roughness: .5 }), 1);
-  const face = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 2.3), std({ map: t, roughness: .5, emissive: "#3A2A18", emissiveIntensity: .4 })); face.position.set(PX - 9.5, 1.2, ZSTREET - .45); sc.add(face); pool(PX - 9.5, 0, ZSTREET + .6, 3); }
+  const face = new THREE.Mesh(new THREE.PlaneGeometry(6.8, 2.3), std({ map: t, roughness: .5, emissive: "#3A2A18", emissiveIntensity: .4 })); face.position.set(PX - 9.5, 1.2, ZSTREET - .45); sc.add(face); pool(PX - 9.5, 0, ZSTREET + .6, 3);
+  new THREE.TextureLoader().load("img/nccu-logo.png", (lt) => { lt.colorSpace = THREE.SRGBColorSpace; const s = 1.9, a = lt.image.width / lt.image.height;
+    const logo = new THREE.Mesh(new THREE.PlaneGeometry(s * a, s), new THREE.MeshBasicMaterial({ map: lt, transparent: true, toneMapped: false }));
+    logo.position.set(PX - 9.5, 1.2, ZSTREET - .43); sc.add(logo); }, undefined, () => {}); }
 for (let x = -60; x <= 60; x += 20) { inst(M.darkSteel, x, 4, ZSTREET + 7.6, .14, 8, .14); const b = new THREE.Mesh(new THREE.SphereGeometry(.28, 12, 8), M.lamp); b.position.set(x, 8.1, ZSTREET + 7.6); sc.add(b); pool(x, 0, ZSTREET + 6, 6); }
 // 建築前：草地直接接到玻璃帷幕，沿牆有木座椅（使用者近照）；只有門廊前一小塊鋪面
 boxMM(PX1 - .5, 4.9, ZS, XE + .4, 5.03, ZS + 2.2, M.tile, 1);
@@ -596,6 +600,20 @@ function camClamp(from, to) {
   const hit = camRay.intersectObjects(camBlockers, false)[0];
   if (hit) to.copy(from).addScaledVector(camDir, Math.max(.5, hit.distance - .35));
 }
+// 從 from 往 to 方向有多少比例是空的（0–1），給自動取景用
+function camFree(from, to) {
+  camClamp(from, head.copy(to)); const a = to.distanceTo(from); return a < 1e-3 ? 1 : head.distanceTo(from) / a;
+}
+
+/* ---------- 自動取景（2026-12-17）：距離、俯仰、視角依場地與螢幕比例自動調，並鎖在固定區間 ---------- */
+const VIEW = {
+  dist: [2.4, 4.8],        // 鏡頭離主角的水平距離（m）：走道窄時自動拉近，開闊處退到最遠
+  pitch: [-.35, .6],       // 拖曳畫面能調的俯仰（弧度，約 −20°～+34°）；停手 1.5 秒且在走動就慢慢回正
+  hfov: 88,                // 目標水平視角（度），依螢幕寬高比換算成垂直視角
+  vfov: [50, 70],          // 垂直視角上下限（度）
+  closeBoost: 8            // 鏡頭被牆擋近時，最多再加寬幾度補回視野
+};
+let camDist = VIEW.dist[1], fovBase = 58, fovNow = 58, lookT = 0;
 
 /* ---------- 主角與累積存款光球 ---------- */
 const hero = new THREE.Group(); sc.add(hero);
@@ -796,7 +814,7 @@ function tick(now) {
   let turned = false;
   if (held("ArrowLeft")) { yaw += dt * 1.8; turned = true; }
   if (held("ArrowRight")) { yaw -= dt * 1.8; turned = true; }
-  if (IN.look.dx || IN.look.dy) { if (!overview) { yaw -= IN.look.dx * .006; pitch = clamp(pitch + IN.look.dy * .004, -.6, .9); turned = true; } IN.look.dx = IN.look.dy = 0; }
+  if (IN.look.dx || IN.look.dy) { if (!overview) { yaw -= IN.look.dx * .006; pitch = clamp(pitch + IN.look.dy * .004, VIEW.pitch[0], VIEW.pitch[1]); turned = true; lookT = tt; } IN.look.dx = IN.look.dy = 0; }
   if (turned) yawGoal = null;
   if (yawGoal !== null) { const d = Math.atan2(Math.sin(yawGoal - yaw), Math.cos(yawGoal - yaw)); yaw += R0 ? d : d * Math.min(1, dt * 2.5); if (Math.abs(d) < .01) yawGoal = null; }
   fw.set(-Math.sin(yaw), 0, -Math.cos(yaw)); rt.set(-fw.z, 0, fw.x);   // 前方、右手邊
@@ -843,9 +861,20 @@ function tick(now) {
   dwell += ((ctx.panelOn() ? 1 : 0) - dwell) * (R0 ? 1 : Math.min(1, dt * 3));
   if (!overview) {
     // 到站時鏡頭拉高、往前下方看（走道只有約 2.6 m 寬，鏡頭退不遠；拉高才看得到中庭與該站物件）
-    camPos.copy(p).addScaledVector(fw, -4.4).addScaledVector(UP, 2.0 + 1.1 * dwell + pitch * 2.5);
+    if (moving && tt - lookT > 1.5) pitch *= 1 - (R0 ? 1 : Math.min(1, dt * 1.2));   // 走動時俯仰慢慢回正
+    const camH = 2.0 + 1.1 * dwell + pitch * 2.5;
+    headP.copy(p).addScaledVector(UP, 1.4);
+    // 先看最遠位置被擋掉多少，再把距離平滑地收到區間內（拉近快、退後慢，避免鏡頭忽前忽後）
+    camPos.copy(p).addScaledVector(fw, -VIEW.dist[1]).addScaledVector(UP, camH);
+    const want = clamp(camFree(headP, camPos) * VIEW.dist[1], VIEW.dist[0], VIEW.dist[1]);
+    camDist += (want - camDist) * (R0 ? 1 : Math.min(1, dt * (want < camDist ? 12 : 2)));
+    camPos.copy(p).addScaledVector(fw, -camDist).addScaledVector(UP, camH);
     look.copy(p).addScaledVector(fw, 3 + 2 * dwell).addScaledVector(UP, 1.3 - .7 * dwell + pitch * 4);
-    camClamp(headP.copy(p).addScaledVector(UP, 1.4), camPos);
+    camClamp(headP, camPos);   // 比最短距離還窄時的保險
+    // 視角：鏡頭被擋近時加寬一些，維持看得到的範圍
+    const fovGoal = clamp(fovBase + VIEW.closeBoost * (1 - (camDist - VIEW.dist[0]) / (VIEW.dist[1] - VIEW.dist[0])), VIEW.vfov[0], VIEW.vfov[1] + VIEW.closeBoost);
+    fovNow += (fovGoal - fovNow) * (R0 ? 1 : Math.min(1, dt * 3));
+    if (Math.abs(cam.fov - fovNow) > .05) { cam.fov = fovNow; cam.updateProjectionMatrix(); }
     if (first || R0) { cam.position.copy(camPos); first = false; } else cam.position.lerp(camPos, Math.min(1, dt * 8));
     cam.lookAt(look);
     const W = innerWidth, Hh = innerHeight;
@@ -869,7 +898,10 @@ function pause() { running = false; cancelAnimationFrame(rafId); }
 function resume() { if (running || document.visibilityState !== "visible") return; running = true; last = performance.now(); rafId = requestAnimationFrame(tick); }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState !== "visible") pause(); else if (ctx.isOpen()) resume(); });
 cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); pause(); ctx.root.classList.add("no-gl"); });
-function resize() { renderer.setSize(innerWidth, innerHeight, false); if (composer) { composer.setSize(innerWidth, innerHeight); setFxaa(); } cam.aspect = innerWidth / innerHeight; cam.fov = narrow() ? 68 : 58; cam.updateProjectionMatrix(); }
+function resize() { renderer.setSize(innerWidth, innerHeight, false); if (composer) { composer.setSize(innerWidth, innerHeight); setFxaa(); } cam.aspect = innerWidth / innerHeight;
+  // 依寬高比把目標水平視角換成垂直視角，鎖在 VIEW.vfov 之間（直式手機會碰到上限、超寬螢幕碰到下限）
+  fovBase = clamp(2 * Math.atan(Math.tan(VIEW.hfov * Math.PI / 360) / cam.aspect) * 180 / Math.PI, VIEW.vfov[0], VIEW.vfov[1]);
+  cam.fov = fovNow = fovBase; cam.updateProjectionMatrix(); }
 goStop(0); setChar();
 const dev = { go: goStop, setView: (on) => setView(on == null ? !overview : on), setCut: (on) => setCut(on == null ? southFacade.visible : on), state: () => ({ hp: hp.toArray(), hL, stairK, reached, yaw, pos }), routeCheck, walk, setYaw: (y) => { yaw = y; } };
 if (ctx.dev) window.__daxian = Object.assign({ P, SD, stopAt, renderer, cam, sc }, dev);
