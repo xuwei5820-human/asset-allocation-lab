@@ -772,6 +772,7 @@ html.j3d-open, html.j3d-open body { overflow: hidden; }
 .j3d .opts { display: flex; flex-wrap: wrap; gap: 8px; }
 .j3d .opts button, .j3d .btn { font: inherit; font-size: .9rem; font-weight: 400; min-height: 44px; padding: 8px 14px; border-radius: 22px; border: 1px solid var(--line); background: #0D1518; color: var(--ink); cursor: pointer; }
 .j3d .opts button[aria-pressed="true"] { border-color: var(--accent); background: rgba(91,227,176,.14); color: var(--accent); font-weight: 600; }
+.j3d .btn:disabled { opacity: .45; cursor: not-allowed; }
 .j3d .btn.main { background: var(--accent); border-color: var(--accent); color: #04140E; font-weight: 600; }
 .j3d .btn:focus-visible, .j3d .opts button:focus-visible, .j3d .chars button:focus-visible, .j3d .j3d-exit:focus-visible, .j3d .j3d-mute:focus-visible, .j3d input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .j3d .range { display: flex; align-items: center; gap: 12px; } .j3d .range input { flex: 1; width: auto; min-height: 44px; accent-color: var(--accent); }
@@ -933,7 +934,7 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
         </div>
         <div class="range" style="margin-bottom:6px"><label for="g3Age" style="white-space:nowrap">現在幾歲</label><input id="g3Age" type="range" min="20" max="60" step="1" value="30"><output id="g3AgeOut" for="g3Age">30 歲</output></div>
         <p class="note" style="margin:0 0 14px">角色只用來挑預設年齡與造型，不影響任何金額。</p>
-        <button type="button" class="btn main" id="g3Go">出發</button><p class="note" style="margin:10px 0 0"><span class="kb-only"><kbd>W</kbd><kbd>S</kbd> 前進後退、<kbd>A</kbd><kbd>D</kbd> 左右移動，拖曳畫面或 <kbd>←</kbd><kbd>→</kbd> 轉向，<kbd>Shift</kbd> 加速，<kbd>空白鍵</kbd> 跳起來吃金幣、跳過紅色消費陷阱。跟著地上的箭頭走到發光的站點。<kbd>Esc</kbd> 離開旅程。</span><span class="touch-only">左下搖桿走動、拖曳畫面轉向，點一下畫面或按「跳」跳起來吃金幣、跳過紅色消費陷阱。跟著地上的箭頭走到發光的站點。</span></p>
+        <button type="button" class="btn main" id="g3Go">出發</button><p class="note" style="margin:10px 0 0"><span class="kb-only"><kbd>W</kbd><kbd>S</kbd> 前進後退、<kbd>A</kbd><kbd>D</kbd> 左右移動，<kbd>←</kbd><kbd>→</kbd> 轉向，拖曳畫面可環顧四周（放開後轉回前進方向），<kbd>Shift</kbd> 加速，<kbd>空白鍵</kbd> 跳起來吃金幣、跳過紅色消費陷阱。跟著地上的箭頭走到發光的站點。<kbd>Esc</kbd> 離開旅程。</span><span class="touch-only">左下搖桿走動、拖曳畫面環顧四周，點一下畫面或按「跳」跳起來吃金幣、跳過紅色消費陷阱。跟著地上的箭頭走到發光的站點。</span></p>
         <p class="note credit">背景音樂：〈Bit Shift〉Kevin MacLeod（<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>），依 <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> 授權使用。</p>
       </div>
     </section>
@@ -946,7 +947,7 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
   <nav class="g3-nav" id="g3Nav" aria-label="換站"><button type="button" class="btn" data-nav="-1">上一站</button><button type="button" class="btn main" data-nav="1">下一站</button></nav>
   <p class="g3-loading" aria-live="polite">載入達賢圖書館場景中…</p>
   <div class="tip" id="g3Tip" aria-live="polite"></div>
-  <div class="keys" aria-label="操作說明"><div><kbd>W</kbd><kbd>S</kbd> 前進／後退</div><div><kbd>A</kbd><kbd>D</kbd> 左右移動</div><div><kbd>←</kbd><kbd>→</kbd> 轉向（或拖曳畫面）</div><div><kbd>空白鍵</kbd> 跳起來吃金幣</div><div class="kb-only"><kbd>M</kbd> 聲音開／關</div></div>
+  <div class="keys" aria-label="操作說明"><div><kbd>W</kbd><kbd>S</kbd> 前進／後退</div><div><kbd>A</kbd><kbd>D</kbd> 左右移動</div><div><kbd>←</kbd><kbd>→</kbd> 轉向（拖曳畫面＝環顧）</div><div><kbd>空白鍵</kbd> 跳起來吃金幣</div><div class="kb-only"><kbd>M</kbd> 聲音開／關</div></div>
   <p class="sr" id="g3SrStop" aria-live="polite"></p>
 </div>
 

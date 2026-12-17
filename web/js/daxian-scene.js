@@ -573,15 +573,17 @@ for (let k = 3; k <= 8; k++) { const L = k - 2, W = hW(k), e = eN(k), lz = fligh
 const STAIR_HW = .42;   // 樓梯踏面 1.3 m、兩側欄杆在 ±.7：主角中心最多離中線 42 cm
 const stairY = (k, x) => yL(k) + clamp((x + 5) / 10, 0, 1) * FH;   // 第 k 段樓梯：x −5 → 5 由 yL(k) 爬到 yL(k+1)
 const inFlight = (k, x, z) => k >= 2 && k <= 7 && x > -5 && x < 5 && Math.abs(z - flightZ(k)) < .6;
+// 踏上樓梯的範圍比梯面寬（2026-12-17）：斜著走到梯口時人會偏到側邊、卡在梯側鋼板前上不去；梯口前 60 cm、中線左右 1 m 內就吸進梯面並對正
+const enterFlight = (k, x, z) => k >= 2 && k <= 7 && x > -5.6 && x < 5.6 && Math.abs(z - flightZ(k)) < 1;
 const OUT_X = 46, OUT_Z1 = ZSTREET + 4, GATE_X0 = PX1 - .5, GATE_X1 = XE + .4;   // 戶外可走範圍；戶外↔館內只能經過入口通道與柱廊這段
 function outY(x, z) { if (z <= ZS + 2.2 && x > GATE_X0 && x < GATE_X1) return 5.03; return hT(x, z) + (Math.abs(x - PX) < 3.6 && z > ZS + 2.4 ? .06 : 0); }
 const hp = new THREE.Vector3(); let hL = 7, stairK = 0;   // 主角位置、所在樓層（0–6＝2–8 樓，7＝戶外）、正在走第幾段樓梯（0＝不在樓梯上）
 function tryMove(nx, nz) {
-  if (stairK) { const k = stairK; nz = clamp(nz, flightZ(k) - STAIR_HW, flightZ(k) + STAIR_HW);
-    if (nx <= -5 || nx >= 5) { const L = nx <= -5 ? k - 2 : k - 1; if (!freeAt(L, nx, nz)) return false; stairK = 0; hL = L; hp.set(nx, Y2 + L * FH, nz); return true; }
+  if (stairK) { const k = stairK, hw = nx < -4.8 || nx > 4.8 ? .12 : STAIR_HW; nz = clamp(nz, flightZ(k) - hw, flightZ(k) + hw);   // 梯口兩端先對正中線，進出才不會卡到梯側
+    if ((nx <= -5 && nx < hp.x) || (nx >= 5 && nx > hp.x)) { const L = nx <= -5 ? k - 2 : k - 1; if (!freeAt(L, nx, nz)) return false; stairK = 0; hL = L; hp.set(nx, Y2 + L * FH, nz); return true; }   // 只有往外走才離開樓梯（剛從梯口外被吸進來、還在往梯面走時不算）
     hp.set(nx, stairY(k, nx), nz); return true; }
-  if (hL < 7) for (const [k, ok] of [[hL + 2, nx < -3.6], [hL + 1, nx > 3.6]])   // 從下方樓梯口或上方平台踏進樓梯
-    if (ok && inFlight(k, nx, nz)) { stairK = k; hp.set(nx, stairY(k, nx), clamp(nz, flightZ(k) - STAIR_HW, flightZ(k) + STAIR_HW)); return true; }
+  if (hL < 7) for (const [k, ok] of [[hL + 2, nx < -3.6 && nx > hp.x], [hL + 1, nx > 3.6 && nx < hp.x]])   // 從下方樓梯口或上方平台踏進樓梯
+    if (ok && enterFlight(k, nx, nz)) { stairK = k; hp.set(nx, stairY(k, nx), clamp(nz, flightZ(k) - .12, flightZ(k) + .12)); return true; }
   let L = hL, gate = nx > GATE_X0 && nx < GATE_X1;
   if (hL === 7 && nz <= ZS + .05) { if (!gate) return false; L = 0; } else if (hL === 0 && nz > ZS + .05) { if (!gate) return false; L = 7; }
   if (L === 7 && (Math.abs(nx) > OUT_X || nz > OUT_Z1)) return false;
@@ -613,14 +615,20 @@ function camFree(from, to) {
 
 /* ---------- 自動取景（2026-12-17）：距離、俯仰、視角依場地與螢幕比例自動調，並鎖在固定區間 ---------- */
 const VIEW = {
-  dist: [2.0, 3.6],        // 鏡頭離主角的水平距離（m）：走道窄時自動拉近，開闊處退到最遠（2026-12-17 使用者要求鏡頭再近一點：原 2.4–4.8）
-  height: 1.75,            // 鏡頭離地高度（m，原 2.0）；到站與拖曳俯仰會再往上加
+  dist: [2.0, 3.6],        // 館內：鏡頭離主角的水平距離（m）：走道窄時自動拉近，開闊處退到最遠（2026-12-17 使用者要求鏡頭再近一點：原 2.4–4.8）
+  height: 1.75,            // 館內：鏡頭離地高度（m，原 2.0）；到站與拖曳俯仰會再往上加
+  outDist: [1.6, 2.8],     // 戶外（草坡步道）另一組，比館內更近（2026-12-17 使用者：室內室外不要同一組、戶外再拉近）；進出館門口平滑切換
+  outHeight: 1.5,
+  follow: 2.2,             // 自動跟隨：往前走時鏡頭轉向行進方向的速度（每秒補上差距的比例）
+  followHold: 2,           // 手動轉向（← →）後暫停自動跟隨幾秒（拖曳只是環顧，不影響）
+  idleTurn: 1.5,           // 站著不動幾秒後，鏡頭自己轉向下一站
+  slopeLook: 1.15,         // 上下坡時注視點跟著坡度抬高／壓低的倍數（樓梯上樓看上一層、下樓看下方階梯）
   pitch: [-.35, .6],       // 拖曳畫面能調的俯仰（弧度，約 −20°～+34°）；停手 1.5 秒且在走動就慢慢回正
   hfov: 88,                // 目標水平視角（度），依螢幕寬高比換算成垂直視角
   vfov: [50, 70],          // 垂直視角上下限（度）
   closeBoost: 8            // 鏡頭被牆擋近時，最多再加寬幾度補回視野
 };
-let camDist = VIEW.dist[1], fovBase = 58, fovNow = 58, lookT = 0;
+let camDist = VIEW.dist[1], lowK = 0, fovBase = 58, fovNow = 58, lookT = -99, lookOff = 0, moveT = 0, outK = 1, slopeS = 0, routeDir = 0, lastNd = 0, lastB = -1;
 
 /* ---------- 主角與累積存款光球 ---------- */
 const hero = new THREE.Group(); sc.add(hero);
@@ -666,7 +674,8 @@ function house(rent) {
 }
 function refresh() {
   const c = ctx.calc(), val = ctx.val, isAns = ctx.isAns, G = ctx.G(), ch = ctx.charName(), S = ctx.stops;
-  stops.forEach((s, i) => { const done = ctx.answered(i) && S[i].q; s.ring.material.color.set(done ? "#5BE3B0" : "#9FB3B6").multiplyScalar(done ? 1.6 : 1.1); });
+  // 地上光圈：答完（按了確定）是綠色，還沒回答是紅色（2026-12-17 使用者要求，原為灰色）；結算站沒有題目維持灰色
+  stops.forEach((s, i) => { const q = S[i].q, done = q && ctx.answered(i); s.ring.material.color.set(!q ? "#9FB3B6" : done ? "#5BE3B0" : "#FF5A4E").multiplyScalar(done ? 1.6 : 1.3); });
   clearProps(1); { const n = clamp(Math.round(val("cash") / 100000), 1, 30), g = stops[1].props;   // 現金：每 10 萬一枚金幣
     for (let j = 0; j < n; j++) { const m = new THREE.Mesh(coinGeo, gold), col = j % 3; m.position.set((col - 1) * 1, .07 + Math.floor(j / 3) * .15, (col % 2) * .3); g.add(m); } g.add(blob(1.8)); }
   clearProps(2); { const g = stops[2].props, k = 3.2 / 80000;   // 收入與開銷兩根柱子
@@ -801,7 +810,7 @@ const IN = ctx.input;
 let yaw = 0, pitch = 0, overview = false, reached = 0, first = true, yawGoal = null, dwell = 0, lastCur = -2, walkPh = 0, pos = 0;
 function goStop(i) {   // 站到第 i 站，面向下一段路（4–9 站在中庭欄杆邊，面向挑空）；重玩時 goStop(0)
   const j = stopAt[i], s = P[j], n = P[Math.min(j + 1, P.length - 1)];
-  hp.copy(s); stairK = 0; hL = lvOf(s.x, s.y, s.z); reached = i; first = true; pitch = 0; yawGoal = null; lastCur = -2; jumpY = jumpV = 0;
+  hp.copy(s); stairK = 0; hL = lvOf(s.x, s.y, s.z); reached = i; first = true; pitch = 0; yawGoal = null; lookT = -99; lookOff = 0; slopeS = 0; outK = hL === 7 ? 1 : 0; lastCur = -2; jumpY = jumpV = 0;
   yaw = i >= 4 ? Math.PI : Math.atan2(-(n.x - s.x), -(n.z - s.z));
 }
 let controls = null;   // 俯瞰（只在 ?dev=1）
@@ -811,6 +820,20 @@ function setView(on) { if (!controls) return; overview = on; controls.enabled = 
   if (on) { cam.clearViewOffset(); cam.position.set(80, 60, 110); controls.target.set(0, 12, 4); controls.update(); stopLabels.forEach((l) => { l.visible = true; }); } setCut(on); }
 
 /* ---------- 每格更新 ---------- */
+const mix = (a, b, t) => a + (b - a) * t;
+// 鏡頭正下方的地面高度（2026-12-17）：下樓時鏡頭在主角後上方的階梯上，只照主角高度算會貼著踏面、甚至鑽進樓梯（踏面是 InstancedMesh，不在鏡頭碰撞清單）
+function groundUnder(x, z) {
+  if (hL === 7) return outY(x, z);
+  if (stairK) return stairY(stairK, x);   // 在樓梯上：鏡頭底下就是這段梯（超出梯口就是梯口那層的樓板高度）
+  let y = Y2 + hL * FH;
+  const k = hL + 2;   // 站在梯口附近、鏡頭落在往上那段梯的上方時；只算腳邊高度的梯面（頭頂上的梯段不是地面）
+  if (k <= 7 && x > -5.3 && x < 5.3 && Math.abs(z - flightZ(k)) < 1.2) { const t = stairY(k, x); if (t - hp.y < 2) y = Math.max(y, t); }
+  return y;
+}
+const cf = new THREE.Vector3();
+// 在高度 h 時鏡頭實際能退多遠：先照最遠位置估距離，再看那個位置本身會不會被擋（斜著看時近處的東西也會擋）
+function camRoom(p, dMin, dMax, h) { camAt(p, dMax, h); const d = clamp(camFree(headP, camPos) * dMax, dMin, dMax); camAt(p, d, h); return camFree(headP, camPos) * d; }
+function camAt(p, dist, h) { camPos.copy(p).addScaledVector(cf, -dist); camPos.y = Math.max(p.y, groundUnder(camPos.x, camPos.z)) + h; }
 const camPos = new THREE.Vector3(), look = new THREE.Vector3(), fw = new THREE.Vector3(), rt = new THREE.Vector3(), gd = new THREE.Vector3(), headP = new THREE.Vector3();
 let last = performance.now(), running = false, rafId = 0;
 const inStop = (i) => { const q = P[stopAt[i]]; return !stairK && Math.hypot(q.x - hp.x, q.z - hp.z) < 2.2 && Math.abs(q.y - hp.y) < .6; };
@@ -819,9 +842,11 @@ function tick(now) {
   const dt = Math.min(.05, (now - last) / 1000); last = now; const tt = now / 1000, R0 = ctx.reduce;
   const held = (c) => IN.keys.has(c) || IN.tap.has(c);   // 點一下（按下放開在同一格之內）也算走一格
   let turned = false;
-  if (held("ArrowLeft")) { yaw += dt * 1.8; turned = true; }
-  if (held("ArrowRight")) { yaw -= dt * 1.8; turned = true; }
-  if (IN.look.dx || IN.look.dy) { if (!overview) { yaw -= IN.look.dx * .006; pitch = clamp(pitch + IN.look.dy * .004, VIEW.pitch[0], VIEW.pitch[1]); turned = true; lookT = tt; } IN.look.dx = IN.look.dy = 0; }
+  if (held("ArrowLeft")) { yaw += dt * 1.8; turned = true; lookT = tt; }
+  if (held("ArrowRight")) { yaw -= dt * 1.8; turned = true; lookT = tt; }
+  // 拖曳畫面＝暫時環顧（2026-12-17 使用者：拖曳常讓鏡頭偏離主視野）：只轉鏡頭（lookOff）不改前進方向，放開後約 0.6 秒轉回主視野、俯仰回正
+  if (IN.look.dx || IN.look.dy) { if (!overview) { lookOff = clamp(lookOff - IN.look.dx * .006, -2.8, 2.8); pitch = clamp(pitch + IN.look.dy * .004, VIEW.pitch[0], VIEW.pitch[1]); } IN.look.dx = IN.look.dy = 0; }
+  if (!IN.dragging) { const k = R0 ? 1 : Math.min(1, dt * 5); lookOff *= 1 - k; pitch *= 1 - k; if (Math.abs(lookOff) < 1e-3) lookOff = 0; }
   if (turned) yawGoal = null;
   if (yawGoal !== null) { const d = Math.atan2(Math.sin(yawGoal - yaw), Math.cos(yawGoal - yaw)); yaw += R0 ? d : d * Math.min(1, dt * 2.5); if (Math.abs(d) < .01) yawGoal = null; }
   fw.set(-Math.sin(yaw), 0, -Math.cos(yaw)); rt.set(-fw.z, 0, fw.x);   // 前方、右手邊
@@ -832,7 +857,11 @@ function tick(now) {
   const mx = (fw.x * f + rt.x * s) * v * dt + fw.x * IN.wheel * dt, mz = (fw.z * f + rt.z * s) * v * dt + fw.z * IN.wheel * dt;
   IN.wheel *= Math.max(0, 1 - dt * 5); if (Math.abs(IN.wheel) < .05) IN.wheel = 0;
   IN.tap.clear();
+  const px0 = hp.x, pz0 = hp.z;
   const moved = overview || (!mx && !mz) ? 0 : walk(mx, mz), moving = moved / Math.max(dt, 1e-3) > .3;
+  // 自動跟隨（2026-12-17）：有按「往前」時鏡頭慢慢轉向——靠近指引路線（1.6 m 內）且正沿路線往前走，就順著路線往前 2.5 m 的方向轉（樓梯頂平台、走廊轉角、U 形迴轉都會自己轉過去），
+  // 離開路線則轉到實際行進方向（樓梯上只能沿梯走、沿牆滑動、斜走轉彎時鏡頭都會跟上）；只按後退或橫移不轉（免得原地繞圈）；手動轉向後暫停 followHold 秒
+  const follow = !overview && f > .2 && yawGoal === null && tt - lookT > VIEW.followHold, mvx = hp.x - px0, mvz = hp.z - pz0;
   if (jumpV !== 0 || jumpY > 0) { jumpV -= 24 * dt; jumpY = Math.max(0, jumpY + jumpV * dt); if (jumpY === 0) jumpV = 0; }
   const p = hp;
   // 到站：下一站要在前面各站都答完後才算（ctx.gate()＝第一個還沒答的站）
@@ -860,7 +889,22 @@ function tick(now) {
   const ot = "累積存款 " + ctx.fmtW(w); if (ot !== orbText) { orbText = ot; orbLabel.userData.set(ot); }
   // 指引
   const nxt = Math.min(reached + 1, stopAt.length - 1), done = reached === stopAt.length - 1 && cur === reached;
-  { const a = stopAt[reached], b = stopAt[nxt]; gd.copy(at(Math.min(nearestD(a, b) + 2.5, D[b])).p).sub(p).setY(0); }
+  let onRoute = false;
+  { const a = stopAt[reached], b = stopAt[nxt], nd = nearestD(a, b), q = at(nd).p; onRoute = Math.hypot(q.x - p.x, q.z - p.z) < 1.6 && Math.abs(q.y - p.y) < 1.5;
+    // 沿路線往前（離下一站越來越近）才算 +1、往回走算 −1；停住不變（樓梯頂平台被擋住、正在轉向時仍算往前）
+    if (nd > lastNd + .005) routeDir = 1; else if (nd < lastNd - .005) routeDir = -1; if (turned || b !== lastB) routeDir = 0; lastNd = nd; lastB = b;
+    gd.copy(at(Math.min(nd + 2.5, D[b])).p).sub(p).setY(0); }
+  if (follow) {
+    let ty = null;
+    if (onRoute && routeDir > 0 && !done && gd.lengthSq() > .25) ty = Math.atan2(-gd.x, -gd.z);
+    else if (moved > .45 * Math.hypot(mx, mz)) ty = Math.atan2(-mvx, -mvz);
+    if (ty !== null) { const d = Math.atan2(Math.sin(ty - yaw), Math.cos(ty - yaw));
+      if (Math.abs(d) < 2.1) { yaw += R0 ? d : d * Math.min(1, dt * VIEW.follow); fw.set(-Math.sin(yaw), 0, -Math.cos(yaw)); rt.set(-fw.z, 0, fw.x); } } }
+  // 停下回正（2026-12-17）：站著不動 1.5 秒、題目面板關著、沒在環顧、沒有對話泡泡時，鏡頭慢慢轉向下一站（地上箭頭的方向）
+  if (moving || f || s) moveT = tt;
+  if (!overview && !done && yawGoal === null && !IN.dragging && !ctx.panelOn() && dwell < .05 && sayIdx < 0 && tt - moveT > VIEW.idleTurn && tt - lookT > VIEW.idleTurn && gd.lengthSq() > .25) {
+    const d = Math.atan2(Math.sin(Math.atan2(-gd.x, -gd.z) - yaw), Math.cos(Math.atan2(-gd.x, -gd.z) - yaw));
+    yaw += R0 ? d : d * Math.min(1, dt * 1.6); fw.set(-Math.sin(yaw), 0, -Math.cos(yaw)); rt.set(-fw.z, 0, fw.x); }
   arrow.visible = !overview && !done && !stairK && cur !== nxt && gd.lengthSq() > .04;
   if (arrow.visible) { gd.normalize(); arrow.position.copy(p).addScaledVector(gd, 1.2).setY(p.y + lift + .03); arrow.rotation.y = Math.atan2(-gd.x, -gd.z); arrow.material.opacity = .45 + .2 * Math.sin(tt * 4); }
   beacon.visible = !done; beacon.position.copy(P[stopAt[nxt]]);
@@ -868,18 +912,31 @@ function tick(now) {
   dwell += ((ctx.panelOn() ? 1 : 0) - dwell) * (R0 ? 1 : Math.min(1, dt * 3));
   if (!overview) {
     // 到站時鏡頭拉高、往前下方看（走道只有約 2.6 m 寬，鏡頭退不遠；拉高才看得到中庭與該站物件）
-    if (moving && tt - lookT > 1.5) pitch *= 1 - (R0 ? 1 : Math.min(1, dt * 1.2));   // 走動時俯仰慢慢回正
-    const camH = VIEW.height + 1.1 * dwell + pitch * 2.5;
+    // 室內／戶外兩組取景，進出館門口約 1 秒內平滑換過去
+    outK += ((hL === 7 ? 1 : 0) - outK) * (R0 ? 1 : Math.min(1, dt * 2));
+    const dMin = mix(VIEW.dist[0], VIEW.outDist[0], outK), dMax = mix(VIEW.dist[1], VIEW.outDist[1], outK);
+    let camH = mix(VIEW.height, VIEW.outHeight, outK) + pitch * 2.5;
+    // 坡度（沿鏡頭朝向，上坡為正）：樓梯 4.2/10，草坡看前後 1.5 m 的地面高差；平滑後用來抬高／壓低注視點
+    cf.set(-Math.sin(yaw + lookOff), 0, -Math.cos(yaw + lookOff));   // 鏡頭朝向＝前進方向＋拖曳環顧的偏移
+    const g = stairK ? FH / 10 * cf.x : hL === 7 ? (outY(p.x + cf.x * 1.5, p.z + cf.z * 1.5) - outY(p.x - cf.x * 1.5, p.z - cf.z * 1.5)) / 3 : 0;
+    slopeS += (g - slopeS) * (R0 ? 1 : Math.min(1, dt * 4));
     headP.copy(p).addScaledVector(UP, 1.4);
+    // 答題時鏡頭拉高 1.1 m 看中庭；但 4–9 站背後就是往上一層的樓梯，拉高會撞到梯側鋼板、被擠到主角頭後面（2026-12-17 使用者回報第 5 站）
+    // → 拉高的位置被擋、不拉高反而退得比較遠時，改從樓梯底下拍（平滑切換）
+    let lowGoal = 0;
+    if (dwell > .02) { const hi = camRoom(p, dMin, dMax, camH + 1.1 * dwell); if (hi < dMin) lowGoal = camRoom(p, dMin, dMax, camH) > hi + .3 ? 1 : 0; }
+    lowK += (lowGoal - lowK) * (R0 ? 1 : Math.min(1, dt * 3));
+    camH += 1.1 * dwell * (1 - lowK);
     // 先看最遠位置被擋掉多少，再把距離平滑地收到區間內（拉近快、退後慢，避免鏡頭忽前忽後）
-    camPos.copy(p).addScaledVector(fw, -VIEW.dist[1]).addScaledVector(UP, camH);
-    const want = clamp(camFree(headP, camPos) * VIEW.dist[1], VIEW.dist[0], VIEW.dist[1]);
+    camAt(p, dMax, camH);
+    const want = clamp(camFree(headP, camPos) * dMax, dMin, dMax);
     camDist += (want - camDist) * (R0 ? 1 : Math.min(1, dt * (want < camDist ? 12 : 2)));
-    camPos.copy(p).addScaledVector(fw, -camDist).addScaledVector(UP, camH);
-    look.copy(p).addScaledVector(fw, 3 + 2 * dwell).addScaledVector(UP, 1.3 - .7 * dwell + pitch * 4);
+    camAt(p, camDist, camH);
+    const ahead = 3 + 2 * dwell;
+    look.copy(p).addScaledVector(cf, ahead).addScaledVector(UP, 1.3 - .7 * dwell + pitch * 4 + slopeS * ahead * VIEW.slopeLook);
     camClamp(headP, camPos);   // 比最短距離還窄時的保險
     // 視角：鏡頭被擋近時加寬一些，維持看得到的範圍
-    const fovGoal = clamp(fovBase + VIEW.closeBoost * (1 - (camDist - VIEW.dist[0]) / (VIEW.dist[1] - VIEW.dist[0])), VIEW.vfov[0], VIEW.vfov[1] + VIEW.closeBoost);
+    const fovGoal = clamp(fovBase + VIEW.closeBoost * (1 - (camDist - dMin) / Math.max(.01, dMax - dMin)), VIEW.vfov[0], VIEW.vfov[1] + VIEW.closeBoost);
     fovNow += (fovGoal - fovNow) * (R0 ? 1 : Math.min(1, dt * 3));
     if (Math.abs(cam.fov - fovNow) > .05) { cam.fov = fovNow; cam.updateProjectionMatrix(); }
     if (first || R0) { cam.position.copy(camPos); first = false; } else cam.position.lerp(camPos, Math.min(1, dt * 8));
