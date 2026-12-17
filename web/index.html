@@ -662,10 +662,10 @@ nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft
 }
 
 /* ===== 人生旅程 3D 全螢幕疊層（#j3d）：由 prototypes/journey-3d.html 的樣式整合，全部限定在 .j3d 之內 =====
-   疊層本身是捲動容器；深色主題自帶變數，不吃上面頁面的淺色變數。 */
+   2026-12-17 場景改成達賢圖書館、自由走動：疊層不再捲動，起始卡改成浮層。深色主題自帶變數，不吃上面頁面的淺色變數。 */
 html.j3d-open, html.j3d-open body { overflow: hidden; }
 .j3d { --bg: #070B0D; --ink: #E8F0EE; --muted: #8FA3A6; --line: #22313A; --accent: #5BE3B0; --warn: #F2A65A; --panel: rgba(10,16,19,.88);
-  position: fixed; inset: 0; z-index: 1000; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain;
+  position: fixed; inset: 0; z-index: 1000; overflow: hidden; overscroll-behavior: contain;
   background: var(--bg); color: var(--ink); font-family: var(--font-body); font-size: 16px; line-height: 1.5; color-scheme: dark; }
 .j3d[hidden] { display: none; }
 .j3d, .j3d * { box-sizing: border-box; }
@@ -731,7 +731,8 @@ html.j3d-open, html.j3d-open body { overflow: hidden; }
 
 /* 捲軸：開場一屏＋每站一段；未回答的站後面不延伸，答完才變長 */
 .j3d #g3Track { position: relative; z-index: 1; cursor: grab; touch-action: none; }   /* 觸控手勢全部交給程式：往下拉前進、往上推後退、左右環顧 */
-.j3d .start { min-height: 100vh; min-height: 100svh; display: grid; place-items: center; padding: 80px 20px 40px; text-align: center; }
+.j3d .start { position: fixed; inset: 0; z-index: 15; overflow-y: auto; display: grid; place-items: center; padding: 80px 20px 40px; text-align: center; background: rgba(4,8,10,.45); }
+.j3d.started .start { display: none; }
 .j3d .start-box { max-width: 560px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 26px 22px; backdrop-filter: blur(6px); cursor: auto; }
 .j3d .start h1 { margin: 0 0 6px; font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 700; }
 .j3d .start p { color: var(--muted); margin: 0 0 16px; line-height: 1.6; }
@@ -740,8 +741,22 @@ html.j3d-open, html.j3d-open body { overflow: hidden; }
 .j3d .chars button img { width: 100%; height: 120px; object-fit: contain; display: block; }
 .j3d .chars button[aria-pressed="true"] { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(91,227,176,.25); }
 .j3d .chars small { display: block; color: var(--muted); font-size: .75rem; }
-.j3d .seg { height: 150vh; }
-.j3d .end-pad { height: 40vh; }
+/* 手機搖桿（左下）與跳躍按鈕（右下）：只在觸控螢幕、出發之後出現（整合方案 #5） */
+.j3d .g3-stick, .j3d .g3-jump { display: none; }
+@media (hover: none) and (pointer: coarse) {
+  .j3d.started .g3-stick { display: block; position: fixed; z-index: 11; left: max(18px, env(safe-area-inset-left, 0px)); bottom: max(22px, env(safe-area-inset-bottom, 0px)); width: 116px; height: 116px;
+    border-radius: 50%; background: rgba(10,16,19,.55); border: 1px solid var(--line); touch-action: none; }
+  .j3d.started .g3-stick i { position: absolute; left: 50%; top: 50%; width: 50px; height: 50px; margin: -25px 0 0 -25px; border-radius: 50%; background: rgba(91,227,176,.35); border: 2px solid var(--accent); pointer-events: none; }
+  .j3d.started .g3-jump { display: grid; place-items: center; position: fixed; z-index: 11; right: max(18px, env(safe-area-inset-right, 0px)); bottom: max(34px, env(safe-area-inset-bottom, 0px)); width: 72px; height: 72px;
+    border-radius: 50%; font: inherit; font-weight: 700; color: var(--ink); background: rgba(10,16,19,.7); border: 1px solid var(--accent); touch-action: manipulation; }
+  .j3d.started .panel.on ~ .g3-stick, .j3d.started .panel.on ~ .g3-jump { visibility: hidden; }   /* 手機題目面板在底部時先收起 */
+}
+/* 沒有 WebGL：只留題目面板，用按鈕換站 */
+.j3d .g3-nav { display: none; }
+.j3d.no-gl.started .g3-nav { display: flex; gap: 8px; position: fixed; z-index: 13; left: 50%; top: 70px; transform: translateX(-50%); }
+/* 第一次載入場景時的提示 */
+.j3d .g3-loading { display: none; }
+.j3d.loading.started .g3-loading { display: block; position: fixed; z-index: 9; left: 50%; top: 45%; transform: translateX(-50%); color: var(--muted); font-size: .95rem; }
 .j3d .cont { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 11; font-size: .85rem; color: var(--muted); background: var(--panel);
   border: 1px solid var(--line); border-radius: 99px; padding: 6px 14px; pointer-events: none; transition: opacity .3s; }
 
@@ -910,7 +925,7 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
     <section class="start" aria-labelledby="g3StartTitle">
       <div class="start-box">
         <h1 id="g3StartTitle" tabindex="-1">人生旅程</h1>
-        <p>往下捲動，沿著道路走過人生的幾個關卡。每一站只問一題，答完再繼續往前走。答案會寫進下方的試算；報酬率、通膨等數字是教學假設，不是預測。</p>
+        <p>從政大達賢圖書館前的草坡出發，一層一層爬到 8 樓，走過人生的幾個關卡。每一站只問一題，答完再往下一站走。答案會寫進下方的試算；報酬率、通膨等數字是教學假設，不是預測。</p>
         <div class="chars" role="group" aria-label="選擇角色">
           <button type="button" data-char="william" data-g="m" aria-pressed="false"><img src="img/characters/william/01-first-job.webp" alt="">William<small>男</small></button>
           <button type="button" data-char="vivian" data-g="f" aria-pressed="false"><img src="img/characters/vivian/01-first-job.webp" alt="">Vivian<small>女</small></button>
@@ -918,18 +933,20 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
         </div>
         <div class="range" style="margin-bottom:6px"><label for="g3Age" style="white-space:nowrap">現在幾歲</label><input id="g3Age" type="range" min="20" max="60" step="1" value="30"><output id="g3AgeOut" for="g3Age">30 歲</output></div>
         <p class="note" style="margin:0 0 14px">角色只用來挑預設年齡與造型，不影響任何金額。</p>
-        <button type="button" class="btn main" id="g3Go">出發 ↓</button><p class="note" style="margin:10px 0 0"><span class="kb-only">按住 <kbd>W</kbd> 或往下捲動前進，<kbd>A</kbd><kbd>D</kbd> 或左右拖曳畫面環顧四周，<kbd>空白鍵</kbd> 跳起來吃金幣、跳過紅色消費陷阱。<kbd>Esc</kbd> 離開旅程。</span><span class="touch-only">手指在畫面上往下拉前進、往上推後退，左右滑動環顧四周，點一下畫面跳起來吃金幣、跳過紅色消費陷阱。</span></p>
+        <button type="button" class="btn main" id="g3Go">出發</button><p class="note" style="margin:10px 0 0"><span class="kb-only"><kbd>W</kbd><kbd>S</kbd> 前進後退、<kbd>A</kbd><kbd>D</kbd> 左右移動，拖曳畫面或 <kbd>←</kbd><kbd>→</kbd> 轉向，<kbd>Shift</kbd> 加速，<kbd>空白鍵</kbd> 跳起來吃金幣、跳過紅色消費陷阱。跟著地上的箭頭走到發光的站點。<kbd>Esc</kbd> 離開旅程。</span><span class="touch-only">左下搖桿走動、拖曳畫面轉向，點一下畫面或按「跳」跳起來吃金幣、跳過紅色消費陷阱。跟著地上的箭頭走到發光的站點。</span></p>
         <p class="note credit">背景音樂：〈Bit Shift〉Kevin MacLeod（<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>），依 <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> 授權使用。</p>
       </div>
     </section>
-    <div id="g3Segs"></div>
-    <div class="end-pad"></div>
   </main>
 
   <aside class="panel" id="g3Panel" aria-live="polite" aria-labelledby="g3PTitle"></aside>
-  <div class="cont" id="g3Cont" aria-hidden="true"><span class="kb-only">按住 <kbd>W</kbd> 前往下一站</span><span class="touch-only">手指往下拉，前往下一站</span></div>
+  <div class="cont" id="g3Cont" aria-hidden="true">跟著地上的箭頭，走到下一站的光柱</div>
+  <div class="g3-stick" id="g3Stick" aria-hidden="true"><i></i></div>
+  <button type="button" class="g3-jump" id="g3Jump" aria-label="跳">跳</button>
+  <nav class="g3-nav" id="g3Nav" aria-label="換站"><button type="button" class="btn" data-nav="-1">上一站</button><button type="button" class="btn main" data-nav="1">下一站</button></nav>
+  <p class="g3-loading" aria-live="polite">載入達賢圖書館場景中…</p>
   <div class="tip" id="g3Tip" aria-live="polite"></div>
-  <div class="keys" aria-label="操作說明"><div><kbd>W</kbd><kbd>S</kbd> 前進／後退</div><div><kbd>A</kbd><kbd>D</kbd> 左右環顧</div><div><kbd>空白鍵</kbd> 跳起來吃金幣</div><div class="kb-only"><kbd>M</kbd> 聲音開／關</div><div class="small">也可以捲動、拖曳畫面</div></div>
+  <div class="keys" aria-label="操作說明"><div><kbd>W</kbd><kbd>S</kbd> 前進／後退</div><div><kbd>A</kbd><kbd>D</kbd> 左右移動</div><div><kbd>←</kbd><kbd>→</kbd> 轉向（或拖曳畫面）</div><div><kbd>空白鍵</kbd> 跳起來吃金幣</div><div class="kb-only"><kbd>M</kbd> 聲音開／關</div></div>
   <p class="sr" id="g3SrStop" aria-live="polite"></p>
 </div>
 

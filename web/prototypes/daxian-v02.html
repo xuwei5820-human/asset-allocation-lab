@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>達賢圖書館場景夜景原型 v0.2</title>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.min.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.187.0/examples/jsm/" } }
+</script>
+<style>
+/* 夜景原型 v0.2（2026-12-16）：依使用者「太粗糙、再暗或改晚上」意見，改成夜晚並提高細緻度；不接正式頁資料。
+   尺寸是 Claude 依官方 360 環景與照片目測推估的「暫定值」，不是建築圖面數字。 */
+:root { --ink: #E8F0EE; --muted: #A2AFAA; --line: #2A3A40; --accent: #5BE3B0; --panel: rgba(8,13,15,.84);
+  --font: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0B1114; color: var(--ink); font-family: var(--font); }
+#gl { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; touch-action: none; }
+.hud { position: fixed; top: 12px; left: 12px; max-width: min(420px, calc(100vw - 24px)); background: var(--panel); border: 1px solid var(--line);
+  border-radius: 14px; padding: 12px 14px; font-size: 14px; line-height: 1.5; backdrop-filter: blur(6px); }
+.hud h1 { margin: 0 0 4px; font-size: 15px; font-weight: 700; }
+.hud .now { font-size: 18px; font-weight: 700; color: var(--accent); }
+.hud .now small { color: var(--muted); font-weight: 500; font-size: 14px; margin-left: 6px; }
+.hud .help { color: var(--muted); font-size: 13px; margin-top: 6px; }
+kbd { display: inline-block; min-width: 1.6em; padding: 0 5px; border: 1px solid #3C4C52; border-bottom-width: 2px; border-radius: 5px; background: #0D1518; font-size: 12px; text-align: center; }
+.stops { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 8px; }
+.stops button, .tools button { font: inherit; font-size: 13px; color: var(--ink); background: #13201F; border: 1px solid var(--line); border-radius: 8px; padding: 3px 8px; cursor: pointer; }
+.stops button[aria-current="true"] { background: var(--accent); color: #062018; border-color: var(--accent); font-weight: 700; }
+.tools { position: fixed; top: 12px; right: 12px; display: flex; gap: 6px; flex-wrap: wrap; justify-content: flex-end; }
+.tools button[aria-pressed="true"] { border-color: var(--accent); color: var(--accent); }
+.note { position: fixed; bottom: 10px; left: 12px; right: 12px; color: var(--muted); font-size: 12px; text-shadow: 0 1px 2px #000; pointer-events: none; }
+</style>
+</head>
+<body>
+<canvas id="gl"></canvas>
+<div class="hud">
+  <h1>達賢圖書館場景・夜景原型 v0.2</h1>
+  <div class="now" id="now">0 出發<small>草坡步道</small></div>
+  <div class="stops" id="stops"></div>
+  <div class="help"><kbd>W</kbd><kbd>S</kbd>／滾輪 前進後退・<kbd>A</kbd><kbd>D</kbd> 左右平移（<kbd>Shift</kbd> 加速）・拖曳或 <kbd>←</kbd><kbd>→</kbd> 轉向・地上箭頭指往下一站・<kbd>K</kbd> 對話・<kbd>0</kbd>–<kbd>9</kbd> 跳站・<kbd>O</kbd> 俯瞰・<kbd>C</kbd> 剖面</div>
+</div>
+<div class="tools">
+  <button type="button" id="bView" aria-pressed="false">俯瞰（O）</button>
+  <button type="button" id="bCut" aria-pressed="false">剖面：拿掉屋頂與正面（C）</button>
+</div>
+<div class="note">尺寸為依官方 360 環景與照片目測的暫定值；畫面全部程式繪製，照片只作參考（出處將附於遊戲結尾）。</div>
+<script type="module" src="daxian-v02.js"></script>
+</body>
+</html>
