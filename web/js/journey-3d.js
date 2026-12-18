@@ -307,7 +307,7 @@ $("panel").addEventListener("click", (e) => {
   if (b.dataset.act === "ok" && q && q.type === "choice") { const v = pendOf(q.key); pend = null; answer(v !== null ? [[q.key, v]] : [], true); }
   if (b.dataset.act === "def" && q) pend = null, answer(keysOf(q).map((k) => [k, defOf(k)]), true);
   if (b.dataset.act === "again") { G = AAL.reset(); resetGame(); syncStart(); panelDone = -1; if (scene) { scene.refresh(); scene.goStop(0); } else { at = 0; target = 0; } showStart(true); $("startTitle").focus({ preventScroll: true }); }
-  if (b.dataset.act === "result") { close(); AAL.showResults(); }   // 只有這個按鈕會打開下面的進階調整（D-2026-12-13-06）
+  if (b.dataset.act === "result") { close(true); AAL.showResults(); }   // 只有這個按鈕會打開下面的進階調整（D-2026-12-13-06）
   if (b.dataset.act === "mail") openMail(b);
 });
 $("panel").addEventListener("input", (e) => {
@@ -430,16 +430,16 @@ function open() {
   SND.music(true);   // 打開旅程（點按鈕＝使用者操作）就開始背景音樂
   (started ? root : $("startTitle")).focus({ preventScroll: true });
 }
-function close() {
+function close(toResults) {
   if (!isOpen) return;
   isOpen = false; IN.keys.clear(); endStick(); drag = null;
   document.documentElement.classList.remove("dragging", "j3d-open");
   root.hidden = true;
   scene && scene.pause();
   SND.music(false); SND.stopVoice();
-  if (opener && opener.isConnected) { try { opener.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ } }
+  if (toResults !== true && opener && opener.isConnected) { try { opener.focus({ preventScroll: true }); } catch (e) { /* 忽略 */ } }
 }
-$("exit").addEventListener("click", close);
+$("exit").addEventListener("click", () => close());
 // 正式頁的「開始人生旅程」「玩人生旅程」按鈕：捕獲階段攔下，避免 app.js 的捲動
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest('[data-intro-go="journey"], #jOpen');
