@@ -424,10 +424,14 @@ const flightZ = (k) => eN(k + 1) + .8;
 for (let k = 2; k <= 7; k++) { const y0 = yL(k), z = flightZ(k), N = 24, run = 10 / N, rise = FH / N, L = Math.hypot(10, FH), a = Math.atan2(FH, 10);
   for (let i = 0; i < N; i++) { const x = -5 + (i + .5) * run, y = y0 + (i + 1) * rise;
     inst(M.terrazzo, x, y - .03, z, run + .02, .06, 1.3); inst(M.darkSteel, x - run / 2 + .01, y - rise / 2, z, .02, rise, 1.3); }
+  // 欄杆（扁鋼＋扶手）只做到梯頂平台邊 x = 4.2（2026-12-18：原本伸進平台到 x = 5，擋住出梯後往北走的路，主角卡在扶手後面）
+  const RX = 4.2, RL = L * (RX + 5) / 10;
   [-.7, .7].forEach((dz) => { const s = new THREE.Mesh(new THREE.BoxGeometry(L, .36, .05), M.steel); s.position.set(0, y0 + FH / 2 - .1, z + dz); s.rotation.z = a; building.add(s);
-    for (let b = .15; b < 10; b += .12) inst(M.steel, -5 + b, y0 + b * FH / 10 + .6, z + dz * 1.02, .012, 1.05, .05);
-    inst(M.steel, 0, y0 + FH / 2 + 1.13, z + dz * 1.02, L, .05, .07, 0, null, 0, a); });
-  boxMM(4.2, yL(k + 1) - .2, eN(k + 1), 5.8, yL(k + 1), z + .7, M.terrazzo, 1, building); }
+    for (let b = .15; b < RX + 5; b += .12) inst(M.steel, -5 + b, y0 + b * FH / 10 + .6, z + dz * 1.02, .012, 1.05, .05);
+    inst(M.steel, (RX - 5) / 2, y0 + (RX + 5) / 2 * FH / 10 + 1.13, z + dz * 1.02, RL, .05, .07, 0, null, 0, a); });
+  boxMM(4.2, yL(k + 1) - .2, eN(k + 1), 5.8, yL(k + 1), z + .7, M.terrazzo, 1, building);
+  // 梯頂平台底下的清水模支撐墩（2026-12-18）：補滿平台下、梯身高處東側的小凹角——走出下一層的梯頂平台往北時，主角會鑽進這個凹角卡住 0.3–0.7 秒
+  if (k >= 3) boxMM(5, y0, eN(k + 1), 5.8, yL(k + 1) - .2, z + .8, M.concrete, 1.8, building); }   // 南面略凸出梯側鋼板（z + .8），格子對齊時才不會留下 12.5 cm 的凹槽
 
 /* ---------- 閱讀桌：實木塊＋白色隔板（朝中庭）＋檯燈；橄欖色木椅 ---------- */
 let DESKS = 0;
@@ -483,8 +487,8 @@ pt(PX1, Y2, 12); pt(9.4, Y2, 12.35); pt(8.1, Y2, 12.35); pt(8.1, Y2, 10.8); pt(8
 pt(5, Y2, 9.45, true);                                                          // 借還書櫃台前
 pt(4.4, Y2, 7.4); pt(1.6, Y2, 4.2); pt(0, Y2, 1, true);
 for (let k = 2; k <= 7; k++) { const y = yL(k), e = eN(k), z = flightZ(k);
-  // 走到樓梯起點西側再轉上樓梯、到頂先往東跨下樓梯再往北（不擦過扶手、不穿過欄杆）
-  pt(-3.6, y, e - .5); pt(-5.9, y, e - .55); pt(-5.9, y, z); pt(-5, y, z); pt(5, yL(k + 1), z); pt(5.55, yL(k + 1), z); pt(5.55, yL(k + 1), eN(k + 1) - .35); pt(3.6, yL(k + 1), eN(k + 1) - .55);
+  // 走到樓梯起點西側再轉上樓梯、到頂先往東跨下樓梯再往北（不擦過扶手、不穿過欄杆）；梯頂平台可走的範圍是 x 4.45–5.5，路線走 5.3（原 5.55 會擦到挑空邊，2026-12-18 routeCheck 檢出）
+  pt(-3.6, y, e - .5); pt(-5.9, y, e - .55); pt(-5.9, y, z); pt(-5, y, z); pt(5, yL(k + 1), z); pt(5.3, yL(k + 1), z); pt(5.3, yL(k + 1), eN(k + 1) - .35); pt(3.6, yL(k + 1), eN(k + 1) - .55);
   pt(0, yL(k + 1), eN(k + 1) - .55, true); }
 const D = [0]; for (let j = 1; j < P.length; j++) D.push(D[j - 1] + P[j].distanceTo(P[j - 1]));
 const SD = stopAt.map((j) => D[j]), TOTAL = D[D.length - 1];
@@ -578,12 +582,40 @@ const enterFlight = (k, x, z) => k >= 2 && k <= 7 && x > -5.6 && x < 5.6 && Math
 const OUT_X = 46, OUT_Z1 = ZSTREET + 4, GATE_X0 = PX1 - .5, GATE_X1 = XE + .4;   // 戶外可走範圍；戶外↔館內只能經過入口通道與柱廊這段
 function outY(x, z) { if (z <= ZS + 2.2 && x > GATE_X0 && x < GATE_X1) return 5.03; return hT(x, z) + (Math.abs(x - PX) < 3.6 && z > ZS + 2.4 ? .06 : 0); }
 const hp = new THREE.Vector3(); let hL = 7, stairK = 0;   // 主角位置、所在樓層（0–6＝2–8 樓，7＝戶外）、正在走第幾段樓梯（0＝不在樓梯上）
+// 樓梯轉口（2026-12-18 逐段實測 6 段梯後修正，使用者回報「上樓梯常常卡到」）：
+//  1. 梯側鋼板的碰撞邊界落在中線外 1.02–1.10 m（依 12.5 cm 格子對齊而不同段不同），原本 1 m 的吸入範圍差幾公分 → 貼著鋼板走吸不進去；
+//     改成梯口前到第一階（x −5.6～−4.4）往東走 1.15 m 內、梯底 2 m 內（到 x −3.6，梯面 0.6 m 以下）明確往中線靠（偏北 ≥ 30°）1.25 m 內就吸進梯面；
+//     走廊中線離梯中線只有 1.25–1.3 m，放到 1.2 m 時沿走廊往東走會被誤吸上樓梯（實測），所以往東走的範圍不再放寬。
+//  2. 梯頂出口在 x = 5，但梯側扶手一路伸進平台到 x ≈ 5.1，主角半徑 22 cm → 出梯後往北被扶手擋住、往西北會卡在扶手後；改成扶手做到平台邊 x = 4.2 為止（見「樓梯」）。
+//  3. 剛到梯頂往北、西北走，會因為「往西」又被吸回樓梯往下走；改成判斷這一步想走的方向（wantX／wantZ），
+//     從梯頂踏進樓梯要「主要往西」（與正西夾角 < 37°）；剛爬到梯頂（最後 15 cm）往側邊或斜後方走＝走出到平台，梯底同理。
+//  4. 在梯上往側邊按（鏡頭沒對準樓梯）原本完全不動、鏡頭也不會自己轉 → 改成沿原本上下樓的方向（stairDir）繼續走；
+//     梯底 1.4 m 內往側邊走則直接跨回走廊（被吸上梯面後才發現走錯，不必走到梯口才能離開）。
+const TOP_X = 5, BOT_X = -5.35;   // 梯底出口：梯側鋼板碰撞到 x ≈ −5.13，在 −5 就離開樓梯的話往南、往北都會被鋼板角擋住
+// 梯口兩端先對正中線，進出才不會卡到梯側：可偏離中線的寬度在梯口前 60 cm 內由 42 cm 漸縮到 12 cm（原本在 ±4.8 一下子縮，往斜前方按會在那裡來回抖、走不出去）
+const hwAt = (x) => .12 + (STAIR_HW - .12) * clamp((4.85 - Math.abs(x)) / .6, 0, 1);
+let stairDir = 1;   // 在梯上最後一次往哪走：1＝上樓（往東）、−1＝下樓
+let wantX = 0, wantZ = 0;   // 這一步想走的方向（單位向量）；沿牆滑動時拆出的單軸試步不改它
 function tryMove(nx, nz) {
-  if (stairK) { const k = stairK, hw = nx < -4.8 || nx > 4.8 ? .12 : STAIR_HW; nz = clamp(nz, flightZ(k) - hw, flightZ(k) + hw);   // 梯口兩端先對正中線，進出才不會卡到梯側
-    if ((nx <= -5 && nx < hp.x) || (nx >= 5 && nx > hp.x)) { const L = nx <= -5 ? k - 2 : k - 1; if (!freeAt(L, nx, nz)) return false; stairK = 0; hL = L; hp.set(nx, Y2 + L * FH, nz); return true; }   // 只有往外走才離開樓梯（剛從梯口外被吸進來、還在往梯面走時不算）
+  if (stairK) { const k = stairK, fz = flightZ(k), sl = Math.hypot(nx - hp.x, nz - hp.z);
+    // 梯底 1.4 m 內（梯面 0.6 m 以下）往側邊走、已經貼到梯面邊：跨回旁邊的走廊（與「往中線靠就吸進梯面」對稱；北側是書牆，通常只有南側走得出去）
+    if (hp.x < -3.6 && Math.abs(wantZ) >= .7 && Math.abs(hp.z - fz) >= hwAt(hp.x) - .02 && (hp.z - fz) * wantZ > 0) {
+      const zo = fz + Math.sign(wantZ) * 1.2; if (freeAt(k - 2, hp.x, zo)) { stairK = 0; hL = k - 2; hp.set(hp.x, Y2 + hL * FH, zo); return true; } }
+    const side = Math.abs(wantZ) >= Math.abs(wantX);
+    if (side && stairDir > 0 && hp.x >= 4.85) nx = hp.x + sl;            // 剛爬到梯頂、往側邊或斜後方走：走出到平台（不會被當成往回下樓）
+    else if (side && stairDir < 0 && hp.x <= -4.85) nx = hp.x - sl;      // 剛下到梯底、往側邊走：走出到樓板
+    else if (Math.abs(wantX) < .3) nx = hp.x + stairDir * sl;            // 幾乎垂直梯身（鏡頭沒對準樓梯）：沿原本上／下樓方向繼續走，不會原地不動
+    else stairDir = Math.sign(wantX);
+    nz = clamp(nz, fz - hwAt(nx), fz + hwAt(nx));
+    if ((nx <= BOT_X && nx < hp.x) || (nx >= TOP_X && nx > hp.x)) { const L = nx <= BOT_X ? k - 2 : k - 1; if (!freeAt(L, nx, nz)) return false; stairK = 0; hL = L; hp.set(nx, Y2 + L * FH, nz); return true; }   // 只有往外走才離開樓梯
     hp.set(nx, stairY(k, nx), nz); return true; }
-  if (hL < 7) for (const [k, ok] of [[hL + 2, nx < -3.6 && nx > hp.x], [hL + 1, nx > 3.6 && nx < hp.x]])   // 從下方樓梯口或上方平台踏進樓梯
-    if (ok && enterFlight(k, nx, nz)) { stairK = k; hp.set(nx, stairY(k, nx), clamp(nz, flightZ(k) - .12, flightZ(k) + .12)); return true; }
+  if (hL < 7) {   // 從下方梯口或上方平台踏進樓梯
+    let k = hL + 2;
+    if (k <= 7 && nx > -5.6 && nx < -3.6) { const fz = flightZ(k), d0 = Math.abs(hp.z - fz), d1 = Math.abs(nz - fz);
+      if ((nx > hp.x && d1 < (hp.x < -4.4 ? 1.15 : 1)) || (d1 < 1.25 && d1 < d0 - 1e-4 && wantX > -.3 && Math.abs(wantZ) > .5)) { stairK = k; stairDir = nx < hp.x ? -1 : 1; hp.set(nx, stairY(k, nx), clamp(nz, fz - .12, fz + .12)); return true; } }
+    k = hL + 1;
+    if (k >= 2 && k <= 7 && nx < hp.x && wantX < -.8 && enterFlight(k, nx, nz)) { const fz = flightZ(k); stairK = k; stairDir = -1; hp.set(nx, stairY(k, nx), clamp(nz, fz - .12, fz + .12)); return true; }
+  }
   let L = hL, gate = nx > GATE_X0 && nx < GATE_X1;
   if (hL === 7 && nz <= ZS + .05) { if (!gate) return false; L = 0; } else if (hL === 0 && nz > ZS + .05) { if (!gate) return false; L = 7; }
   if (L === 7 && (Math.abs(nx) > OUT_X || nz > OUT_Z1)) return false;
@@ -591,9 +623,12 @@ function tryMove(nx, nz) {
   hL = L; hp.set(nx, L === 7 ? outY(nx, nz) : Y2 + L * FH, nz); return true;
 }
 function walk(dx, dz) {   // 每步最多 15 cm；撞到東西就沿著牆滑（只走得動的那個方向）
-  const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .15)); let moved = 0;
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dz) / .15)), len = Math.hypot(dx, dz) || 1; let moved = 0; wantX = dx / len; wantZ = dz / len;
+  // 斜走被擋時先試分量大的那一軸；差不多大（斜 45° 附近）先試南北向：館內走廊東西向、轉口（欄杆缺口、梯頂平台）南北向，
+  // 先試東西向會沿著梯頂平台往西漂、卡在挑空邊（2026-12-18 實測）
+  const zFirst = Math.abs(dz) > Math.abs(dx) * .85;
   for (let s = 0; s < n; s++) { const x0 = hp.x, z0 = hp.z, ax = dx / n, az = dz / n;
-    if (!tryMove(x0 + ax, z0 + az) && !tryMove(x0 + ax, z0) && !tryMove(x0, z0 + az)) break; moved += Math.hypot(hp.x - x0, hp.z - z0); }
+    if (!tryMove(x0 + ax, z0 + az) && !(zFirst ? tryMove(x0, z0 + az) || tryMove(x0 + ax, z0) : tryMove(x0 + ax, z0) || tryMove(x0, z0 + az))) break; moved += Math.hypot(hp.x - x0, hp.z - z0); }
   return moved;
 }
 // 檢查路線本身有沒有穿過東西（測試用：__daxian.routeCheck()）
@@ -896,10 +931,12 @@ function tick(now) {
     gd.copy(at(Math.min(nd + 2.5, D[b])).p).sub(p).setY(0); }
   if (follow) {
     let ty = null;
-    if (onRoute && routeDir > 0 && !done && gd.lengthSq() > .25) ty = Math.atan2(-gd.x, -gd.z);
+    // 按住前進卻幾乎走不動（面對牆角、梯側鋼板）時，原本鏡頭不會轉、就一直卡著（2026-12-18 實測：2 樓往樓梯斜走會停在展示櫃角落）→ 在路線附近就轉回路線前方
+    const stuckFwd = moved < .3 * Math.hypot(mx, mz);
+    if (onRoute && (routeDir > 0 || stuckFwd) && !done && gd.lengthSq() > .25) ty = Math.atan2(-gd.x, -gd.z);
     else if (moved > .45 * Math.hypot(mx, mz)) ty = Math.atan2(-mvx, -mvz);
     if (ty !== null) { const d = Math.atan2(Math.sin(ty - yaw), Math.cos(ty - yaw));
-      if (Math.abs(d) < 2.1) { yaw += R0 ? d : d * Math.min(1, dt * VIEW.follow); fw.set(-Math.sin(yaw), 0, -Math.cos(yaw)); rt.set(-fw.z, 0, fw.x); } } }
+      if (Math.abs(d) < 2.1 || stuckFwd) { yaw += R0 ? d : d * Math.min(1, dt * VIEW.follow); fw.set(-Math.sin(yaw), 0, -Math.cos(yaw)); rt.set(-fw.z, 0, fw.x); } } }
   // 停下回正（2026-12-17）：站著不動 1.5 秒、題目面板關著、沒在環顧、沒有對話泡泡時，鏡頭慢慢轉向下一站（地上箭頭的方向）
   if (moving || f || s) moveT = tt;
   if (!overview && !done && yawGoal === null && !IN.dragging && !ctx.panelOn() && dwell < .05 && sayIdx < 0 && tt - moveT > VIEW.idleTurn && tt - lookT > VIEW.idleTurn && gd.lengthSq() > .25) {
