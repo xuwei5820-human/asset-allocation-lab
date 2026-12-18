@@ -2335,7 +2335,9 @@
     const was = t.hidden; t.hidden = false;
     // 圖表在隱藏時建立的尺寸是 0，顯示後要重新量一次
     if (was && typeof Chart !== "undefined") requestAnimationFrame(() => Object.values(Chart.instances || {}).forEach((c) => c.resize()));
-    t.scrollIntoView({ behavior: "auto" });
+    // 手機：關掉全螢幕層後版面與網址列高度要過一兩個畫格才穩定，只捲一次會被吃掉而停在開場畫面，所以分次補捲
+    const go = () => { const y = t.getBoundingClientRect().top + window.scrollY; window.scrollTo(0, Math.max(0, y)); };
+    go(); requestAnimationFrame(() => { go(); requestAnimationFrame(go); }); setTimeout(go, 120); setTimeout(go, 400);
     if (was && !reduce) setTimeout(rollIn, 250);   // 數字從 0 滾到實際值（2026-12-18）
   }
   window.AAL_GAME = Object.freeze({ get: gameGet, set: gameSet, setProfile: gameSetProfile, reset: gameReset, showResults, mailForm: (ctx) => mailFormHTML(ctx) });
