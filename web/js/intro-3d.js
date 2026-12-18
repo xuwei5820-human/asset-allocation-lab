@@ -218,7 +218,7 @@ async function start3D() {
   }
   addEventListener("resize", layout); layout();
 
-  let mouseX = 0, mouseY = 0, camX = 0, camY = 0, stage = targetStage(), t = 0, last = performance.now(), running = false, shown = false;
+  let mouseX = 0, mouseY = 0, camX = 0, camY = 0, stage = targetStage(), t = 0, last = performance.now(), running = false, shown = false, rafId = 0;
   addEventListener("pointermove", (e) => { mouseX = e.clientX / innerWidth * 2 - 1; mouseY = e.clientY / innerHeight * 2 - 1; }, { passive: true });
   function frame(now) {
     if (!running) return;
@@ -233,17 +233,18 @@ async function start3D() {
     camera.position.x = camX; camera.position.y = camY; camera.lookAt(group.position.x * .4, group.position.y * .4, 0);
     composer.render();
     if (!shown) { shown = true; intro.classList.add("is-3d"); }   // 第一格畫好才換掉 2D
-    requestAnimationFrame(frame);
+    rafId = requestAnimationFrame(frame);
   }
   // 展示區在畫面上、且人生旅程全螢幕層沒有開著（html.j3d-open）時才繪製，避免兩個 3D 場景同時跑
   let inView = false;
   const journeyOpen = () => document.documentElement.classList.contains("j3d-open");
   const sync = () => {
     const want = inView && !journeyOpen();
-    if (want && !running) { running = true; last = performance.now(); requestAnimationFrame(frame); }
-    else if (!want) running = false;
+    // 停止時一併取消排好的下一格，避免短時間內停了又開時疊出兩條繪製迴圈
+    if (want && !running) { running = true; last = performance.now(); cancelAnimationFrame(rafId); rafId = requestAnimationFrame(frame); }
+    else if (!want) { running = false; cancelAnimationFrame(rafId); }
   };
   new IntersectionObserver(([en]) => { inView = en.isIntersecting; sync(); }).observe(intro);
   new MutationObserver(sync).observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
-  cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); running = false; intro.classList.remove("is-3d"); });
+  cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); running = false; cancelAnimationFrame(rafId); intro.classList.remove("is-3d"); });
 }

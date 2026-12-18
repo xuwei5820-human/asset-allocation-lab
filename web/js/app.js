@@ -232,7 +232,8 @@
 
   let S = clone(DEFAULTS);
   try { localStorage.removeItem("aal-mvp-v1"); } catch (e) {}   // 舊版存檔不再使用，避免財務資料殘留（審查 L-3）
-  try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); if (s) S = normalize(s); } catch (e) {}
+  try { const s = JSON.parse(localStorage.getItem(STORE_KEY) || "null"); if (s) S = normalize(s); }
+  catch (e) { try { localStorage.setItem(STORE_KEY + "-bad", localStorage.getItem(STORE_KEY)); } catch (e2) {} }   // 存檔讀不出來：先備份，免得下次存檔直接蓋掉
   const save = () => { try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch (e) {} };
 
   /* ---------- 問卷 ---------- */
@@ -982,10 +983,14 @@
     url: "/api/send-result",
     async send(email, report, website) {
       let res;
+      // 25 秒逾時：網路卡住時不讓按鈕一直停在「寄送中」（伺服器端 SMTP 本身 15 秒內會逾時）
+      const ac = typeof AbortController === "function" ? new AbortController() : null;
+      const timer = ac ? setTimeout(() => ac.abort(), 25000) : 0;
       try {
         res = await fetch(this.url, { method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ email, consent: true, report, website: website || "" }) });
+          body: JSON.stringify({ email, consent: true, report, website: website || "" }), signal: ac ? ac.signal : undefined });
       } catch (e) { return "network"; }
+      finally { clearTimeout(timer); }
       const data = await res.json().catch(() => ({}));
       return res.ok && data.ok ? null : (data.error || "send_failed");
     }
@@ -1061,8 +1066,10 @@
     if (!/^[^\s@,;]+@[^\s@,;]+\.[^\s@,;]+$/.test(email) || email.length > 254) { show("warn", MAIL_ERR.email); el.email.focus(); return; }
     if (!el.consent.checked) { show("warn", MAIL_ERR.consent); el.consent.focus(); return; }
     btn.disabled = true; show("pending", "寄送中…");
-    const err = await RESULT_TRANSPORT.send(email, buildMailReport(compute()), el.website.value);
-    btn.disabled = false;
+    let err;
+    try { err = await RESULT_TRANSPORT.send(email, buildMailReport(compute()), el.website.value); }
+    catch (e2) { err = "send_failed"; }   // 組報告出錯時也要把按鈕還原
+    finally { btn.disabled = false; }
     if (!err) { show("ok", "已寄出到 " + esc(email) + "。幾分鐘內沒收到的話，請看一下垃圾郵件匣。"); return; }
     show("warn", esc(MAIL_ERR[err] || MAIL_ERR.send_failed) +
       (["email", "consent", "rate"].includes(err) ? "" : ' <button type="button" class="icon-btn" data-mailto>改用我的郵件程式寄</button>'));
