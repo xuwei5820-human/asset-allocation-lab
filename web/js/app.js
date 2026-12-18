@@ -494,7 +494,7 @@
     Chart.defaults.plugins.legend.labels.usePointStyle = true;   // Design System v1：圖例用小圓點
     Chart.defaults.plugins.legend.labels.padding = 14;
     // 提示框：深墨綠底、數字等寬字（顏色讀 CSS 變數，深淺色一致）
-    Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: css("--brand"), titleColor: css("--brand-ink"), bodyColor: css("--brand-ink"),
+    Object.assign(Chart.defaults.plugins.tooltip, { backgroundColor: css("--brand") + "E6", titleColor: css("--brand-ink"), bodyColor: css("--brand-ink"),
       borderColor: css("--brand-line"), borderWidth: 1, cornerRadius: 8, padding: 10, boxPadding: 4, usePointStyle: true,
       bodyFont: { family: css("--font-num") }, titleFont: { family: css("--font-body"), weight: "600" } });
     Chart.defaults.plugins.tooltip.callbacks.label = function (ctx) {
@@ -694,9 +694,85 @@
   const clearAnim = (els) => els.forEach((el) => { el.style.opacity = ""; el.style.transform = ""; });
   // 1. KPI 數字從上一個顯示值滾動到新值；中途有新值時從目前數字改朝新目標，結束時一定是精確值
   const kpiState = {};
+  // 1a. 拖曳滑桿時數字直接跟手、不跑動畫（避免一直滾動干擾閱讀）；放開或打字、按按鈕才有滾動動畫（2026-12-18）
+  let dragging = false;
+  document.addEventListener("pointerdown", (e) => { if (e.target.matches && e.target.matches('input[type="range"]')) dragging = true; }, true);
+  ["pointerup", "pointercancel"].forEach((t) => document.addEventListener(t, () => { dragging = false; }, true));
+  // 1b. NumberFlow（MIT，github.com/barvian/number-flow）：逐位數滾動的數字元件；載入失敗就沿用 anime.js 版
+  let nfReady = false;
+  if (!reduce) import("https://cdn.jsdelivr.net/npm/number-flow@0.6.2/+esm")
+    .then(() => customElements.whenDefined("number-flow")).then(() => { nfReady = true; try { upgradeFlows(); if (!$("tool").hidden) update(); } catch (e) {} }).catch(() => {});
+  function makeFlow(kind) {
+    const nf = document.createElement("number-flow");
+    nf.locales = "zh-TW";
+    if (kind === "pct") { nf.format = { maximumFractionDigits: 1 }; nf.numberSuffix = "%"; }
+    else if (kind === "spct") { nf.format = { maximumFractionDigits: 1, signDisplay: "exceptZero" }; nf.numberSuffix = "%"; }
+    else { nf.format = { maximumFractionDigits: 0 }; nf.numberPrefix = "NT$"; }
+    nf.transformTiming = { duration: 900, easing: "cubic-bezier(.22,1,.36,1)" };
+    nf.spinTiming = { duration: 900, easing: "cubic-bezier(.22,1,.36,1)" };
+    return nf;
+  }
+  function flowTo(el, v) {
+    let nf = el.firstElementChild;
+    if (!nf || nf.tagName !== "NUMBER-FLOW") { nf = makeFlow(); el.textContent = ""; el.appendChild(nf); }
+    nf.animated = !dragging;
+    nf.update(Math.round(v));
+  }
+  // innerHTML 重畫的區塊：把 <span data-nf="key"> 換成同一個 number-flow 元素（保留舊值才會滾動）
+  const flowCache = {};
+  function placeFlows(box, vals) {
+    if (!nfReady) return;
+    Object.keys(vals).forEach((k) => {
+      const ph = box.querySelector('[data-nf="' + k + '"]'); if (!ph) return;
+      const kind = ph.dataset.kind || "money", v = vals[k]; if (!isFinite(v)) return;
+      const nf = flowCache[k] || (flowCache[k] = makeFlow(kind));
+      ph.replaceWith(nf); nf.animated = !dragging; nf.update(kind === "money" ? Math.round(v) : +(+v).toFixed(1));
+    });
+  }
+  // 配置表比例條：同一個 <i> 重複使用，寬度才有轉場
+  const barCache = {};
+  function placeBars(box, w) {
+    Object.keys(w).forEach((k) => {
+      const ph = box.querySelector('[data-bar="' + k + '"]'); if (!ph) return;
+      let bar = barCache[k];
+      if (!bar) { bar = barCache[k] = document.createElement("i"); bar.style.setProperty("--c", "var(" + ASSETS.find((a) => a.key === k).color + ")"); }
+      ph.replaceWith(bar);
+      requestAnimationFrame(() => { bar.style.width = Math.max(0, Math.min(100, w[k])) + "%"; });
+    });
+  }
+  // 滑到配置表某一列（或圓環某一塊）：圓環對應區塊浮起、其他列變淡、中間顯示該資產金額
+  let dAllocVals = [], dAllocHover = null;
+  function showAllocFocus(i) {
+    dAllocHover = i;
+    const list = $("dAllocList"), ch = charts.dAlloc, lab = document.querySelector("#tool .dalloc-center .small");
+    if (list) list.querySelectorAll("tbody tr").forEach((tr) => { const on = i != null && +tr.dataset.i === i; tr.classList.toggle("on", on); tr.classList.toggle("dim", i != null && !on); });
+    if (ch) { try { ch.setActiveElements(i == null ? [] : [{ datasetIndex: 0, index: i }]); ch.update("none"); } catch (e) {} }
+    const d = i == null ? null : dAllocVals[i];
+    if (lab) lab.textContent = d ? d.name + " " + d.w + "%" : "可配置金額";
+    if (d) countTo("dAllocTotal", d.amt); else countTo("dAllocTotal", compute().investable);
+  }
+
+  // 進場：儀表板剛出現時，所有 NumberFlow 數字從 0 滾到實際值（讓使用者看得到動態）
+  function rollIn() {
+    if (!nfReady) return;
+    try { upgradeFlows(); renderDash(compute()); } catch (e) {}   // 還是純文字的數字先換成 NumberFlow
+    document.querySelectorAll("#tool number-flow").forEach((nf) => {
+      const v = nf.value; if (!isFinite(v) || v === 0) return;
+      nf.animated = false; nf.update(0);
+      requestAnimationFrame(() => requestAnimationFrame(() => { nf.animated = true; nf.update(v); }));
+    });
+    Object.values(barCache).forEach((bar) => { const w = bar.style.width; bar.style.transition = "none"; bar.style.width = "0";
+      void bar.offsetWidth; bar.style.transition = ""; requestAnimationFrame(() => { bar.style.width = w; }); });
+  }
+  // 數字還是純文字（NumberFlow 晚於第一次計算才載入）時，載入後補換成 NumberFlow
+  function upgradeFlows() {
+    Object.keys(kpiState).forEach((id) => { const el = $(id), v = kpiState[id].v; if (el && isFinite(v) && /\d/.test(el.textContent) && !el.querySelector("number-flow")) { const nf = makeFlow(); nf.animated = false; el.textContent = ""; el.appendChild(nf); nf.update(Math.round(v)); } });
+  }
   function countTo(id, v) {
     const el = $(id), st = kpiState[id] || (kpiState[id] = { v: 0, a: null });
     if (st.a) { try { st.a.cancel(); } catch (e) {} st.a = null; }
+    if (nfReady && isFinite(v)) { try { flowTo(el, v); st.v = v; return; } catch (e) {} }
+    if (dragging && isFinite(v)) { st.v = v; el.textContent = fmt(v); return; }
     if (!animOK() || !isFinite(v) || !isFinite(st.v) || st.v === v) { st.v = isFinite(v) ? v : 0; el.textContent = fmt(v); return; }
     try {
       st.a = anime.animate(st, { v, duration: 600, ease: "outQuart", onUpdate: () => { el.textContent = fmt(st.v); },
@@ -735,7 +811,7 @@
     } catch (e) { clearAnim([el]); }
   }
   // 4. 訊息區新出現警示時輕微強調一次（比較警示數量，數字變動不會重複觸發）
-  const WARN_BOXES = ["houseMsg", "goalMsg", "fundMsg", "ageMsg", "efMsg", "riskMsg", "allocMsg", "projMsg"];
+  const WARN_BOXES = ["houseMsg", "goalMsg", "fundMsg", "ageMsg", "efMsg", "riskMsg", "allocMsg"];
   const warnCount = {};
   function pulseWarns() {
     WARN_BOXES.forEach((id) => {
@@ -1199,15 +1275,10 @@
       ASSETS.map((a) => `<tr><td><span class="swatch" style="background:var(${a.color})"></span>${a.name}</td><td class="num">${M.w[a.key]}%</td><td class="num">${fmt(R.investable * M.w[a.key] / 100)}</td><td class="num">${(cur[a.key] / curT * 100).toFixed(0)}%</td></tr>`).join("") +
       `</tbody>`;
     let amsg = "";
-    if (R.efGap > 0) amsg += `<div class="callout warn">緊急預備金還差 ${fmt(R.efGap)}。這筆缺口用每月自由現金流補（每月約 ${fmt(R.funding.efMonthly)}），不從現有投資扣；補足之前，每月可投入的金額會先扣掉這筆。</div>`;
+    // 2026-12-18 使用者要求刪除：預備金缺口提醒、每月定期定額提醒、可配置金額算式註記（預備金缺口在步驟 2 仍有提醒）
     const near = R.goals.filter((g) => g.years <= 3);
     if (near.length) amsg += `<div class="callout pending">「${near.map((g) => esc(g.name)).join("、")}」在 3 年內到期，這筆錢較適合放現金或短期債券，不要放進這個長期組合。</div>`;
     if (R.investable <= 0) amsg += `<div class="callout warn">扣掉已指派給目標的資金與已備妥的緊急預備金後，目前沒有可配置金額，表格金額為 0。比例仍可作為之後每月投入的參考。</div>`;
-    const monthlyInvest = Math.max(0, R.FCF - R.funding.efMonthly - R.totalC);   // 先扣預備金補足額（決策 D-B）
-    amsg += monthlyInvest > 0
-      ? `<div class="callout ok">每月自由現金流扣掉預備金補足額與目標應存後，還有 <strong class="num">${fmt(monthlyInvest)}</strong> 可定期定額，依此比例約為：${ASSETS.map((a) => a.name + " " + fmt(monthlyInvest * M.w[a.key] / 100)).join("、")}。</div>`
-      : `<div class="callout pending">每月自由現金流都已用在${R.funding.efMonthly > 0 ? "補預備金與" : ""}人生目標上，沒有額外可定期定額的金額。目標本身的月存款也可以照這個比例投入。</div>`;
-    amsg += `<p class="note">可配置金額＝金融資產 ${fmt(R.financial)} − 已指派給目標 ${fmt(R.assigned)} − 已備妥的緊急預備金 ${fmt(Math.min(R.Lavail, R.EFt))}。組合比例為教學範例，不是投資建議。</p>`;
     $("allocMsg").innerHTML = amsg;
 
     charts.compare.data.datasets = [
@@ -1248,11 +1319,7 @@
       { label: "實質餘額（扣通膨）", data: xy(P.points, "real"), borderColor: C("--c-gold"), backgroundColor: C("--c-gold"), borderWidth: 2, borderDash: [6, 4], order: 2 }
     ];
     charts.proj.update();
-    const shorts = P.events.filter((e) => e.shortfall > 0);
-    $("projMsg").innerHTML =
-      `<div class="callout ${shorts.length ? "warn" : "ok"}">起始 ${fmt(P.start)}、每月投入 ${fmt(P.contribution)}，第 ${P.years} 年名目餘額 <strong class="num">${fmt(P.final)}</strong>（實質約 ${fmt(P.finalReal)}）。` +
-      (P.events.length ? P.events.map((e) => `第 ${+e.year.toFixed(1)} 年付「${esc(e.name)}」${fmt(e.GT)}：付前 ${fmt(e.before)}，付後 ${fmt(e.after)}` + (e.shortfall > 0 ? `，<strong>此目標資金不足 ${fmt(e.shortfall)}</strong>` : "")).join("；") + "。" : "") +
-      `</div>`;
+    // 2026-12-18 使用者要求刪除：未來資產累積下方的試算摘要框（projMsg）
 
     pulseWarns();
     stateFlips({ fcf: R.FCF >= 0, ef: R.efGap <= 0, goal: R.goals.length ? feasible : undefined,
@@ -1300,9 +1367,15 @@
           callbacks: { title: (items) => items.length ? "第 " + items[0].parsed.x.toFixed(1) + " 年（" + (S.age + Math.floor(items[0].parsed.x)) + " 歲）" : "", label: (c) => " " + c.dataset.label + "：" + fmt(c.parsed.y) } } } }
     });
     charts.dAlloc = new Chart($("dAllocChart"), {
-      type: "doughnut", data: { labels: ASSETS.map((a) => a.name), datasets: [{ data: [], backgroundColor: [], borderColor: C("--surface"), borderWidth: 3, hoverOffset: 6 }] },
+      type: "doughnut", data: { labels: ASSETS.map((a) => a.name), datasets: [{ data: [], backgroundColor: [], borderColor: "transparent", borderWidth: 0, spacing: 3, borderRadius: 4, hoverOffset: 6 }] },
       options: { maintainAspectRatio: false, responsive: true, cutout: "74%", plugins: { legend: { display: false }, tooltip: { callbacks: { label: (c) => " " + c.label + "：" + c.parsed + "%" } } } }
     });
+    charts.dAlloc.options.onHover = (e, els) => { const i = els.length ? els[0].index : null; if (i !== dAllocHover) showAllocFocus(i); };
+    charts.dAlloc.options.plugins.tooltip.enabled = false;   // 中間的金額已經顯示，不再疊一個提示框
+    const dl = $("dAllocList");
+    dl.addEventListener("mouseover", (e) => { const tr = e.target.closest("tbody tr"); if (tr && +tr.dataset.i !== dAllocHover) showAllocFocus(+tr.dataset.i); });
+    dl.addEventListener("mouseleave", () => showAllocFocus(null));
+    $("dAllocChart").addEventListener("mouseleave", () => showAllocFocus(null));
     // 自訂配置滑桿
     $("customSliders").innerHTML = ASSETS.map((a) => `<div class="cw"><label for="cw_${a.key}"><span class="swatch" style="background:var(${a.color})"></span>${a.name}</label>` +
       `<input type="range" id="cw_${a.key}" data-cw="${a.key}" min="0" max="100" step="1"><output id="cw_out_${a.key}" for="cw_${a.key}"></output></div>`).join("");
@@ -1434,8 +1507,9 @@
     const peak = inRange.reduce((b, p) => (p.nominal > b.nominal ? p : b), inRange[0] || atEnd);
     // 頭條：人生目標能不能如期支付（全部期間）＋區間內最高累積；期末餘額退到次要
     $("dProjFigs").innerHTML = `<div class="fig"><div class="k">人生目標</div><div class="v ${shorts.length ? "dn" : P.events.length ? "up" : ""}">${P.events.length ? (P.events.length - shorts.length) + " / " + P.events.length + " 筆可如期支付" : "沒有設定目標"}</div></div>` +
-      `<div class="fig"><div class="k">${dRange ? "前 " + maxX + " 年" : ""}最高累積（${S.age + Math.floor(peak.x)} 歲）</div><div class="v">${fmt(peak.nominal)}</div></div>` +
-      `<div class="fig sub"><div class="k">第 ${+maxX.toFixed(1)} 年餘額（扣通膨後）</div><div class="v small">${fmt(atEnd.nominal)}<span class="muted">（${fmt(atEnd.real)}）</span></div></div>`;
+      `<div class="fig"><div class="k">${dRange ? "前 " + maxX + " 年" : ""}最高累積（${S.age + Math.floor(peak.x)} 歲）</div><div class="v"><span data-nf="peak">${fmt(peak.nominal)}</span></div></div>` +
+      `<div class="fig sub"><div class="k">第 ${+maxX.toFixed(1)} 年餘額（扣通膨後）</div><div class="v small"><span data-nf="end">${fmt(atEnd.nominal)}</span><span class="muted">（${fmt(atEnd.real)}）</span></div></div>`;
+    placeFlows($("dProjFigs"), { peak: peak.nominal, end: atEnd.nominal });
     charts.dProj.options.scales.x.max = maxX;
     charts.dProj.data.datasets = [
       { label: "名目餘額", data: pts("nominal"), borderColor: accent, borderWidth: 2.2, fill: "origin", order: 1,
@@ -1449,16 +1523,22 @@
     const A = activeAlloc(R), M = A.M;
     charts.dAlloc.data.datasets[0].data = ASSETS.map((a) => A.w[a.key]);
     charts.dAlloc.data.datasets[0].backgroundColor = ASSETS.map((a) => C(a.color));
-    charts.dAlloc.data.datasets[0].borderColor = C("--surface");
+    charts.dAlloc.data.datasets[0].borderColor = "transparent";   // 玻璃卡片底是半透明，改用 spacing 留縫
     charts.dAlloc.update();
-    $("dAllocTotal").textContent = fmt(R.investable);
+    countTo("dAllocTotal", R.investable);
     $("dAllocSub").textContent = A.custom ? "自訂比例（對照建議：" + M.name + "）" : M.name + (R.level === R.rec ? "・依問卷建議" : "・你選的組合") + "・教學用範例";
     // 表格多一欄「衝擊情境」（原本在五種資產卡片，2026-12-16 併進來）
     $("dAllocList").innerHTML = `<thead><tr><th>資產</th><th>比例</th>${A.custom ? "<th>對照建議</th>" : ""}<th>金額</th><th title="市場衝擊情境的漲跌幅，是情境假設，不是預測">衝擊</th></tr></thead><tbody>` +
-      ASSETS.map((a) => { const dd = A.w[a.key] - M.w[a.key], sh = S.shocks[a.key];
-        return `<tr><td><span class="dot" style="background:var(${a.color})"></span>${a.name}</td><td>${A.w[a.key]}%</td>` +
+      ASSETS.map((a, i) => { const dd = A.w[a.key] - M.w[a.key], sh = S.shocks[a.key];
+        return `<tr data-i="${i}"><td><span class="dot" style="background:var(${a.color})"></span>${a.name}<span class="wbar"><span data-bar="${a.key}"></span></span></td>` +
+          `<td><span data-nf="w_${a.key}" data-kind="pct">${A.w[a.key]}%</span></td>` +
           (A.custom ? `<td class="${dd > 0 ? "delta-up" : dd < 0 ? "delta-dn" : ""}">${dd === 0 ? "—" : (dd > 0 ? "▲ " : "▼ ") + Math.abs(dd) + "%"}</td>` : "") +
-          `<td>${fmt(R.investable * A.w[a.key] / 100)}</td><td class="${toneOf(sh)}">${pctSign(sh)}</td></tr>`; }).join("") + `</tbody>`;
+          `<td><span data-nf="amt_${a.key}">${fmt(R.investable * A.w[a.key] / 100)}</span></td><td class="${toneOf(sh)}"><span data-nf="sh_${a.key}" data-kind="spct">${pctSign(sh)}</span></td></tr>`; }).join("") + `</tbody>`;
+    const fv = {}; ASSETS.forEach((a) => { fv["w_" + a.key] = A.w[a.key]; fv["amt_" + a.key] = R.investable * A.w[a.key] / 100; fv["sh_" + a.key] = S.shocks[a.key]; });
+    placeFlows($("dAllocList"), fv);
+    placeBars($("dAllocList"), A.w);
+    dAllocVals = ASSETS.map((a) => ({ name: a.name, amt: R.investable * A.w[a.key] / 100, w: A.w[a.key] }));
+    if (dAllocHover != null) showAllocFocus(dAllocHover);
     const loss = R.lossOf(A.w) * 100, accept = -ACCEPT_LOSS[S.answers.w3];
     let am = `<p class="dnote">市場衝擊情境下組合損益 <strong class="num ${loss < accept ? "dn" : ""}">${pctSign(+loss.toFixed(1))}</strong>，你可接受 ${accept}%。</p>`;
     if (A.draft) am = `<div class="callout pending">自訂比例合計 ${sumW(CUSTOM.w)}%，要剛好 100% 才會套用；目前先顯示「${M.name}」。</div>` + am;
@@ -2256,6 +2336,7 @@
     // 圖表在隱藏時建立的尺寸是 0，顯示後要重新量一次
     if (was && typeof Chart !== "undefined") requestAnimationFrame(() => Object.values(Chart.instances || {}).forEach((c) => c.resize()));
     t.scrollIntoView({ behavior: "auto" });
+    if (was && !reduce) setTimeout(rollIn, 250);   // 數字從 0 滾到實際值（2026-12-18）
   }
   window.AAL_GAME = Object.freeze({ get: gameGet, set: gameSet, setProfile: gameSetProfile, reset: gameReset, showResults, mailForm: (ctx) => mailFormHTML(ctx) });
 
@@ -2298,6 +2379,23 @@
     if ($("jCard")) renderJourney(false, true);
   }
 
+  /* ---------- 玻璃質感（2026-12-18）：卡片游標聚光（只在有滑鼠的裝置） ---------- */
+  function initGlass() {
+    const tool = $("tool"); if (!tool) return;
+    if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) {
+      let raf = 0, last = null;
+      tool.addEventListener("pointermove", (e) => {
+        const card = e.target.closest && e.target.closest(".kpi, .dcard"); if (!card) return;
+        last = [card, e.clientX, e.clientY];
+        if (raf) return;
+        raf = requestAnimationFrame(() => { raf = 0; const [c, x, y] = last, r = c.getBoundingClientRect();
+          c.style.setProperty("--mx", (x - r.left) + "px"); c.style.setProperty("--my", (y - r.top) + "px"); });
+      }, { passive: true });
+    }
+    // 頂部列原本計畫用 liquidGL 做真折射；實測（2026-12-18）它會把目標設成 pointer-events:none（分頁按不到），
+    // 且折射的是靜態快照、捲動後內容錯位，故不採用，頂部列維持 CSS backdrop-filter 玻璃
+  }
+
   function start() {
     try { initIntro(); } catch (e) {}   // 展示首頁出錯不影響工具本身
     if (typeof Chart === "undefined") {
@@ -2306,6 +2404,7 @@
     }
     initCharts();
     try { initDash(); } catch (e) {}   // 儀表板出錯不影響原本的步驟功能
+    try { initGlass(); } catch (e) {}  // 玻璃質感只是加分，出錯不影響功能
     try { fillInputs(); update(); initJourney(); }
     catch (e) {
       // 存檔造成畫面錯誤時：清掉存檔、改用範例數字，並告訴使用者（審查 H-1）

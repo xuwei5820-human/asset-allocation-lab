@@ -267,6 +267,8 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
 #tool .level-chips button.rec.on::after { color: var(--gold-bright); }
 #tool .opts span { background: var(--surface-2); border-color: var(--line-strong); }
 #tool .opts label:hover span { border-color: var(--accent); }
+/* 選中的選項：上一行把底色蓋成 --surface-2，選中時字色（--surface）跟底色一樣深，看起來是空白（2026-12-18 修正） */
+#tool .opts input:checked + span { background: var(--accent); border-color: var(--accent); color: var(--bg); font-weight: 600; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent); }
 /* 表格：數字對齊、表頭小字、滑過高亮 */
 #tool table.alloc { font-size: .88rem; }
 #tool table.alloc th { font-size: .72rem; letter-spacing: .06em; color: var(--muted); border-bottom: 1px solid var(--line-strong); padding: 8px 8px; }
@@ -809,6 +811,65 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
   .j3d .hud { padding-right: 110px; }
 }
 @media (prefers-reduced-motion: reduce) { .j3d * { transition: none !important; } }
+
+/* ===== 液態玻璃質感（2026-12-18）：背景漸層光暈 → 玻璃卡片 → 游標聚光；純 CSS，不支援 backdrop-filter 時退回原本實色卡片 ===== */
+#tool { --glass: color-mix(in srgb, var(--surface) 36%, transparent); --glass-strong: color-mix(in srgb, var(--surface) 70%, transparent);
+  --glass-rim: rgba(255,255,255,.1); --glass-hi: rgba(255,255,255,.075); --glass-blur: 22px; }
+/* 1. 背景光暈：玻璃要有東西可透才看得出質感；只動 transform，交給 GPU 合成 */
+#tool::before { content: ""; position: fixed; inset: -20vmax; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(38vmax 30vmax at 18% 22%, color-mix(in srgb, var(--accent) 34%, transparent), transparent 70%),
+    radial-gradient(34vmax 28vmax at 82% 18%, color-mix(in srgb, var(--c-stock) 30%, transparent), transparent 70%),
+    radial-gradient(40vmax 30vmax at 70% 82%, color-mix(in srgb, var(--gold) 22%, transparent), transparent 70%),
+    radial-gradient(30vmax 26vmax at 12% 86%, color-mix(in srgb, var(--c-re) 20%, transparent), transparent 70%),
+    radial-gradient(26vmax 22vmax at 52% 55%, color-mix(in srgb, var(--accent) 12%, transparent), transparent 70%);
+  animation: ambientDrift 48s ease-in-out infinite alternate; will-change: transform; }
+@keyframes ambientDrift { 0% { transform: translate3d(0,0,0) scale(1); } 50% { transform: translate3d(3vmax,-2vmax,0) scale(1.06); } 100% { transform: translate3d(-2vmax,2vmax,0) scale(1.02); } }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  /* 2. 玻璃卡片：半透明底＋模糊飽和＋上緣高光＋內側細邊 */
+  #tool .summary .kpi, #tool .dcard, #tool .verdict, #tool .step-grid > .stack + .stack, #tool .step-grid > .stack:first-child > .panel, #tool .panel.wide {
+    background-color: var(--glass); background-image: linear-gradient(180deg, var(--glass-hi), transparent 42%);
+    border-color: var(--glass-rim); backdrop-filter: blur(var(--glass-blur)) saturate(150%); -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(150%);
+    box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 24px 48px -28px rgba(255,255,255,.08), 0 1px 2px rgba(0,0,0,.25), 0 18px 48px -14px rgba(0,0,0,.55); }
+  /* 光從左上照進來的漸層邊框（mask 挖空中間，只留 1px 邊） */
+  #tool .summary .kpi::before, #tool .dcard::before { content: ""; position: absolute; inset: 0; border-radius: inherit; padding: 1px; pointer-events: none;
+    background: linear-gradient(145deg, rgba(255,255,255,.34), rgba(255,255,255,.06) 32%, rgba(255,255,255,0) 58%, rgba(255,255,255,.14));
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+  #tool .summary .kpi, #tool .dcard { position: relative; border-color: transparent; }
+  #tool .verdict { background-image: linear-gradient(135deg, color-mix(in srgb, var(--tone) 16%, transparent) 0%, transparent 62%), linear-gradient(180deg, var(--glass-hi), transparent 42%); }
+  #tool .dash-top { background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(22px) saturate(170%); -webkit-backdrop-filter: blur(22px) saturate(170%);
+    border-bottom-color: var(--glass-rim); box-shadow: inset 0 -1px 0 rgba(255,255,255,.03); }
+  #tool .seg { background: rgba(255,255,255,.04); border-color: var(--glass-rim); }
+  #tool .seg button.on { background: rgba(255,255,255,.09); box-shadow: inset 0 1px 0 rgba(255,255,255,.08), inset 0 0 0 1px var(--glass-rim); }
+}
+/* 3. 游標聚光：滑鼠在卡片上時，邊緣與表面跟著游標亮起（座標由 app.js 寫進 --mx/--my；觸控裝置不啟用） */
+@media (hover: hover) and (pointer: fine) {
+  #tool .summary .kpi, #tool .dcard { position: relative; isolation: isolate; }
+  #tool .summary .kpi::after, #tool .dcard::after { content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; z-index: -1; opacity: 0; transition: opacity .25s;
+    background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 50%), rgba(255,255,255,.065), transparent 65%); }
+  #tool .summary .kpi:hover::after, #tool .dcard:hover::after { opacity: 1; }
+  #tool .dcard { transition: border-color .2s, box-shadow .2s; }
+  #tool .dcard:hover { border-color: rgba(255,255,255,.14); }
+  #tool .summary .kpi:hover { border-color: rgba(255,255,255,.16); transform: translateY(-2px); }
+}
+/* 4. 手機：模糊半徑減半省 GPU */
+@media (max-width: 720px) { #tool { --glass-blur: 10px; } #tool::before { animation: none; } }
+/* 5. NumberFlow 數字：繼承字型與等寬數字；顏色跟著 .value 的正負狀態 */
+#tool number-flow { font-variant-numeric: tabular-nums; --number-flow-char-height: 1.1em; }
+/* 6. 資產配置卡（參考 Wealthfolio／Ghostfolio 的配置表）：每列有比例條，滑到列上圓環對應區塊亮起、中間顯示該資產 */
+#tool .dalloc-list tbody tr { transition: background-color .2s; cursor: default; }
+#tool .dalloc-list tbody tr:hover, #tool .dalloc-list tbody tr.on { background: rgba(255,255,255,.045); }
+#tool .dalloc-list tbody tr.dim { opacity: .45; }
+#tool .dalloc-list tbody tr { transition: background-color .2s, opacity .2s; }
+#tool .dalloc-list .wbar { display: block; height: 3px; margin-top: 6px; border-radius: 3px; background: rgba(255,255,255,.07); overflow: hidden; max-width: 120px; }
+#tool .dalloc-list .wbar i { display: block; height: 100%; width: 0; border-radius: inherit; background: var(--c); box-shadow: 0 0 10px var(--c); transition: width .9s cubic-bezier(.22,1,.36,1); }
+#tool .dalloc-list td.up, #tool .dalloc-list td.dn, #tool .dalloc-list td.flat { font-weight: 600; }
+#tool .dalloc-center .small { transition: color .2s; }
+#tool .dalloc-center strong { transition: color .2s; }
+#tool .dalloc-ring::after { content: ""; position: absolute; inset: 18%; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle at 50% 35%, rgba(255,255,255,.07), transparent 65%); box-shadow: inset 0 1px 0 rgba(255,255,255,.06); }
+@media (prefers-reduced-motion: reduce) { #tool::before { animation: none; } }
+@media (prefers-reduced-transparency: reduce) { #tool { --glass: var(--surface); --glass-strong: var(--surface); } #tool::before { display: none; } }
 </style>
 </head>
 <body>
@@ -1242,8 +1303,6 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
         <div class="field"><label for="inflation">通膨率 <output id="inflationOut"></output> <button type="button" class="icon-btn" id="inflationAvg" style="padding:1px 7px;font-size:.74rem">回到近五年平均 2.25%</button></label><input type="range" id="inflation" min="0" max="6" step="0.25" list="inflationTicks"><datalist id="inflationTicks"><option value="2.25" label="近五年平均"></option></datalist></div>
       </div>
       <div class="chart-box tall" style="margin-top:12px"><canvas id="projChart" aria-label="未來資產累積折線圖"></canvas></div>
-      <p class="note">起始金額＝金融資產扣掉已備妥的緊急預備金；預備金還不足時，前幾個月的自由現金流先補預備金、不計入投資；每月月底投入、逐月複利，目標到期當月扣掉到期金額。<span class="term" data-term="band" tabindex="0" role="button" aria-haspopup="dialog">帶狀區間</span>＝年報酬 ±2% 的高低情境。<span class="term" data-term="nominalReal" tabindex="0" role="button" aria-haspopup="dialog">實質</span>＝名目 ÷ (1＋通膨)^年。</p>
-      <div id="projMsg"></div>
     </div>
     <div class="panel wide" id="mailPanel">
       <div class="panel-head"><h2>把結果寄給自己</h2><span class="small muted">由網站寄出，不保存</span></div>
