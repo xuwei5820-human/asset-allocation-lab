@@ -236,7 +236,8 @@ function bandMat(tex, rep, intensity, x1, x2) { const m = M.darkGlass.clone(); m
 function glassBand(x1, x2, y1, y2, z0, tex, rep, intensity, step = 1.3, louvers = false) {
   const g = boxMM(x1, y1, z0 - .06, x2, y2, z0 + .02, M.darkGlass, 1, southFacade); g.material = bandMat(tex, rep, intensity, x1, x2); innerGlass(x1, x2, y1, y2, z0 - .09);
   for (let x = x1; x <= x2 + .01; x += step) inst(M.frame, x, (y1 + y2) / 2, z0 + .06, .07, y2 - y1, .1);
-  [y1 + .05, y1 + .55, y2 - 1.2, y2 - .05].forEach((y) => inst(M.frame, (x1 + x2) / 2, y, z0 + .06, x2 - x1, .07, .1));
+  // 橫框只放在窗帶高度內（2026-12-19：入口通道上方的窗帶只有 15 cm 高，「頂部往下 1.2 m」那根會懸空橫在通道入口 2.4 m 高處，擋住到站鏡頭）
+  [y1 + .05, y1 + .55, y2 - 1.2, y2 - .05].filter((y) => y >= y1 && y <= y2).forEach((y) => inst(M.frame, (x1 + x2) / 2, y, z0 + .06, x2 - x1, .07, .1));
   if (louvers) for (let x = x1 + step; x < x2 - step; x += step * 3) if (rnd() < .6) for (let s = 0; s < 6; s++) inst(M.louver, x + step / 2, y2 - .25 - s * .16, z0 + .12, step - .1, .04, .1, 0, null, .5);
 }
 // 一層斜板：每格一塊厚預鑄板、板間白框窗＋木色窗板＋頂端百葉、板底小燈。
@@ -663,7 +664,7 @@ const VIEW = {
   vfov: [50, 70],          // 垂直視角上下限（度）
   closeBoost: 8            // 鏡頭被牆擋近時，最多再加寬幾度補回視野
 };
-let camDist = VIEW.dist[1], lowK = 0, fovBase = 58, fovNow = 58, lookT = -99, lookOff = 0, moveT = 0, outK = 1, slopeS = 0, routeDir = 0, lastNd = 0, lastB = -1, stuckT = 0, routeOff = 0;
+let camDist = VIEW.dist[1], lowK = 0, fovBase = 58, fovNow = 58, lookT = -99, lookOff = 0, moveT = 0, outK = 1, slopeS = 0, routeDir = 0, lastNd = 0, lastB = -1, stuckT = 0, routeOff = 0, swingAt = -1, swingT = 0;
 
 /* ---------- 主角與累積存款光球 ---------- */
 const hero = new THREE.Group(); sc.add(hero);
@@ -685,7 +686,8 @@ const pbox = (w, h, d, mat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(n
 const shadowTex = radial([[0, "rgba(0,0,0,.5)"], [1, "rgba(0,0,0,0)"]]);
 const blob = (r) => new THREE.Mesh(new THREE.PlaneGeometry(r * 2, r * 2).rotateX(-Math.PI / 2).translate(0, .03, 0), new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false }));
 const padMat = new THREE.MeshBasicMaterial({ color: new THREE.Color("#5BE3B0").multiplyScalar(1.3), transparent: true, opacity: .4, depthWrite: false, side: THREE.DoubleSide });
-const PROP_AT = [[21, .05, 76], [17.5, Y2, 9.4], [7.4, Y2, 7.2], [0, Y2, -2.6]];   // 第 0–3 站的物件位置（目測、避開走道）
+// 第 0–3 站的物件位置（目測、避開走道）；第 1 站原在通道深處 (17.5, 9.4)，到站面向自動門時看不到 → 2026-12-19 移到門南側，面向門時在畫面左邊（右邊是題目面板）
+const PROP_AT = [[21, .05, 76], [12.8, Y2, 14.5], [7.4, Y2, 7.2], [0, Y2, -2.6]];
 const stops = stopAt.map((j, i) => { const s = P[j], g = new THREE.Group();
   if (i < PROP_AT.length) g.position.set(...PROP_AT[i]); else g.position.set(s.x, s.y, s.z + 2.8);
   if (i >= PROP_AT.length) { const pad = new THREE.Mesh(new THREE.RingGeometry(1.25, 1.6, 48).rotateX(-Math.PI / 2), padMat); pad.position.y = .02; g.add(pad); }
@@ -899,16 +901,27 @@ function tick(now) {
   // 自動跟隨（2026-12-17）：有按「往前」時鏡頭慢慢轉向——靠近指引路線（1.6 m 內）且正沿路線往前走，就順著路線往前 2.5 m 的方向轉（樓梯頂平台、走廊轉角、U 形迴轉都會自己轉過去），
   // 離開路線則轉到實際行進方向（樓梯上只能沿梯走、沿牆滑動、斜走轉彎時鏡頭都會跟上）；只按後退或橫移不轉（免得原地繞圈）；手動轉向後暫停 followHold 秒
   // 離站（2026-12-19 實測）：到站時鏡頭會轉向該站物件（第 2 站在通道深處、偏東北），接著按前進就順著那個方向走進柱廊、撞「達賢圖書館」字牆；
-  // 所以在剛到的這一站裡按前進（不是往回走、沒有剛手動轉向）時，取消轉向物件，直接轉往路線前方（地上箭頭）
+  // 所以在剛到的這一站裡按前進（不是往回走、沒有剛手動轉向）時，取消轉向物件，很快（約 0.1 秒）轉往路線前方（地上箭頭）；
+  // 轉太慢的話 Shift 快跑會先衝出路線範圍，之後只會順著自己的方向跑（2026-12-19 實測：第 4 站往第 5 站跑進 2 樓東側）
   const leaving = !overview && f > .2 && lastCur >= 0 && lastCur === reached && reached < stopAt.length - 1 && routeDir >= 0 && tt - lookT > VIEW.followHold && gd.lengthSq() > .04;
-  if (leaving) yawGoal = null;
+  if (leaving) { yawGoal = null; const d = Math.atan2(Math.sin(Math.atan2(-gd.x, -gd.z) - yaw), Math.cos(Math.atan2(-gd.x, -gd.z) - yaw));
+    yaw += R0 ? d : d * Math.min(1, dt * 8); fw.set(-Math.sin(yaw), 0, -Math.cos(yaw)); rt.set(-fw.z, 0, fw.x); }
   const follow = !overview && f > .2 && yawGoal === null && tt - lookT > VIEW.followHold, mvx = hp.x - px0, mvz = hp.z - pz0;
   if (jumpV !== 0 || jumpY > 0) { jumpV -= 24 * dt; jumpY = Math.max(0, jumpY + jumpV * dt); if (jumpY === 0) jumpV = 0; }
   const p = hp;
   // 到站：下一站要在前面各站都答完後才算（ctx.gate()＝第一個還沒答的站）
   if (reached + 1 < stopAt.length && reached + 1 <= ctx.gate() && inStop(reached + 1)) reached++;
   let cur = -1, blocked = -1; for (let i = 0; i < stopAt.length; i++) if (inStop(i)) { if (i <= reached) cur = i; else blocked = i; }
-  if (cur !== lastCur) { if (cur >= 0 && lastCur !== -2) { const g = stops[cur].g.position; yawGoal = Math.atan2(-(g.x - p.x), -(g.z - p.z)); } lastCur = cur; }   // 到站時鏡頭轉向該站的物件
+  // 到站時鏡頭轉向該站的物件。第 0–3 站（草坡、2 樓）改面向物件與下一步要走方向的中間（差超過 80° 就只面向路線前方）
+  // （2026-12-19 使用者回報：到「整理行囊」站答題時整個畫面對著「達賢圖書館」字牆；3 樓以上照原設計面向中庭）
+  // 轉向時機：按著前進走進站、一到站就放開 → 放開時才轉；按著前進直接穿過站（0.5 秒內沒放開）→ 不轉，交給上面的「離站」沿路線走
+  if (cur !== lastCur) { swingAt = cur >= 0 && lastCur !== -2 ? cur : -1; swingT = tt; lastCur = cur; }
+  if (swingAt >= 0) {
+    if (cur !== swingAt || (f > .2 && tt - swingT > .5)) swingAt = -1;
+    else if (f <= .2) { const g = stops[swingAt].g.position; yawGoal = Math.atan2(-(g.x - p.x), -(g.z - p.z));
+      if (swingAt < 4 && swingAt < stopAt.length - 1) { const q = at(SD[swingAt] + 2.5).p, ya = Math.atan2(-(q.x - p.x), -(q.z - p.z));
+        const dd = Math.atan2(Math.sin(yawGoal - ya), Math.cos(yawGoal - ya)); yawGoal = Math.abs(dd) > 1.4 ? ya : ya + dd / 2; }   // 差太多只看路線，不然取兩者中間（路線和物件都在畫面裡）
+      swingAt = -1; } }
   pos = dToPos(nearestD(0, stopAt[Math.min(reached + 1, stopAt.length - 1)]));
   checkItems();
   // NPC：2.3 m 內、同一層樓就能說話
@@ -940,19 +953,20 @@ function tick(now) {
     rc.copy(at(Math.min(nd + .4, D[b])).p).sub(p).setY(0); }   // 回到路線用：最近的路線點再往前 0.4 m
   if (!follow) stuckT = 0;
   if (follow) {
-    let ty = null;
+    let ty = null, alongRoute = false;
     // 按住前進卻幾乎走不動（面對牆角、梯側鋼板）時，原本鏡頭不會轉、就一直卡著（2026-12-18 實測：2 樓往樓梯斜走會停在展示櫃角落）→ 在路線附近就轉回路線前方
     // 2026-12-19 使用者回報：走進入口旁的柱廊、面向「達賢圖書館」字牆按前進會一直撞牆——離路線超過 1.6 m 時原本不會轉；
     // 改成離開路線時頂牆（含貼著牆滑、走不到 85% 速度）超過 0.3 秒也轉向指引方向（地上箭頭），按住前進就會自己繞回路線
     const stuckFwd = moved < .3 * Math.hypot(mx, mz);
     stuckT = moved < .85 * Math.hypot(mx, mz) ? stuckT + dt : 0;
     // 在路線附近卻頂著東西（2026-12-19 實測：過刷卡閘門時轉角切太內側，偏中線 0.4 m，對準前方會一直頂著閘機）→ 先對準最近的路線點，橫移回中線
-    if (onRoute && stuckT > .3 && routeOff > .15 && !done) ty = Math.atan2(-rc.x, -rc.z);
-    else if (leaving || (onRoute ? routeDir > 0 || stuckFwd : stuckT > .3) && !done && gd.lengthSq() > .25) ty = Math.atan2(-gd.x, -gd.z);
+    if (onRoute && stuckT > .3 && routeOff > .15 && !done) { ty = Math.atan2(-rc.x, -rc.z); alongRoute = true; }
+    else if ((onRoute ? routeDir > 0 || stuckFwd : stuckT > .3) && !done && gd.lengthSq() > .25) { ty = Math.atan2(-gd.x, -gd.z); alongRoute = onRoute; }
     else if (moved > .45 * Math.hypot(mx, mz)) ty = Math.atan2(-mvx, -mvz);
     if (ty !== null) { const d = Math.atan2(Math.sin(ty - yaw), Math.cos(ty - yaw));
-      // 轉向速度跟著走速（Shift 快跑時轉得快一點，轉角才不會衝過頭）
-      if (Math.abs(d) < 2.1 || stuckFwd || stuckT > .3 || leaving) { yaw += R0 ? d : d * Math.min(1, dt * VIEW.follow * v / 4.2); fw.set(-Math.sin(yaw), 0, -Math.cos(yaw)); rt.set(-fw.z, 0, fw.x); } } }
+      // 轉向速度跟著走速（Shift 快跑時轉得快一點，轉角才不會衝過頭）；沿路線走時差越多轉越快（2026-12-19 實測：刷卡閘門前的直角彎，一般速度也會衝過頭 1.2 m、掉進隔壁走不通的閘道）
+      const rate = VIEW.follow * v / 4.2 * (alongRoute ? 1 + 1.5 * Math.min(Math.abs(d), 1.6) : 1);
+      if (Math.abs(d) < 2.1 || stuckFwd || stuckT > .3) { yaw += R0 ? d : d * Math.min(1, dt * rate); fw.set(-Math.sin(yaw), 0, -Math.cos(yaw)); rt.set(-fw.z, 0, fw.x); } } }
   // 停下回正（2026-12-17）：站著不動 1.5 秒、題目面板關著、沒在環顧、沒有對話泡泡時，鏡頭慢慢轉向下一站（地上箭頭的方向）
   if (moving || f || s) moveT = tt;
   if (!overview && !done && yawGoal === null && !IN.dragging && !ctx.panelOn() && dwell < .05 && sayIdx < 0 && tt - moveT > VIEW.idleTurn && tt - lookT > VIEW.idleTurn && gd.lengthSq() > .25) {
