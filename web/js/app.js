@@ -1433,12 +1433,13 @@
     ed.hidden = false; $("tool").classList.add("editing");
     go(n, false, true);
     requestAnimationFrame(() => {
+      resizeCharts();   // 分頁裡的圖在收起時建立，展開後重新量尺寸
       const target = scrollId && $(scrollId);
       if (isPhone()) { if (target) target.scrollIntoView({ block: "start" }); else ed.scrollTop = 0; return; }
       (target || ed).scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
     });
   }
-  function closeEditor() { $("editor").hidden = true; $("tool").classList.remove("editing"); }
+  function closeEditor() { $("editor").hidden = true; $("tool").classList.remove("editing"); requestAnimationFrame(resizeCharts); }
   function toggleEditor(n) {
     const sel = document.querySelector('nav.steps button[aria-selected="true"]');
     if (!$("editor").hidden && sel && +sel.dataset.step === n) closeEditor(); else openEditor(n);
@@ -1869,8 +1870,8 @@
   let introTick = false;
   function renderIntro() {
     introTick = false;
-    const intro = $("intro").getBoundingClientRect();   // 介紹之後接人生旅程（或被略過時接表單）：介紹捲完就隱藏
-    $("introSkip").hidden = intro.bottom < window.innerHeight * .4;
+    // 「略過介紹」只跳到最後一幕 #sc5（那裡有「開始遊戲／直接填表」）：最後一幕進到畫面一半、或已離開介紹區就隱藏（2026-12-21）
+    $("introSkip").hidden = $("sc5").getBoundingClientRect().top < window.innerHeight * .5;
     if (reduce || !animOK()) return;
     const p0 = sceneP($("sc0"));
     orbM = clamp01((p0 - .08) / .6);
@@ -2337,17 +2338,31 @@
   }
   // 一定要走完旅程（D-2026-12-13-06）：每次開啟頁面，進階調整（#tool）都先隱藏；
   // 只有在結算站按「查看詳細結果」才顯示（不看存檔，重新整理後要再從旅程結算站進來）
-  function showResults() {
+  const resizeCharts = () => { if (typeof Chart !== "undefined") Object.values(Chart.instances || {}).forEach((c) => c.resize()); };
+  function showResults(to) {   // to：要捲到的元素（預設＝儀表板頂端）
     const t = $("tool"); if (!t) return;
+    const dest = to || t;
     const was = t.hidden; t.hidden = false;
     // 圖表在隱藏時建立的尺寸是 0，顯示後要重新量一次
-    if (was && typeof Chart !== "undefined") requestAnimationFrame(() => Object.values(Chart.instances || {}).forEach((c) => c.resize()));
+    // 版面在捲動、字型載入後還會再動一兩次，所以隔一段時間再量一次（總覽圓環曾因尺寸停在隱藏時的值而縮在左上角）
+    if (was) { requestAnimationFrame(resizeCharts); setTimeout(resizeCharts, 300); if (document.fonts && document.fonts.ready) document.fonts.ready.then(resizeCharts); }
     // 手機：關掉全螢幕層後版面與網址列高度要過一兩個畫格才穩定，只捲一次會被吃掉而停在開場畫面，所以分次補捲
-    const go = () => { const y = t.getBoundingClientRect().top + window.scrollY; window.scrollTo(0, Math.max(0, y)); };
+    const go = () => { const y = dest.getBoundingClientRect().top + window.scrollY - (parseFloat(getComputedStyle(dest).scrollMarginTop) || 0); window.scrollTo(0, Math.max(0, y)); };
     go(); requestAnimationFrame(() => { go(); requestAnimationFrame(go); }); setTimeout(go, 120); setTimeout(go, 400);
     if (was && !reduce) setTimeout(rollIn, 250);   // 數字從 0 滾到實際值（2026-12-18）
   }
-  window.AAL_GAME = Object.freeze({ get: gameGet, set: gameSet, setProfile: gameSetProfile, reset: gameReset, showResults, mailForm: (ctx) => mailFormHTML(ctx) });
+  // 直接填表（2026-12-21 改寫 D-2026-12-13-06）：首屏、最後一幕、3D 開始畫面都可以不玩旅程，用範例數字直接進儀表板並展開分頁 1
+  function quickForm() {
+    if (window.AAL_JOURNEY) window.AAL_JOURNEY.close(true);
+    $("quickNote").hidden = false;
+    openEditor(1);
+    showResults(isPhone() ? null : $("editor"));   // 手機的編輯面板是全螢幕疊層，捲到儀表板頂端即可
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest && e.target.closest("[data-quick-form]"); if (!b) return;
+    e.preventDefault(); quickForm();
+  });
+  window.AAL_GAME = Object.freeze({ get: gameGet, set: gameSet, setProfile: gameSetProfile, reset: gameReset, showResults: () => { $("quickNote").hidden = true; showResults(); }, mailForm: (ctx) => mailFormHTML(ctx) });
 
   function initJourney() {
     // D-2026-12-13-05：舊卡片式旅程改由 3D 旅程（全螢幕）取代，M3 再移除舊程式；這裡先隱藏舊介面

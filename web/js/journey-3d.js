@@ -174,9 +174,14 @@ function onFrame(pos, cur, near, blk) {
   if (changed) updateUI();
 }
 function showStart(on) { started = !on; root.classList.toggle("started", started); updateUI(); }
+const noGL = () => root.classList.contains("no-gl");
 $("nav").addEventListener("click", (e) => {   // 沒有 WebGL：依序切換站點（不能跳過還沒答的站）
-  const b = e.target.closest("[data-nav]"); if (!b || scene) return;
-  at = clamp((at < 0 ? 0 : at) + +b.dataset.nav, 0, gateIdx()); target = at; updateUI();
+  const b = e.target.closest("[data-nav]"); if (!b || b.disabled || scene) return;
+  const next = clamp((at < 0 ? 0 : at) + +b.dataset.nav, 0, gateIdx());
+  if (next === at) return;
+  // 換站時一律重置上一站的狀態（確定後收起、沒按確定的選擇），新站卡片直接全亮、不跑淡入淡出（2026-12-21）
+  at = next; target = at; panelDone = -1; pend = null; shownKey = null;
+  const p = $("panel"); p.style.transition = "none"; updateUI(); void p.offsetWidth; p.style.transition = "";
 });
 
 /* ---------- 路邊角色對話：走到角色旁邊時提示，電腦按 K、手機點按鈕打開對話框 ---------- */
@@ -207,7 +212,7 @@ function talkNext() { if (talkOpen < 0) { openTalk(talkNear); SND.say(talkNear, 
 talkHint.addEventListener("click", (e) => { if (e.target.closest("[data-talk]") && talkNear >= 0) talkNext(); });
 talkBox.addEventListener("click", (e) => { if (e.target.closest("[data-talk-close]")) closeTalk(); });
 
-const CONT_HTML = $("cont").innerHTML;
+const CONT_HTML = $("cont").innerHTML, CONT_NOGL = "答完按上方「下一站」繼續";
 function updateUI() {
   const here = started ? at : -1;   // 起始卡還開著時不出題
   if (panelDone >= 0 && here !== panelDone) panelDone = -1;
@@ -226,7 +231,8 @@ function updateUI() {
   const cont = $("cont"), g = gateIdx();
   const msg = started && blocked >= 0 ? (g < blocked ? "先回答「" + STOPS[g].t + "」的問題，才能前往這一站" : "請依序前往各站，先到「" + STOPS[Math.max(0, blocked - 1)].t + "」") : "";
   if (msg) { if (cont.textContent !== msg) cont.textContent = msg; cont.style.opacity = "1"; }
-  else { if (cont.innerHTML !== CONT_HTML) cont.innerHTML = CONT_HTML; cont.style.opacity = here >= 0 && here < N - 1 && answered(here) ? "1" : "0"; }
+  else { const ch = noGL() ? CONT_NOGL : CONT_HTML; if (cont.innerHTML !== ch) cont.innerHTML = ch; cont.style.opacity = here >= 0 && here < N - 1 && answered(here) ? "1" : "0"; }
+  if (noGL()) { const nb = $("nav").querySelectorAll("[data-nav]"); nb[0].disabled = here <= 0; nb[1].disabled = here < 0 || here >= Math.min(gateIdx(), N - 1); }
   // 經過小知識看板的路段時，畫面下方顯示看板主題
   const b = Math.round(target - .5), tip = $("tip");
   if (started && here < 0 && b >= 0 && b < BOARDS.length && Math.abs(target - (b + .5)) < .28) { const B = BOARDS[b]; tip.innerHTML = "<b>小知識｜" + B.t + "</b>　" + B.c + '<span class="src">（知識庫 ' + B.code + "）</span>"; tip.classList.add("on"); }
@@ -293,7 +299,8 @@ function settleHTML() {
 }
 
 function answer(pairs, done) {
-  if (done && at >= 0) { panelDone = at; shownKey = null; const a = document.activeElement; if (a && $("panel").contains(a)) a.blur(); }   // 明確作答：收起視窗，焦點移出隱藏的按鈕，W 可直接前進
+  // 沒有 WebGL 時不收起題目卡（2D 卡片模式要靠它和「下一站」繼續）
+  if (done && at >= 0 && !noGL()) { panelDone = at; shownKey = null; const a = document.activeElement; if (a && $("panel").contains(a)) a.blur(); }   // 明確作答：收起視窗，焦點移出隱藏的按鈕，W 可直接前進
   pairs.forEach(([k, v]) => { G = AAL.set(k, v); }); scene && scene.refresh(); updateUI();
 }
 $("panel").addEventListener("click", (e) => {
@@ -307,7 +314,7 @@ $("panel").addEventListener("click", (e) => {
   if (b.dataset.act === "ok" && q && q.type === "choice") { const v = pendOf(q.key); pend = null; answer(v !== null ? [[q.key, v]] : [], true); }
   if (b.dataset.act === "def" && q) pend = null, answer(keysOf(q).map((k) => [k, defOf(k)]), true);
   if (b.dataset.act === "again") { G = AAL.reset(); resetGame(); syncStart(); panelDone = -1; if (scene) { scene.refresh(); scene.goStop(0); } else { at = 0; target = 0; } showStart(true); $("startTitle").focus({ preventScroll: true }); }
-  if (b.dataset.act === "result") { close(true); AAL.showResults(); }   // 只有這個按鈕會打開下面的進階調整（D-2026-12-13-06）
+  if (b.dataset.act === "result") { close(true); AAL.showResults(); }   // 進到儀表板（D-2026-12-13-06；2026-12-21 起另有「直接填表」入口）
   if (b.dataset.act === "mail") openMail(b);
 });
 $("panel").addEventListener("input", (e) => {
@@ -449,7 +456,8 @@ document.addEventListener("click", (e) => {
 window.AAL_JOURNEY = { open, close };
 
 /* ---------- 3D 場景（第一次開啟才載入 js/daxian-scene.js） ---------- */
-const hasGL = (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
+// ?nogl=1：模擬沒有 WebGL，測 2D 卡片模式用（2026-12-21）
+const hasGL = !new URLSearchParams(location.search).has("nogl") && (() => { try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; } })();
 const sceneCtx = {
   root, canvas: $("gl"), reduce, dev, stops: STOPS, npcs: NPCS, assets: ASSETS, input: IN,
   gate: () => gateIdx(), answered, val, isAns, G: () => G, calc, charName, fmtW,
