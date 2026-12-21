@@ -344,6 +344,9 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
 #tool .editor[hidden] { display: none; }
 #tool .editor-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin: -2px 0 14px; }
 #tool .editor-head strong { margin-right: 10px; }
+#tool #editClose { display: inline-flex; align-items: center; gap: 4px; line-height: 1; }
+#tool #editClose .ic-x { flex: none; }
+#tool #quickNote { margin: -4px 0 14px; }
 #tool .editor .panel { background: var(--surface); }
 #tool .editor .step-grid > .stack + .stack { background: var(--surface); }
 
@@ -370,7 +373,10 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
 #tool .link-btn { font: inherit; background: none; border: 0; color: var(--accent); cursor: pointer; padding: 0 0 0 6px; text-decoration: underline; text-underline-offset: 2px; }
 #tool .dalloc { display: grid; grid-template-columns: minmax(150px, 200px) minmax(0, 1fr); gap: 18px; align-items: center; }
 #tool .dalloc-ring { position: relative; aspect-ratio: 1; }
-#tool .dalloc-ring canvas { position: absolute; inset: 0; }
+/* 圓環的 canvas 放在專用容器裡（Chart.js 以父層量尺寸）：容器填滿正方形，canvas 照 Chart.js 設定的大小，不另外絕對定位（2026-12-21 修跑版） */
+#tool .dalloc-ring { width: 100%; min-width: 0; }
+#tool .dalloc-canvas { position: absolute; inset: 0; overflow: hidden; }
+#tool .dalloc-canvas canvas { display: block; }
 #tool .dalloc-center { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; pointer-events: none; }
 #tool .dalloc-center strong { font-size: 1.12rem; }
 #tool .dalloc-list { width: 100%; border-collapse: collapse; font-size: .84rem; }
@@ -753,9 +759,16 @@ html.j3d-open, html.j3d-open body { overflow: hidden; }
     border-radius: 50%; font: inherit; font-weight: 700; color: var(--ink); background: rgba(10,16,19,.7); border: 1px solid var(--accent); touch-action: manipulation; }
   .j3d.started .panel.on ~ .g3-stick, .j3d.started .panel.on ~ .g3-jump { visibility: hidden; }   /* 手機題目面板在底部時先收起 */
 }
-/* 沒有 WebGL：只留題目面板，用按鈕換站 */
+/* 沒有 WebGL：2D 卡片模式（2026-12-21）——題目卡置中、用按鈕換站；藏起 3D 的移動說明，背景改成漸層而不是純黑 */
 .j3d .g3-nav { display: none; }
 .j3d.no-gl.started .g3-nav { display: flex; gap: 8px; position: fixed; z-index: 13; left: 50%; top: 70px; transform: translateX(-50%); }
+.j3d .g3-nav .btn:disabled { opacity: .4; }
+.j3d.no-gl { background: radial-gradient(120% 90% at 50% 0%, #15323A 0%, #0B1A1E 45%, #070B0D 100%); }
+.j3d.no-gl .keys, .j3d.no-gl .start .kb-only, .j3d.no-gl .start .touch-only { display: none; }
+.j3d .start .no-gl-note { display: none; }
+.j3d.no-gl .start .no-gl-note { display: block; color: var(--ink); background: rgba(242,166,90,.12); border: 1px solid rgba(242,166,90,.45); border-radius: 12px; padding: 10px 12px; text-align: left; }
+.j3d .start-acts { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+@media (min-width: 721px) { .j3d.no-gl .panel { left: 0; right: 0; margin: 0 auto; width: min(460px, calc(100vw - 40px)); } }
 /* 第一次載入場景時的提示 */
 .j3d .g3-loading { display: none; }
 .j3d.loading.started .g3-loading { display: block; position: fixed; z-index: 9; left: 50%; top: 45%; transform: translateX(-50%); color: var(--muted); font-size: .95rem; }
@@ -888,7 +901,8 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
         <p class="intro-lead">先看清楚生活，再決定錢放哪裡。<br>給 25–40 歲、想同時準備買房、育兒與退休的上班族。</p>
         <div class="intro-actions">
           <button class="btn" type="button" data-intro-go="sc1">往下看看</button>
-          <button class="btn ghost" type="button" data-intro-go="journey">開始人生旅程</button>
+          <button class="btn ghost" type="button" data-intro-go="journey">開始遊戲</button>
+          <button class="btn ghost" type="button" data-quick-form>直接填表</button>
         </div>
       </div>
       <div class="scroll-hint" aria-hidden="true">往下捲動 ↓</div>
@@ -950,8 +964,8 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
       <div class="intro-copy">
         <div class="intro-kicker">開始</div>
         <h2>換成你自己的數字</h2>
-        <p class="intro-lead">以上都是範例。接下來沿著人生道路走一趟：收入、開銷、預備金、結婚、孩子、買房、退休，最後看配置建議。走完旅程就會看到你的結果，也能再自己調整細節。</p>
-        <div class="intro-actions"><button class="btn" type="button" data-intro-go="journey">開始人生旅程</button></div>
+        <p class="intro-lead">以上都是範例。接下來沿著人生道路走一趟：收入、開銷、預備金、結婚、孩子、買房、退休，最後看配置建議。走完旅程就會看到你的結果，也能再自己調整細節。不想玩遊戲，也可以直接填表。</p>
+        <div class="intro-actions"><button class="btn" type="button" data-intro-go="journey">開始遊戲</button><button class="btn ghost" type="button" data-quick-form>直接填表</button></div>
       </div>
     </div>
   </div>
@@ -995,7 +1009,7 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
         </div>
         <div class="range" style="margin-bottom:6px"><label for="g3Age" style="white-space:nowrap">現在幾歲</label><input id="g3Age" type="range" min="20" max="60" step="1" value="30"><output id="g3AgeOut" for="g3Age">30 歲</output></div>
         <p class="note" style="margin:0 0 14px">角色只用來挑預設年齡與造型，不影響任何金額。</p>
-        <button type="button" class="btn main" id="g3Go">出發</button><p class="note" style="margin:10px 0 0"><span class="kb-only"><kbd>W</kbd><kbd>S</kbd> 前進後退、<kbd>A</kbd><kbd>D</kbd> 左右移動，<kbd>←</kbd><kbd>→</kbd> 轉向，拖曳畫面可環顧四周（放開後轉回前進方向），<kbd>Shift</kbd> 加速，<kbd>空白鍵</kbd> 跳起來吃金幣、跳過紅色消費陷阱。跟著地上的箭頭走到發光的站點。<kbd>Esc</kbd> 離開旅程。</span><span class="touch-only">左下搖桿走動、拖曳畫面環顧四周，點一下畫面或按「跳」跳起來吃金幣、跳過紅色消費陷阱。跟著地上的箭頭走到發光的站點。</span></p>
+        <p class="no-gl-note" id="g3NoGl">這台裝置無法顯示 3D 場景，旅程改用卡片：每站一題，用「上一站／下一站」換站。也可以直接填表。</p><div class="start-acts"><button type="button" class="btn main" id="g3Go">出發</button><button type="button" class="btn" data-quick-form>直接填表</button></div><p class="note" style="margin:10px 0 0"><span class="kb-only"><kbd>W</kbd><kbd>S</kbd> 前進後退、<kbd>A</kbd><kbd>D</kbd> 左右移動，<kbd>←</kbd><kbd>→</kbd> 轉向，拖曳畫面可環顧四周（放開後轉回前進方向），<kbd>Shift</kbd> 加速，<kbd>空白鍵</kbd> 跳起來吃金幣、跳過紅色消費陷阱。跟著地上的箭頭走到發光的站點。<kbd>Esc</kbd> 離開旅程。</span><span class="touch-only">左下搖桿走動、拖曳畫面環顧四周，點一下畫面或按「跳」跳起來吃金幣、跳過紅色消費陷阱。跟著地上的箭頭走到發光的站點。</span></p>
         <p class="note credit">背景音樂：〈Bit Shift〉Kevin MacLeod（<a href="https://incompetech.com" target="_blank" rel="noopener">incompetech.com</a>），依 <a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noopener">CC BY 3.0</a> 授權使用。</p>
       </div>
     </section>
@@ -1012,7 +1026,7 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
   <p class="sr" id="g3SrStop" aria-live="polite"></p>
 </div>
 
-<div class="wrap" id="tool" hidden><!-- 走完人生旅程才顯示（D-2026-12-13-06），由 app.js syncGate() 控制 -->
+<div class="wrap" id="tool" hidden><!-- 走完人生旅程，或按「直接填表」才顯示（D-2026-12-13-06，2026-12-21 改寫），由 AAL_GAME.showResults() 控制 -->
   <!-- 儀表板版面（2026-12-16）：頂部列＝品牌＋編輯分頁＋動作；編輯面板平常收起，點分頁或卡片才展開；下方是總覽儀表板 -->
   <header class="top dash-top" id="dashTop">
     <div class="brand">
@@ -1045,7 +1059,8 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
   </section>
 
   <div class="editor" id="editor" hidden aria-label="調整數字">
-    <div class="editor-head"><div><strong>調整數字</strong><span class="small muted">改了數字，下方儀表板會即時更新</span></div><button type="button" class="icon-btn" id="editClose" aria-label="收起編輯面板">收起 ✕</button></div>
+    <div class="editor-head"><div><strong>調整數字</strong><span class="small muted">改了數字，下方儀表板會即時更新</span></div><button type="button" class="icon-btn" id="editClose" aria-label="收起編輯面板">收起 <svg class="ic-x" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <p class="callout pending" id="quickNote" hidden>目前是範例數字，把它們改成你自己的，下方儀表板會即時更新。</p>
 
   <!-- ===== 步驟 1 ===== -->
   <section class="step" id="step1" role="tabpanel">
@@ -1327,7 +1342,7 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
       <div class="dcard dcard-alloc">
         <div class="dcard-head"><div><h2>資產配置</h2><p class="small muted" id="dAllocSub">—</p></div><button type="button" class="btn ghost sm" data-open="4" data-scroll="customPanel">自訂比例</button></div>
         <div class="dalloc">
-          <div class="dalloc-ring"><canvas id="dAllocChart" aria-label="配置比例圓環圖"></canvas><div class="dalloc-center"><span class="small muted">可配置金額</span><strong class="num" id="dAllocTotal">—</strong></div></div>
+          <div class="dalloc-ring"><div class="dalloc-canvas"><canvas id="dAllocChart" aria-label="配置比例圓環圖"></canvas></div><div class="dalloc-center"><span class="small muted">可配置金額</span><strong class="num" id="dAllocTotal">—</strong></div></div>
           <table class="dalloc-list" id="dAllocList"></table>
         </div>
         <div id="dAllocMsg"></div>
