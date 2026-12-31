@@ -670,6 +670,18 @@ nav.steps::after { width: calc(var(--prog, .25) * 100%); background: var(--accen
 nav.steps button.done:not([aria-selected="true"]) { color: var(--ink); }
 nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft); color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* 遊戲介紹與常見問題（SEO 第二輪，2026-12-31）：靜態文字，不靠 JS 也讀得到 */
+.info { max-width: 860px; margin: 0 auto; padding: 56px max(20px, env(safe-area-inset-right, 0px)) 8px max(20px, env(safe-area-inset-left, 0px)); line-height: 1.8; }
+.info + .info { padding-top: 32px; padding-bottom: 64px; }
+.info h2 { font-size: clamp(1.4rem, 3.6vw, 1.9rem); margin-bottom: 14px; }
+.info h3 { font-size: 1.08rem; margin: 26px 0 6px; color: var(--accent); }
+.info p { margin: 0 0 12px; }
+.info ol, .info ul { margin: 0 0 12px; padding-left: 1.5em; }
+.info li { margin: 4px 0; }
+.info details { border-bottom: 1px solid var(--line); }
+.info summary { cursor: pointer; padding: 14px 0; font-weight: 700; }
+.info summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.info details p { color: var(--muted); padding-bottom: 4px; }
 /* 人生旅程 */
 #journey { padding-bottom: 8px; }
 .j-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
@@ -952,7 +964,7 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
       <div class="intro-copy" id="heroCopy">
         <div class="intro-kicker">Asset Allocation Lab</div>
         <h1>資產配置實驗室<span class="sr-sep">：</span><span class="h1-sub">資產配置小遊戲</span></h1>
-        <p class="intro-lead">先看清楚生活，再決定錢放哪裡。<br>給 25–40 歲、想同時準備買房、育兒與退休的上班族。</p>
+        <p class="intro-lead">這款資產配置小遊戲，帶你先看清楚生活，再決定錢放哪裡。<br>給 25–40 歲、想同時準備買房、育兒與退休的上班族。</p>
         <div class="intro-actions">
           <button class="btn" type="button" data-intro-go="sc1">往下看看</button>
           <button class="btn ghost" type="button" data-intro-go="journey">開始遊戲</button>
@@ -1023,6 +1035,40 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
       </div>
     </div>
   </div>
+</section>
+
+<!-- ===== 遊戲介紹與常見問題（靜態文字；問答要和實際功能一致，改功能時一起改） ===== -->
+<section class="info" id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle">資產配置小遊戲怎麼玩？</h2>
+  <p>資產配置，就是決定手上的錢要怎麼分到不同資產，例如現金、股票、債券、黃金和 REITs（不動產投資信託）。「資產配置實驗室」把這件事做成一趟 3D 人生旅程：你從政大達賢圖書館前的草坡出發，一路爬到 8 樓。</p>
+  <p>旅程有 10 站，依序是薪資、存款、每月開銷、預備金、結婚、孩子、買房或租屋、市場下跌、退休，最後一站看結算。路上還能跳起來吃金幣、避開消費陷阱，這些只影響旅程得分，不影響試算。</p>
+  <h3>玩完可以看到什麼</h3>
+  <ul>
+    <li><strong>每月現金流：</strong>扣掉開銷和還款後，每個月能存多少。</li>
+    <li><strong>淨資產：</strong>擁有的資產減掉負債。</li>
+    <li><strong>人生目標：</strong>依你的選擇，列出買房、育兒、退休等目標每月要準備多少。</li>
+    <li><strong>配置比例：</strong>五種資產的範例比例，以及在假設的大跌情境下會賺賠多少。</li>
+  </ul>
+  <p>負債等遊戲沒問到的項目會先用範例數字，可以到結果頁改成自己的。</p>
+</section>
+<section class="info" id="faq" aria-labelledby="faqTitle">
+  <h2 id="faqTitle">常見問題</h2>
+  <details>
+    <summary>這個遊戲要付費或註冊嗎？</summary>
+    <p>不用。打開網頁就能玩，不需要付費或建立帳號。手機也能玩；裝置無法顯示 3D 時，會改成一站一題的卡片。</p>
+  </details>
+  <details>
+    <summary>遊戲給的配置比例是投資建議嗎？</summary>
+    <p>不是。比例來自教學用的範例組合，報酬率、通膨和下跌幅度都是假設，不是預測，網站也不推薦個別金融商品。</p>
+  </details>
+  <details>
+    <summary>配置比例是怎麼算出來的？</summary>
+    <p>系統會比較你的財務能承受多少風險、心理上能接受多少下跌，以及最大可接受虧損，取最保守的結果。遊戲沒問到的題目先用範例答案，所以只玩遊戲時，比例通常停在「穩健偏保守」。想看自己的結果，請到結果頁的「風險問卷」改答案。</p>
+  </details>
+  <details>
+    <summary>我填的薪水和存款會被上傳嗎？</summary>
+    <p>遊玩和試算時，數字只存在你這台裝置的瀏覽器裡。只有當你填信箱、勾選同意並按「寄給我」，試算摘要和信箱才會送到網站伺服器，再透過郵件服務寄給你。</p>
+  </details>
 </section>
 
 <!-- ===== 人生旅程模式（計畫書 v0.4 §8；卡片 0–7、9、10，卡片 8 隨機事件待做） ===== -->
