@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>大學生資產配置怎麼開始？兩種情境、4 種組合試算</title>
+<meta name="description" content="大學生資產配置要先留預備金，再談比例。本文用自製工具試算兩種學生情境，比較 4 種組合在假設大跌時的虧損，並整理 4 個開始步驟。">
+<link rel="canonical" href="https://asset-allocation-lab-sigma.vercel.app/articles/college-student-asset-allocation">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0A0E0D">
+<meta property="og:type" content="article">
+<meta property="og:site_name" content="資產配置實驗室">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="大學生資產配置怎麼開始？兩種情境、4 種組合試算">
+<meta property="og:description" content="大學生資產配置要先留預備金，再談比例。本文用自製工具試算兩種學生情境，比較 4 種組合在假設大跌時的虧損，並整理 4 個開始步驟。">
+<meta property="og:url" content="https://asset-allocation-lab-sigma.vercel.app/articles/college-student-asset-allocation">
+<meta property="og:image" content="https://asset-allocation-lab-sigma.vercel.app/img/articles/student-a-emergency-fund.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Article",
+  "headline": "大學生資產配置怎麼開始？兩種情境、4 種組合試算",
+  "description": "大學生資產配置要先留預備金，再談比例。本文用自製工具試算兩種學生情境，比較 4 種組合在假設大跌時的虧損，並整理 4 個開始步驟。",
+  "image": "https://asset-allocation-lab-sigma.vercel.app/img/articles/student-a-emergency-fund.jpg",
+  "datePublished": "2026-12-31",
+  "dateModified": "2026-12-31",
+  "inLanguage": "zh-Hant",
+  "author": {
+    "@type": "Person",
+    "name": "Hsu ChengWei"
+  },
+  "mainEntityOfPage": "https://asset-allocation-lab-sigma.vercel.app/articles/college-student-asset-allocation"
+}
+</script>
+<style>
+/* 靜態文章頁：不靠 JavaScript；配色沿用首頁深色主題 */
+:root { --bg: #0A0E0D; --surface: #111715; --surface-2: #161E1B; --ink: #E7EDEA; --muted: #A2AFAA; --line: #2C3834; --accent: #55C99D; color-scheme: dark; }
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: "Noto Sans TC", "PingFang TC", "Microsoft JhengHei", system-ui, sans-serif; font-size: 17px; line-height: 1.85; }
+.top, main, .end { max-width: 760px; margin: 0 auto; padding-inline: 20px; }
+.top { padding-block: 18px; }
+a { color: var(--accent); text-underline-offset: 3px; overflow-wrap: anywhere; }
+a:focus-visible, .tw:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+h1 { font-size: clamp(1.6rem, 5vw, 2.2rem); line-height: 1.35; margin: 20px 0 8px; text-wrap: balance; }
+h2 { font-size: 1.45rem; line-height: 1.45; margin: 48px 0 12px; text-wrap: balance; }
+h3 { font-size: 1.12rem; margin: 30px 0 8px; }
+p { margin: 0 0 18px; }
+ul, ol { margin: 0 0 20px; padding-left: 1.4em; }
+li { margin-bottom: 8px; }
+.by { color: var(--muted); font-size: .9rem; margin-bottom: 28px; }
+.tw { overflow-x: auto; margin: 0 0 22px; border: 1px solid var(--line); border-radius: 10px; }
+table { border-collapse: collapse; width: 100%; font-size: .92rem; line-height: 1.5; }
+th, td { padding: 10px 9px; text-align: left; border-bottom: 1px solid var(--line); min-width: 3.4em; }
+th { background: var(--surface-2); white-space: nowrap; }
+td:first-child { min-width: 7em; }
+tr:last-child td { border-bottom: 0; }
+figure { margin: 26px 0; }
+img { display: block; max-width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--line); }
+figcaption { color: var(--muted); font-size: .88rem; margin-top: 8px; }
+.end { border-top: 1px solid var(--line); margin-top: 40px; padding-block: 22px 48px; }
+</style>
+</head>
+<body>
+<header class="top"><a href="/">資產配置實驗室首頁</a></header>
+<main>
+<article>
+<h1>大學生資產配置怎麼開始？兩種情境、4 種組合試算</h1>
+<p class="by">作者：Hsu ChengWei｜發佈日期：<time datetime="2026-12-31">2026 年 12 月 31 日</time></p>
+<p>大學生資產配置不用急著挑股票。投資之前，先留一筆緊急預備金；留完還有剩，才需要想剩下的錢怎麼分。</p>
+<p>我做了一個教學用的試算工具「<a href="https://asset-allocation-lab-sigma.vercel.app/">資產配置實驗室</a>」，原本是給 25–40 歲的上班族用的。這篇改填大學生的數字，看看只有幾千元或幾萬元存款時，結果會差多少。文中的報酬和跌幅都是教學假設，不是預測，也不是投資建議。</p>
+<h2>大學生資產配置有必要嗎？錢不多也需要嗎？</h2>
+<p>觀念值得先懂，但不一定要馬上投資。資產配置就是決定手上的錢要怎麼分到現金、股票、債券等不同地方。錢不多時，最重要的一格通常是現金。</p>
+<p>很多學生的打工收入本來就不寬裕。yes123 求職網 2026 年 8 月調查 1,292 名大專學生會員，69.7% 的人說打工賺的錢不夠用（<a href="https://www.yes123.com.tw/admin/white_paper/index_detail.asp?id=20260831104359">yes123 開學打工家教意願調查</a>）。這是求職網對自己會員做的網路問卷，不能代表全台灣的大學生。</p>
+<p>本金少，也不代表風險就小。台灣金融研訓院 2026 年的調查，委託世新大學社會心理學系主任張志堯，訪談了 36 位 19 到 26 歲、有投資經驗的在學大學生。研究提到「小本金悖論」：本金少，試錯的代價看起來不高，反而容易讓年輕人去追高風險的商品（<a href="https://ec.ltn.com.tw/article/breakingnews/5626996">自由時報報導</a>）。</p>
+<p>那要先留多少？我設了兩個假設情境，把數字分別填進工具。A 和 B 都不是真人，數字只是方便比較。</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col"></th><th scope="col">A：有打工，沒預備金</th><th scope="col">B：有打工，有預備金</th></tr></thead><tbody><tr><td>每月收入</td><td>14,000 元</td><td>20,000 元</td></tr><tr><td>每月支出</td><td>12,500 元</td><td>15,500 元</td></tr><tr><td>每月可存</td><td>1,500 元</td><td>4,500 元</td></tr><tr><td>現有存款</td><td>8,000 元</td><td>90,000 元</td></tr><tr><td>已買的股票</td><td>0 元</td><td>10,000 元</td></tr><tr><td>學貸</td><td>100,000 元（還在學，尚未還款）</td><td>0 元</td></tr><tr><td>預備金目標</td><td>68,000 元</td><td>80,000 元</td></tr><tr><td>還缺多少預備金</td><td>60,000 元</td><td>0 元</td></tr><tr><td>可以拿來配置的錢</td><td><strong>0 元</strong></td><td><strong>20,000 元</strong></td></tr></tbody></table></div>
+<p>預備金目標是 6 個月的必要開銷，再加 5,000 元備用金。必要開銷只算伙食、固定支出和醫藥雜支，A 每月 10,500 元，B 每月 12,500 元。6 個月是工具的預設值，不是標準答案。</p>
+<p>A 可以配置的錢是 0 元。照每月存 1,500 元計算，要 40 個月才能補滿預備金，所以 A 現在該想的是怎麼多存一點，或先把目標訂低一些，還輪不到選股票。B 留好預備金後剩 20,000 元（含已買的股票），才需要往下看比例。</p>
+<figure><img src="/img/articles/student-a-emergency-fund.jpg" alt="大學生資產配置試算：情境 A 每月可存 1,500 元，預備金還差 60,000 元，工具建議先補預備金" width="730" height="593" loading="lazy"><figcaption>情境 A 的試算結果。工具直接提醒：先補預備金，再開始投資。</figcaption></figure>
+<h2>股票、債券、現金的比例差在哪裡？</h2>
+<p>差在大跌時會虧多少。在下面這組假設裡，股票放得越多，虧得越多；債券和現金放得多，跌幅就比較小。</p>
+<p>假設你留好預備金後，還剩 50,000 元可以分配。工具裡有五種教學範例組合，這裡挑四種來比：</p>
+<div class="tw" tabindex="0"><table><thead><tr><th scope="col">組合</th><th scope="col">股票</th><th scope="col">債券</th><th scope="col">黃金</th><th scope="col">REITs</th><th scope="col">現金</th><th scope="col">假設大跌時</th><th scope="col">50,000 元約虧</th></tr></thead><tbody><tr><td>保守型</td><td>20%</td><td>50%</td><td>10%</td><td>5%</td><td>15%</td><td>−9.25%</td><td>4,625 元</td></tr><tr><td>穩健偏保守</td><td>35%</td><td>40%</td><td>10%</td><td>5%</td><td>10%</td><td>−13.25%</td><td>6,625 元</td></tr><tr><td>穩健型</td><td>50%</td><td>30%</td><td>8%</td><td>7%</td><td>5%</td><td>−18.15%</td><td>9,075 元</td></tr><tr><td>積極型</td><td>80%</td><td>10%</td><td>5%</td><td>3%</td><td>2%</td><td>−25.05%</td><td>12,525 元</td></tr></tbody></table></div>
+<p>REITs 是不動產投資信託，可以想成很多人一起出錢投資不動產，再分租金等收益。</p>
+<p>這裡的「大跌」是工具設定的情境：股票跌 30%、債券跌 5%、REITs 跌 35%、黃金漲 10%、現金不變。真的遇到大跌時，每種資產的漲跌都可能不同，黃金也不一定會漲。</p>
+<p>算法是把每種資產的比例乘上它的漲跌，再全部加起來。以穩健偏保守為例：</p>
+<ul><li>股票：35% × −30% = −10.5%</li><li>債券：40% × −5% = −2%</li><li>黃金：10% × 10% = +1%</li><li>REITs：5% × −35% = −1.75%</li><li>現金：10% × 0% = 0%</li><li>合計：−13.25%</li></ul>
+<p>這張表只比較大跌時的虧損，沒有比較長期報酬。所以虧得最少的組合，不一定就最適合你。</p>
+<h3>四種組合該怎麼選？</h3>
+<p>先看三件事：這筆錢多久後要用、大跌時你會不會忍不住賣掉、一年最多能接受虧多少。工具會分別評估你的財務條件、心理感受和可接受的虧損，再採用最保守的那個結果，不會因為你年輕就建議多買股票。</p>
+<p>前面的 B 就是例子。B 填的是一年最多接受虧 15%，工具給的是穩健偏保守，20,000 元在假設的大跌中約虧 2,650 元。如果只把這個答案改成 25%，結果會一口氣跳到股票占 65% 的成長型，也就是表中沒列出的第五種。</p>
+<figure><img src="/img/articles/student-b-allocation.jpg" alt="情境 B 的配置結果：可配置金額 20,000 元，股票 35%、債券 40%、黃金 10%、REITs 5%、現金 10%" width="707" height="745" loading="lazy"><figcaption>情境 B 的試算結果。工具只顯示一位小數，所以 −13.25% 會寫成 −13.3%。</figcaption></figure>
+<p>一題答案就能差這麼多，所以填問卷時別只想賺錢的時候。先把百分比換成金額，問自己：真的少了這些錢，我還睡得著嗎？</p>
+<h2>大學生資產配置第一步該做什麼？</h2>
+<p>先記一個月的收支。知道每個月真的能存多少，後面的預備金和比例才算得出來。可以照這個順序做：</p>
+<ol><li><strong>記一個月收支。</strong> 收入包含打工薪水和家裡給的生活費，支出分成必要和想要兩類。記帳 App 或手機備忘錄都可以。</li><li><strong>先留預備金，再留近期要用的錢。</strong> 金管會的金融智慧網建議準備「<a href="https://moneywise.fsc.gov.tw/tabf/main/tool1.html">數個月的緊急預備金</a>」，沒有寫死幾個月。一年內要繳的學費、要換的筆電，也先留下來，不要拿去投資。</li><li><strong>填風險問卷。</strong> 用真的會發生的狀況回答，例如投資的錢少了 2,650 元，你會繼續放著，還是賣掉？</li><li><strong>最後才看比例。</strong> 有剩下的錢，再比較前面那四種組合。算出來是 0 元，就先回到第 2 步。</li></ol>
+<h3>用這個工具要先改哪些數字？</h3>
+<p>工具的預設值是上班族的，直接看結果會不準。按「直接填表」後，先改這幾個地方：</p>
+<ul><li>刪掉買房、子女教育、退休三個目標，要按刪除，不能只把金額改成 0。</li><li>把股票 30 萬元、信用貸款 15 萬元、每月還款 5,000 元，改成自己的數字；沒有就填 0，不要留空。</li><li>其他收入預設 4,000 元、一次性備用金預設 20,000 元，也要改。家裡給的生活費可以填在「其他收入」。</li></ul>
+<h2>大學生資產配置常見問題</h2>
+<h3>要存多少才能開始？</h3>
+<p>沒有固定的門檻。先扣掉預備金和一年內要用的錢，還有剩，才考慮要不要投資。像情境 B 有 100,000 元的存款和股票，真正能配置的只有 20,000 元。</p>
+<h3>有學貸能投資嗎？</h3>
+<p>要先看還款壓力，不能只看工具給的等級。先弄清楚什麼時候開始還、每個月要還多少，把這筆錢算進支出，再看預備金夠不夠。信用卡欠款這類利息高的債，通常應該先還清。</p>
+<p>這個工具判斷風險等級時，只看每月還款，不看總共欠多少。所以還在學、還沒開始還款的人，等級可能看起來比實際狀況樂觀。</p>
+<h2>結語</h2>
+<p>大學生資產配置不用從買什麼開始。先記一個月收支，再看預備金還差多少。如果你和 A 一樣算出 0 元，代表現在該做的是存錢，不是你做錯了什麼。</p>
+<p>想先建立金錢觀念，可以看我整理的<a href="https://chengwei.blog/eslite-business-books-for-college-students-2026/">誠品商管書單</a>，裡面介紹了《致富心態》。想換成自己的數字，可以打開<a href="https://asset-allocation-lab-sigma.vercel.app/">資產配置實驗室</a>試算。</p>
+<p><strong>使用限制：</strong> 本文是理財教學，不是投資建議，也不推薦任何金融商品。A、B 是假設情境，組合比例和跌幅是教學假設。</p>
+<p><strong>作者：</strong> Hsu ChengWei，「資產配置實驗室」製作者</p>
+<p><strong>資料來源</strong></p>
+<ul><li>yes123 求職網（2026）。<a href="https://www.yes123.com.tw/admin/white_paper/index_detail.asp?id=20260831104359">開學打工家教意願調查</a>。</li><li>自由時報（2026 年 11 月 2 日）。<a href="https://ec.ltn.com.tw/article/breakingnews/5626996">金融信心大增 台股熱潮帶動民眾投資意願升溫</a>。</li><li>金融監督管理委員會金融智慧網。<a href="https://moneywise.fsc.gov.tw/tabf/main/tool1.html">緊急預備金說明</a>。</li><li>試算：<a href="https://asset-allocation-lab-sigma.vercel.app/">資產配置實驗室</a>，2026 年 12 月 31 日操作。</li></ul>
+</article>
+</main>
+<footer class="end"><a href="/">回到資產配置實驗室，換成自己的數字試算</a></footer>
+</body>
+</html>
