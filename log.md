@@ -267,3 +267,4 @@
 - [測試] 第二輪後測試 109/109；桌機與手機版面、直接填表正常。
 - [決定] 使用者同意把 SEO 分支（第一、二輪）合併上線；不做第三輪（速度）。
 - [新增] 期末考文章頁 `web/articles/college-student-asset-allocation/index.html`（靜態 HTML，與 WordPress 同一篇），截圖放 `web/img/articles/`；首頁介紹加連結，`sitemap.xml` 加文章網址，新增 `sitemap_index.xml`。計算程式未改。
+- [修改] 期末考文章頁補兩張情境 B 截圖（試算結果、風險問卷），與 WordPress 版一致。
