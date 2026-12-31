@@ -3,7 +3,59 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>資產配置實驗室</title>
+<title>資產配置小遊戲｜3D 人生旅程模擬－資產配置實驗室</title>
+<meta name="description" content="免費線上資產配置小遊戲：走一趟 3D 人生旅程，依序回答收入、開銷、預備金、結婚、育兒、買房與退休問題，試算現金流、淨資產與教學用配置比例，結果可再自行調整。不推薦個別金融商品。">
+<link rel="canonical" href="https://asset-allocation-lab-sigma.vercel.app/">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="/favicon.ico" sizes="48x48">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<meta name="theme-color" content="#0A0E0D">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="資產配置實驗室">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="資產配置小遊戲｜3D 人生旅程模擬－資產配置實驗室">
+<meta property="og:description" content="免費線上資產配置小遊戲：走一趟 3D 人生旅程，依序回答收入、開銷、預備金、結婚、育兒、買房與退休問題，試算現金流、淨資產與教學用配置比例，結果可再自行調整。不推薦個別金融商品。">
+<meta property="og:url" content="https://asset-allocation-lab-sigma.vercel.app/">
+<meta property="og:image" content="https://asset-allocation-lab-sigma.vercel.app/img/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="資產配置小遊戲：資產配置實驗室">
+<meta name="twitter:card" content="summary_large_image">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@graph": [
+    {
+      "@type": "WebSite",
+      "name": "資產配置實驗室",
+      "alternateName": "Asset Allocation Lab",
+      "url": "https://asset-allocation-lab-sigma.vercel.app/",
+      "inLanguage": "zh-Hant"
+    },
+    {
+      "@type": "WebApplication",
+      "name": "資產配置實驗室",
+      "alternateName": [
+        "Asset Allocation Lab",
+        "資產配置小遊戲"
+      ],
+      "url": "https://asset-allocation-lab-sigma.vercel.app/",
+      "description": "免費線上資產配置小遊戲：走一趟 3D 人生旅程，依序回答收入、開銷、預備金、結婚、育兒、買房與退休問題，試算現金流、淨資產與教學用配置比例，結果可再自行調整。不推薦個別金融商品。",
+      "image": "https://asset-allocation-lab-sigma.vercel.app/img/og.png",
+      "applicationCategory": "EducationalApplication",
+      "operatingSystem": "Any",
+      "browserRequirements": "需要啟用 JavaScript；沒有 WebGL 時改用卡片模式",
+      "inLanguage": "zh-Hant",
+      "isAccessibleForFree": true,
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "TWD"
+      }
+    }
+  ]
+}
+</script>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -220,8 +272,8 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
 #tool h2 { font-size: 1.06rem; font-weight: 700; letter-spacing: .01em; }
 #tool h3 { font-size: .92rem; font-weight: 600; color: var(--ink); }
 #tool header.top { padding-bottom: 4px; }
-#tool h1 { font-size: 1.6rem; letter-spacing: .03em; }
-#tool h1 .muted { color: var(--gold) !important; font-weight: 600 !important; letter-spacing: .08em; margin-left: 8px; font-size: .74rem; }
+#tool .dash-top h2 { font-size: 1.6rem; letter-spacing: .03em; }
+#tool .dash-top h2 .muted { color: var(--gold) !important; font-weight: 600 !important; letter-spacing: .08em; margin-left: 8px; font-size: .74rem; }
 #tool .brand p { max-width: 62em; }
 #tool .example-chip { background: var(--gold-soft); color: var(--gold); }
 /* 卡片：輸入卡＝白底細框；分析面＝右欄合成一張底，用細線分段 */
@@ -295,7 +347,7 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
 @media (prefers-reduced-motion: reduce) { #tool .step:not([hidden]) { animation: none; } }
 @media (max-width: 640px) {
   #tool { padding-block: 18px 40px; }
-  #tool h1 { font-size: 1.3rem; }
+  #tool .dash-top h2 { font-size: 1.3rem; }
   #tool .panel { padding: 16px; }
   #tool .step-grid > .stack + .stack > .chart-row > .panel + .panel { border-left: 0; border-top: 1px solid var(--line); }
 }
@@ -306,7 +358,7 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
 #tool .dash-top .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
 #tool .brand-mark { width: 34px; height: 34px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); flex: none; }
 #tool .brand-mark svg, #tool .kpi-ic svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
-#tool .dash-top h1 { font-size: 1.08rem; white-space: nowrap; }
+#tool .dash-top h2 { font-size: 1.08rem; white-space: nowrap; }
 #tool .dash-top .brand p { margin: 2px 0 0; }
 #tool .dash-top .example-chip { font-size: .68rem; }
 #tool nav.steps { display: flex; justify-content: center; gap: 4px; margin: 0; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
@@ -476,7 +528,7 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
 @media (max-width: 640px) {
   #tool .dash-top { padding: 8px 12px; gap: 8px; }
   #tool .dash-top .brand p, #tool .brand-mark { display: none; }
-  #tool .dash-top h1 .muted { display: none; }
+  #tool .dash-top h2 .muted { display: none; }
   #tool .top-actions .btn { padding: 5px 9px; font-size: .76rem; }
   #tool #resetBtn { display: none; }
   #tool nav.steps button { padding: 6px 10px; flex-direction: row; align-items: center; }
@@ -524,6 +576,8 @@ footer ul { margin: 6px 0 0; padding-left: 18px; }
 .hero .intro-copy { text-shadow: 0 2px 24px #070B0D, 0 0 2px #070B0D; }
 .intro-kicker { font-family: var(--font-num); font-size: .78rem; letter-spacing: .22em; text-transform: uppercase; color: var(--i-accent); margin-bottom: 10px; }
 .intro h1 { font-size: clamp(2.2rem, 7vw, 4rem); letter-spacing: .04em; }
+.intro h1 .sr-sep { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.intro h1 .h1-sub { display: block; font-size: .42em; font-weight: 500; letter-spacing: .08em; color: var(--i-accent); margin-top: 6px; }
 .intro h2 { font-size: clamp(1.6rem, 4.6vw, 2.7rem); }
 .intro-lead { color: var(--i-muted); font-size: clamp(.95rem, 2.2vw, 1.12rem); margin: 12px auto 0; max-width: 34em; }
 .intro-actions { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; margin-top: 24px; }
@@ -616,10 +670,22 @@ nav.steps::after { width: calc(var(--prog, .25) * 100%); background: var(--accen
 nav.steps button.done:not([aria-selected="true"]) { color: var(--ink); }
 nav.steps button.done:not([aria-selected="true"]) .n { background: var(--ok-soft); color: var(--ok); box-shadow: inset 0 0 0 1px var(--ok); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+/* 遊戲介紹與常見問題（SEO 第二輪，2026-12-31）：靜態文字，不靠 JS 也讀得到 */
+.info { max-width: 860px; margin: 0 auto; padding: 56px max(20px, env(safe-area-inset-right, 0px)) 8px max(20px, env(safe-area-inset-left, 0px)); line-height: 1.8; }
+.info + .info { padding-top: 32px; padding-bottom: 64px; }
+.info h2 { font-size: clamp(1.4rem, 3.6vw, 1.9rem); margin-bottom: 14px; }
+.info h3 { font-size: 1.08rem; margin: 26px 0 6px; color: var(--accent); }
+.info p { margin: 0 0 12px; }
+.info ol, .info ul { margin: 0 0 12px; padding-left: 1.5em; }
+.info li { margin: 4px 0; }
+.info details { border-bottom: 1px solid var(--line); }
+.info summary { cursor: pointer; padding: 14px 0; font-weight: 700; }
+.info summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.info details p { color: var(--muted); padding-bottom: 4px; }
 /* 人生旅程 */
 #journey { padding-bottom: 8px; }
 .j-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; margin-bottom: 12px; }
-.j-head h1 { font-size: 1.45rem; margin: 0 0 4px; }
+.j-head h2 { font-size: 1.45rem; letter-spacing: .02em; margin: 0 0 4px; }
 .j-road { list-style: none; margin: 0 0 10px; padding: 34px 4px 6px; display: flex; overflow-x: auto; scrollbar-width: thin; }
 .j-road li { flex: 1 0 86px; position: relative; text-align: center; padding-top: 56px; min-width: 86px; }
 .j-road li::before { content: ""; position: absolute; left: 0; right: 0; top: 40px; height: 4px; background: var(--line); }
@@ -678,7 +744,7 @@ html.j3d-open, html.j3d-open body { overflow: hidden; }
 .j3d[hidden] { display: none; }
 .j3d, .j3d * { box-sizing: border-box; }
 .j3d:focus, .j3d [tabindex="-1"]:focus { outline: none; }
-.j3d h1, .j3d h2 { margin: 0; letter-spacing: 0; }
+.j3d h2 { margin: 0; letter-spacing: 0; }
 .j3d p { margin: 0; }
 .j3d #g3Gl { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100svh; display: block; z-index: 0; }
 .j3d.no-gl #g3Gl { display: none; }
@@ -742,7 +808,7 @@ html.j3d-open, html.j3d-open body { overflow: hidden; }
 .j3d .start { position: fixed; inset: 0; z-index: 15; overflow-y: auto; display: grid; place-items: center; padding: 80px 20px 40px; text-align: center; background: rgba(4,8,10,.45); }
 .j3d.started .start { display: none; }
 .j3d .start-box { max-width: 560px; background: var(--panel); border: 1px solid var(--line); border-radius: 18px; padding: 26px 22px; backdrop-filter: blur(6px); cursor: auto; }
-.j3d .start h1 { margin: 0 0 6px; font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 700; }
+.j3d .start h2 { margin: 0 0 6px; font-size: clamp(1.7rem, 5vw, 2.4rem); font-weight: 700; }
 .j3d .start p { color: var(--muted); margin: 0 0 16px; line-height: 1.6; }
 .j3d .chars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 6px 0 14px; }
 .j3d .chars button { font: inherit; color: var(--ink); background: #0D1518; border: 1px solid var(--line); border-radius: 14px; padding: 10px 6px 8px; cursor: pointer; min-height: 44px; }
@@ -897,8 +963,8 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
       <canvas id="orb" aria-hidden="true"></canvas>
       <div class="intro-copy" id="heroCopy">
         <div class="intro-kicker">Asset Allocation Lab</div>
-        <h1>資產配置實驗室</h1>
-        <p class="intro-lead">先看清楚生活，再決定錢放哪裡。<br>給 25–40 歲、想同時準備買房、育兒與退休的上班族。</p>
+        <h1>資產配置實驗室<span class="sr-sep">：</span><span class="h1-sub">資產配置小遊戲</span></h1>
+        <p class="intro-lead">這款資產配置小遊戲，帶你先看清楚生活，再決定錢放哪裡。<br>給 25–40 歲、想同時準備買房、育兒與退休的上班族。</p>
         <div class="intro-actions">
           <button class="btn" type="button" data-intro-go="sc1">往下看看</button>
           <button class="btn ghost" type="button" data-intro-go="journey">開始遊戲</button>
@@ -971,10 +1037,44 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
   </div>
 </section>
 
+<!-- ===== 遊戲介紹與常見問題（靜態文字；問答要和實際功能一致，改功能時一起改） ===== -->
+<section class="info" id="about" aria-labelledby="aboutTitle">
+  <h2 id="aboutTitle">資產配置小遊戲怎麼玩？</h2>
+  <p>資產配置，就是決定手上的錢要怎麼分到不同資產，例如現金、股票、債券、黃金和 REITs（不動產投資信託）。「資產配置實驗室」把這件事做成一趟 3D 人生旅程：你從政大達賢圖書館前的草坡出發，一路爬到 8 樓。</p>
+  <p>旅程有 10 站，依序是薪資、存款、每月開銷、預備金、結婚、孩子、買房或租屋、市場下跌、退休，最後一站看結算。路上還能跳起來吃金幣、避開消費陷阱，這些只影響旅程得分，不影響試算。</p>
+  <h3>玩完可以看到什麼</h3>
+  <ul>
+    <li><strong>每月現金流：</strong>扣掉開銷和還款後，每個月能存多少。</li>
+    <li><strong>淨資產：</strong>擁有的資產減掉負債。</li>
+    <li><strong>人生目標：</strong>依你的選擇，列出買房、育兒、退休等目標每月要準備多少。</li>
+    <li><strong>配置比例：</strong>五種資產的範例比例，以及在假設的大跌情境下會賺賠多少。</li>
+  </ul>
+  <p>遊戲沒問到的項目會先用範例數字，包括股票 30 萬元、信貸 15 萬元、每月還款 5,000 元和其他收入 4,000 元。記得到結果頁改成自己的，淨資產和每月可存的金額才會準。</p>
+</section>
+<section class="info" id="faq" aria-labelledby="faqTitle">
+  <h2 id="faqTitle">常見問題</h2>
+  <details>
+    <summary>這個遊戲要付費或註冊嗎？</summary>
+    <p>不用。打開網頁就能玩，不需要付費或建立帳號。手機也能玩；裝置無法顯示 3D 時，會改成一站一題的卡片。</p>
+  </details>
+  <details>
+    <summary>遊戲給的配置比例是投資建議嗎？</summary>
+    <p>不是。比例來自教學用的範例組合，報酬率、通膨和下跌幅度都是假設，不是預測，網站也不推薦個別金融商品。</p>
+  </details>
+  <details>
+    <summary>配置比例是怎麼算出來的？</summary>
+    <p>系統會比較你的財務能承受多少風險、心理上能接受多少下跌，以及最大可接受虧損，取最保守的結果。遊戲沒問到的題目先用範例答案，所以只玩遊戲時，比例通常停在「穩健偏保守」。想看自己的結果，請到結果頁的「風險問卷」改答案。</p>
+  </details>
+  <details>
+    <summary>我填的薪水和存款會被上傳嗎？</summary>
+    <p>遊玩和試算時，數字只存在你這台裝置的瀏覽器裡。只有當你填信箱、勾選同意並按「寄給我」，試算摘要和信箱才會送到網站伺服器，再透過郵件服務寄給你。</p>
+  </details>
+</section>
+
 <!-- ===== 人生旅程模式（計畫書 v0.4 §8；卡片 0–7、9、10，卡片 8 隨機事件待做） ===== -->
 <div class="wrap" id="journey" aria-labelledby="jTitle">
   <header class="j-head">
-    <div><h1 id="jTitle">人生旅程</h1><p class="muted small">沿著道路回答幾個問題，答案會直接寫進下方的試算；之後可以到「細節調整」修改。</p></div>
+    <div><h2 id="jTitle">人生旅程</h2><p class="muted small">沿著道路回答幾個問題，答案會直接寫進下方的試算；之後可以到「細節調整」修改。</p></div>
     <button class="btn ghost" type="button" id="jSkip">直接填表</button>
   </header>
   <ol class="j-road" id="jRoad" aria-label="旅程關卡"></ol>
@@ -1000,7 +1100,7 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
   <main id="g3Track">
     <section class="start" aria-labelledby="g3StartTitle">
       <div class="start-box">
-        <h1 id="g3StartTitle" tabindex="-1">人生旅程</h1>
+        <h2 id="g3StartTitle" tabindex="-1">人生旅程</h2>
         <p>從政大達賢圖書館前的草坡出發，一層一層爬到 8 樓，走過人生的幾個關卡。每一站只問一題，答完再往下一站走。答案會寫進下方的試算；報酬率、通膨等數字是教學假設，不是預測。</p>
         <div class="chars" role="group" aria-label="選擇角色">
           <button type="button" data-char="william" data-g="m" aria-pressed="false"><img src="img/characters/william/01-first-job.webp" alt="">William<small>男</small></button>
@@ -1031,7 +1131,7 @@ html.dragging .j3d, html.dragging .j3d * { cursor: grabbing !important; user-sel
   <header class="top dash-top" id="dashTop">
     <div class="brand">
       <span class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M4 18V11M10 18V6M16 18v-9M22 18H2"/></svg></span>
-      <div><h1>資產配置實驗室<span class="muted small">財務儀表板</span></h1>
+      <div><h2>資產配置實驗室<span class="muted small">財務儀表板</span></h2>
       <p><span class="example-chip">預設為範例數字，點上方分頁換成你的</span></p></div>
     </div>
     <nav class="steps" role="tablist" aria-label="調整數字">

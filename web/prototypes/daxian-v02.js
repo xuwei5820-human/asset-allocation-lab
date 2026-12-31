@@ -679,7 +679,7 @@ function tick(now) {
   rings.forEach((r, k) => { r.material.opacity = .45 + .25 * Math.sin(tt * 3 + k); });
   { let best = -1, bd = 2.3; NPC_POS.forEach((n, k) => { const dd = Math.hypot(n.p.x - p.x, n.p.z - p.z); if (dd < bd && Math.abs(n.p.y - p.y) < 1.2) { bd = dd; best = k; } });
     if (best !== talkWho) { talkWho = best; talkOn = false; }
-    talkEl.hidden = overview || talkWho < 0; if (talkWho >= 0) talkEl.textContent = talkOn ? NPC_POS[talkWho].name + "：（原型只示範距離；整合進正式遊戲時沿用原本的台詞與原音）" : "按 K 和 " + NPC_POS[talkWho].name + " 說話"; }
+    talkEl.hidden = overview || talkWho < 0; if (talkWho >= 0) talkEl.textContent = talkOn ? NPC_POS[talkWho].name + "：（原型只示範距離；整合進正式遊戲時沿用原本的台詞）" : "按 K 和 " + NPC_POS[talkWho].name + " 說話"; }
   sky.position.copy(cam.position);
   const fl = p.y < Y2 - .3 ? "戶外・草坡坡道" : p.y < Y2 + .3 ? (p.z > ZS ? "戶外・入口前" : p.x > PX1 ? "2 樓入口通道" : p.z > 10.8 && p.x > 5 ? "2 樓入口大廳" : "2 樓") : Math.round((p.y - Y2) / FH + 2) + " 樓";
   const txt = cur >= 0 ? cur + " " + STOPS[cur] + "<small>" + WHERE[cur] + "</small>" : "往第 " + nxt + " 站<small>" + (stairK ? "樓梯・" + (stairK) + "→" + (stairK + 1) + " 樓" : fl) + "</small>";

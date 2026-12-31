@@ -255,3 +255,14 @@
 - 2026-12-21 [新增] `web/js/journey-3d.js` 網址加 `?nogl=1` 可模擬沒有 WebGL，測 2D 卡片模式用。
 - 2026-12-21 [測試] 瀏覽器實測（預覽要開 `/web/index.html`；`tests/serve.js` 對根網址 `/` 回 `application/octet-stream`，瀏覽器會當成下載）：「略過介紹 ↓」在 `#sc5` 隱藏、首屏與介紹中段仍顯示；首屏與 3D 開始畫面「直接填表」皆關閉旅程、顯示範例提示、選中分頁 1、捲到編輯面板；總覽圓環在 1440 與 631 寬下 canvas 與容器完全重合、中央文字置中；收起鈕顯示 SVG ×；`?nogl=1` 卡片模式按確定後卡片仍亮（opacity 1）、提示只在已答站顯示、快速連點上一站／下一站狀態正確；有 WebGL 時按確定仍照舊收起題目。測試 109/109。
 - 2026-12-21 [修正] `tests/serve.js` 根網址 `/` 改成 302 轉到 `/web/index.html`（原本回 index.html 但類型是 octet-stream，預覽一開就變成下載檔，相對路徑也不對）。
+
+## 2026-12-31
+- [決定] 使用者同意 SEO 三輪生成對抗優化，關鍵字「資產配置小遊戲」；在分支 `claude/seo-optimization` 進行，不合併上線。
+- [新增] 第一輪基礎 SEO：`web/index.html` 標題、描述、標準網址、分享標籤、結構化資料；`web/robots.txt`、`sitemap.xml`、`favicon.svg`、`favicon.ico`、`apple-touch-icon.png`、`img/og.png`；`tests/seo/score.mjs` 自訂 100 分檢查表。
+- [修改] `web/index.html` 4 個 H1 收成 1 個（首頁加副標「資產配置小遊戲」），其餘改 H2、樣式同步；4 個原型頁加 noindex；`tests/serve-api.js` 補檔案類型。
+- [搬移] 使用者決定停用 6 位真人原音：`web/audio/` 只留 `bgm.mp3`，音檔移到本機 `asset/audio-disabled/` 並列入 `.gitignore`（git 歷史仍有舊檔）；`journey-3d.js` 拿掉 voice 欄位，角色、圖與台詞不變。
+- [測試] 測試 109/109。本機手機版 Lighthouse：SEO 90→100、最佳做法 96→100；效能約 40（同條件舊版 41），第三輪處理。
+- [新增] 第二輪內容：`web/index.html` 在介紹動畫之後加靜態的遊戲介紹（`#about`）與 4 題常見問題（`#faq`），首屏第一段加關鍵字；使用者要求內容精簡。
+- [發現] 旅程沒問「最大可接受虧損」，固定用範例 15%，所以只玩遊戲、不改風險問卷時，建議配置最高只到「穩健偏保守」；已寫進常見問題，遊戲程式未改。
+- [測試] 第二輪後測試 109/109；桌機與手機版面、直接填表正常。
+- [決定] 使用者同意把 SEO 分支（第一、二輪）合併上線；不做第三輪（速度）。
