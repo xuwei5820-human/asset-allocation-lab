@@ -8,7 +8,7 @@ import { fileURLToPath } from "node:url";
 import { createHandler } from "../web/api/send-result.js";
 
 const ROOT = fileURLToPath(new URL("../web/", import.meta.url));
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".png": "image/png" };
+const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".json": "application/json", ".webp": "image/webp", ".png": "image/png", ".svg": "image/svg+xml", ".ico": "image/x-icon", ".xml": "application/xml", ".txt": "text/plain; charset=utf-8" };
 const api = createHandler({
   env: { SMTP_USER: "mock", SMTP_PASS: "mock", MAIL_FROM: "preview@example.com" },
   getTransport: () => ({ sendMail: async (m) => console.log("[模擬寄信] to=" + m.to + "\n" + m.subject + "\n" + m.text + "\n") })

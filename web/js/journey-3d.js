@@ -54,14 +54,14 @@ const NPCS = [
   { name: "謝孟恭", img: "xie-menggong", spot: { out: 40, side: -1 }, lines: ["爆掉的往往不是韭菜，而是那個報酬破 1000% 的天才；槓桿開太大，績效再神照樣被抬出場。"] },
   // 實況主（2026-12-14 使用者要求；圖由使用者以 Gemini 產生，提示詞見 03_參考資料/實況主角色Q版_Gemini提示詞_v0.1.md）
   // 台詞用粉絲常留的梗（Claude 依 PTT 留言與新聞擬、使用者確認；超負荷第 1 句、國動第 1 句為使用者指定），不是本人原話
-  { name: "超負荷", img: "chaofuhe", voice: "audio/chaofuhe.mp3", spot: { at: [6.2, "Y2", 12.9] }, lines: ["颱背↗️ 泰北↘️ 太伯↗️ 我的家，台北順起來，台北順起來，美感就會自然來。", "我跟 Faker 單挑雷茲 9：1，但跟市場對做，是市場 9 我 1。"] },
+  { name: "超負荷", img: "chaofuhe", spot: { at: [6.2, "Y2", 12.9] }, lines: ["颱背↗️ 泰北↘️ 太伯↗️ 我的家，台北順起來，台北順起來，美感就會自然來。", "我跟 Faker 單挑雷茲 9：1，但跟市場對做，是市場 9 我 1。"] },
   // 虛構路人（2026-12-13 使用者：NPC 再多一點，台詞由 Claude 寫）：插圖以 Hugging Face Z-Image-Turbo 產生，按 K 依序說下一句
   { name: "菜籃族阿姨", img: "auntie", move: "wave", spot: { at: [-4, "Y2", -2.2] }, lines: ["隔壁說她那支股票賺翻了！……她賠掉的那三支都沒講啦。", "買菜一把蔥都會比價，買基金怎麼不先看手續費？"] },
-  { name: "國動", img: "guodong", voice: "audio/guodong.mp3", spot: { lv: 3, side: -1 }, lines: ["可愛是裝的，但對弟弟的思念卻裝不出來。", "帳面虧損很大程度是一種感覺，越在意越想亂賣。先轉念，再回頭看你的配置。"] },
-  { name: "游庭澔", img: "you-tinghao", voice: "audio/you-tinghao.mp3", spot: { lv: 5, side: -1 }, lines: ["AI 泡沫總不可能被一根老二戳破吧。"] },
-  { name: "統神", img: "tongshen", voice: "audio/tongshen.mp3", spot: { lv: 5, side: 1 }, lines: ["大盤一跌就認賠殺出？是你？", "聊天室刷 777 靠運氣，帳戶要到 7 位數，靠的是每個月定期定額。"] },
-  { name: "Trump", img: "trump", voice: "audio/trump.mp3", spot: { lv: 6, side: -1 }, lines: ["Make America Great Again"] },
-  { name: "羅傑", img: "roger", voice: "audio/roger.mp3", spot: { lv: 7, side: -1 }, lines: ["借錢 all in 還說穩賺？你是 2486 喔？", "異變魔術師把分數變不見，槓桿把你的本金變不見。"] },
+  { name: "國動", img: "guodong", spot: { lv: 3, side: -1 }, lines: ["可愛是裝的，但對弟弟的思念卻裝不出來。", "帳面虧損很大程度是一種感覺，越在意越想亂賣。先轉念，再回頭看你的配置。"] },
+  { name: "游庭澔", img: "you-tinghao", spot: { lv: 5, side: -1 }, lines: ["AI 泡沫總不可能被一根老二戳破吧。"] },
+  { name: "統神", img: "tongshen", spot: { lv: 5, side: 1 }, lines: ["大盤一跌就認賠殺出？是你？", "聊天室刷 777 靠運氣，帳戶要到 7 位數，靠的是每個月定期定額。"] },
+  { name: "Trump", img: "trump", spot: { lv: 6, side: -1 }, lines: ["Make America Great Again"] },
+  { name: "羅傑", img: "roger", spot: { lv: 7, side: -1 }, lines: ["借錢 all in 還說穩賺？你是 2486 喔？", "異變魔術師把分數變不見，槓桿把你的本金變不見。"] },
   { name: "跳舞的阿嬤", img: "granny", move: "dance", spot: { lv: 7, side: 1 }, lines: ["退休不是錢越多越好，是要夠用到最後一天。", "錢要顧，膝蓋也要顧！醫療費是退休後很大的一筆開銷喔。"] }
 ];
 
@@ -86,7 +86,8 @@ const GAME = { score: 0, coin: 0, grow: 0, dodge: 0, hit: 0 };
 const COIN_PTS = 10, TRAP_PTS = -20;
 const growPts = (age) => Math.round(COIN_PTS * Math.pow(1.05, Math.max(0, val("retireAge") - age)));   // 成長幣：離退休越久越大（示意複利 5%）
 /* ---------- 聲音（2026-12-15 使用者要求） ----------
-   真人角色：第一次按 K 打開對話時播本人原音（NPCS 的 voice 欄位；一個角色一個檔，和第幾句無關，換句或走開都繼續播完）。
+   真人原音已於 2026-12-31 停用（原音的著作權與聲音使用疑慮，使用者決定；音檔只留本機 asset/audio-disabled/，不進版本庫）。
+   機制保留：NPCS 有 voice 欄位時，第一次按 K 打開對話會播該檔（一個角色一個檔，和第幾句無關，換句或走開都繼續播完）。
    不疊音：換別的角色說話就停掉前一段；同一個角色還在播時再打開對話不重播。
    背景音樂 audio/bgm.mp3（Kevin MacLeod〈Bit Shift〉，CC BY 3.0，標示放在旅程起始卡）：打開旅程就播；
    對話框打開時暫停（使用者要求），對話框關閉、語音也播完後從暫停處接著播。
